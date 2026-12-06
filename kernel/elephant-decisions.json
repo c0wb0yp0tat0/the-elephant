@@ -1,7 +1,7 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-710553ffc97e0ae5",
-  "ledger_digest": "710553ffc97e0ae5683f5bb6ea045faf8b48a9d7adba17600df6821b5edb0299",
+  "ledger_id": "dl-00b7a56ae26236cf",
+  "ledger_digest": "00b7a56ae26236cf55e7ab7206dcc364cf3791570ddfd2da5d55a96e1a8ceaca",
   "verification_digest": "584e3c3df2c22b62ecacc346d7e3191a8a909287dd20f7ca9ccc7cb30b98bf1f",
   "verification_manifest": {
     "verify-compression-tests": "5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f",
@@ -132,6 +132,20 @@
       "decision_digest": "2872c5f7be3c2443599a7bfcee0a5a9ee75fed8564c11ae7313470df76fe1ead",
       "metadata": {
         "rationale": "Install + enable work; repo-root manifest warning and doctor id-lookup miss are kvnloo-repo rows; doctor by path passes with the seam on PYTHONPATH.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d17",
+      "title": "Atomic-write callback probe passed",
+      "normalized_title": "Atomic-write callback probe passed",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "84c1bcd7760952431078108f0d33682f0b9272eb97d5d9e37bc2e799edf92db3",
+      "metadata": {
+        "rationale": "Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; 12/12 tests.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
@@ -296,6 +310,11 @@
     },
     {
       "decision_id": "d16",
+      "basis_kind": "decision",
+      "basis_id": "d5"
+    },
+    {
+      "decision_id": "d17",
       "basis_kind": "decision",
       "basis_id": "d5"
     },
@@ -497,6 +516,12 @@
       "decision_id": "d16",
       "to_state": "active",
       "sequence": 21
+    },
+    {
+      "event_id": "evt-81eefc133cb623f7a3f2d8dbad3d087c",
+      "decision_id": "d17",
+      "to_state": "active",
+      "sequence": 22
     }
   ],
   "corrections": [],

@@ -21,7 +21,7 @@
 | Kernel test suite | `uv run --extra research --with pytest python -m pytest tests -q` | **352 passed** | `verification/kernel-tests.log` |
 | Compression-eval tracked suite | `pytest tests -q` with untracked fixtures set aside | **33 passed**; untracked `fixture-high-density-real.json` has a PII hit and is excluded until scrubbed | `verification/compression-eval-tests.log` |
 | Mechanism validators | `validate_run.py runs/whole-lab-verify-20261204` | **PASS**; repo-wide `validate_repository.py` flags `background-review-72269-20261205` missing worker files (local run state) | `verification/mechanism-whole-lab-validate.log`, `verification/mechanism-validate-repository.log` |
-| DP1–DP3 probe | `python3 -m pytest proto -q` | **9 passed**; `chain_core` imported as a dependency from `memory-chain/`; tombstones, FTS5 failure index, budgeted reads, stubs, pre-action guard | `verification/proto-tests.log` |
+| DP1–DP3 probe | `python3 -m pytest proto -q` | **12 passed**; `chain_core` imported as a dependency from `memory-chain/`; tombstones, FTS5 failure index, budgeted reads, stubs, pre-action guard, atomic-write callback | `verification/proto-tests.log` |
 | Indexed-store probe | `python3 proto/bench_index.py` (5,000 rows, 200 queries) | FTS5 p50 `0.036 ms` / p95 `0.0492 ms` vs flat p50 `0.3215 ms` / p95 `0.3468 ms` (~8× at p50); synthetic, informs not decides | `verification/index-benchmark.json` |
 
 Patched store identity: `34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec1926d69a7461` (`57fcfc22` + E8), matching the canonical E8 receipt (`verification/e8-fix-receipts-canonical.json`).

@@ -61,7 +61,7 @@
 | Enforcement | failure-origin lookup rate `>6.4%` baseline; silent move-on `<41.5%`; revocation resurrection `0` | pre-action guard + ledger |
 | Retrieval | bounded char/token budget; no whole-file loads; indexed query p95 recorded | FTS5/index benchmark |
 | Portability | same module bytes; case table `7/7` under WasmEdge, wasm3, Node WASI; `126`-row transcript agreement `1.0` | WASI xcheck + fleet matrix |
-| DP1–DP3 probe | `9/9` tests; `chain_core` imported as a dependency from `memory-chain/`; tombstones, FTS5 failure index, budgeted reads, stubs, pre-action guard | `proto/`, `verification/proto-tests.log` |
+| DP1–DP3 probe | `12/12` tests; `chain_core` imported as a dependency from `memory-chain/`; tombstones, FTS5 failure index, budgeted reads, stubs, pre-action guard, atomic-write callback | `proto/`, `verification/proto-tests.log` |
 | Governance | lineage `valid_dag`/`fully_verified`; CEG valid; decision ledger valid incl. negative results; `40/40` mechanisms with observable evidence | kernel + run record |
 
 ## Phasing and exit criteria

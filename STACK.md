@@ -53,7 +53,7 @@
 - `adapters/mcp/`: MCP server exposing the same core.
 - `adapters/wasi/`: the scorer/classifier module + `deploy.sh`; the seat declares kernel/arch, verifies module and kit hashes on itself, prints `SEAT_RECEIPT`. No file locking/subprocess under WASI — the read path and classifier only.
 - `adapters/ci/`: cold-checkout runner and fleet matrix.
-- Seed: `hermes_adapter.py` + `plugin.yaml` + `core-seam/against-main-plus-memv3-fix/`. CLI/MCP/WASI/CI adapters are fresh-repo work (`TRACK-B-KVNLOO.md`).
+- Seed: `hermes_adapter.py` + `plugin.yaml` + `core-seam/against-main-plus-memv3-fix/`. CLI/MCP/WASI/CI adapters are fresh-repo work (`TRACK-B-KVNLOO.md`). Probe: `proto/fams/host.py` writes docs through an `atomic_write_text` callback with no host runtime import; threats block, no scanner fails closed, `allow_unscanned` is explicit — 12/12 tests (`verification/proto-tests.log`).
 
 ## Proposed repo layout
 

@@ -29,8 +29,8 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-decisions.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;decision-ledger-1.0&quot;,
-  &quot;ledger_id&quot;: &quot;dl-710553ffc97e0ae5&quot;,
-  &quot;ledger_digest&quot;: &quot;710553ffc97e0ae5683f5bb6ea045faf8b48a9d7adba17600df6821b5edb0299&quot;,
+  &quot;ledger_id&quot;: &quot;dl-00b7a56ae26236cf&quot;,
+  &quot;ledger_digest&quot;: &quot;00b7a56ae26236cf55e7ab7206dcc364cf3791570ddfd2da5d55a96e1a8ceaca&quot;,
   &quot;verification_digest&quot;: &quot;584e3c3df2c22b62ecacc346d7e3191a8a909287dd20f7ca9ccc7cb30b98bf1f&quot;,
   &quot;verification_manifest&quot;: {
     &quot;verify-compression-tests&quot;: &quot;5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f&quot;,
@@ -161,6 +161,20 @@ img { max-width:100%; }
       &quot;decision_digest&quot;: &quot;2872c5f7be3c2443599a7bfcee0a5a9ee75fed8564c11ae7313470df76fe1ead&quot;,
       &quot;metadata&quot;: {
         &quot;rationale&quot;: &quot;Install + enable work; repo-root manifest warning and doctor id-lookup miss are kvnloo-repo rows; doctor by path passes with the seam on PYTHONPATH.&quot;,
+        &quot;initial_verdict&quot;: &quot;positive&quot;,
+        &quot;verdict&quot;: &quot;positive&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;d17&quot;,
+      &quot;title&quot;: &quot;Atomic-write callback probe passed&quot;,
+      &quot;normalized_title&quot;: &quot;Atomic-write callback probe passed&quot;,
+      &quot;decision_type&quot;: &quot;explore&quot;,
+      &quot;entry_kind&quot;: &quot;decision&quot;,
+      &quot;decision_action&quot;: &quot;explore&quot;,
+      &quot;decision_digest&quot;: &quot;84c1bcd7760952431078108f0d33682f0b9272eb97d5d9e37bc2e799edf92db3&quot;,
+      &quot;metadata&quot;: {
+        &quot;rationale&quot;: &quot;Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; 12/12 tests.&quot;,
         &quot;initial_verdict&quot;: &quot;positive&quot;,
         &quot;verdict&quot;: &quot;positive&quot;
       }
@@ -325,6 +339,11 @@ img { max-width:100%; }
     },
     {
       &quot;decision_id&quot;: &quot;d16&quot;,
+      &quot;basis_kind&quot;: &quot;decision&quot;,
+      &quot;basis_id&quot;: &quot;d5&quot;
+    },
+    {
+      &quot;decision_id&quot;: &quot;d17&quot;,
       &quot;basis_kind&quot;: &quot;decision&quot;,
       &quot;basis_id&quot;: &quot;d5&quot;
     },
@@ -526,6 +545,12 @@ img { max-width:100%; }
       &quot;decision_id&quot;: &quot;d16&quot;,
       &quot;to_state&quot;: &quot;active&quot;,
       &quot;sequence&quot;: 21
+    },
+    {
+      &quot;event_id&quot;: &quot;evt-81eefc133cb623f7a3f2d8dbad3d087c&quot;,
+      &quot;decision_id&quot;: &quot;d17&quot;,
+      &quot;to_state&quot;: &quot;active&quot;,
+      &quot;sequence&quot;: 22
     }
   ],
   &quot;corrections&quot;: [],

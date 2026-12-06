@@ -59,6 +59,7 @@ for spec in \
   "proto-readme:proto/README.md" "proto-authority:proto/fams/authority.py" \
   "proto-index:proto/fams/index.py" "proto-retrieval:proto/fams/retrieval.py" \
   "proto-guard:proto/fams/guard.py" \
+  "proto-host:proto/fams/host.py" \
   "proto-test:proto/test_proto.py" "proto-bench:proto/bench_index.py" \
   "verify-proto-tests:verification/proto-tests.log" \
   "verify-index-bench:verification/index-benchmark.json" \
@@ -153,6 +154,9 @@ $K --action add-claim --claim-id "S17" --claim-type "empirical" --locator "verif
 $K --action add-claim --claim-id "S18" --claim-type "empirical" --locator "verification/plugin-doctor-patched.log" --stance supports \
   --text "Plugin install path works and enables by name; repo-root plugin.yaml warning and doctor id-lookup miss are packaging rows; doctor by path with the seam on PYTHONPATH passes 5 hooks." \
   --artifact-id "verify-plugin-doctor"
+$K --action add-claim --claim-id "S19" --claim-type "empirical" --locator "verification/proto-tests.log" --stance supports \
+  --text "Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; 12/12 tests." \
+  --artifact-id "verify-proto-tests"
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id "S5" --target-claim-id "S1" --relation "depends_on"
@@ -172,6 +176,7 @@ $K --action link-claims --claim-id "S15" --target-claim-id "S4" --relation "depe
 $K --action link-claims --claim-id "S16" --target-claim-id "S4" --relation "depends_on"
 $K --action link-claims --claim-id "S17" --target-claim-id "S11" --relation "depends_on"
 $K --action link-claims --claim-id "S18" --target-claim-id "S10" --relation "depends_on"
+$K --action link-claims --claim-id "S19" --target-claim-id "S11" --relation "depends_on"
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id "d0" --title "Explore the rig-grounded strategy" \
@@ -245,6 +250,10 @@ $K --action record-decision --decision-id "d16" --basis-decision-id "d5" \
   --title "Plugin install verified; packaging rows named" \
   --rationale "Install + enable work; repo-root manifest warning and doctor id-lookup miss are kvnloo-repo rows; doctor by path passes with the seam on PYTHONPATH." \
   --status "active" --verdict "positive"
+$K --action record-decision --decision-id "d17" --basis-decision-id "d5" \
+  --title "Atomic-write callback probe passed" \
+  --rationale "Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; 12/12 tests." \
+  --status "active" --verdict "positive"
 
 # --- export + validate ---
 $K --action export-ceg --output "$DIR/elephant-ceg.json"
@@ -288,7 +297,7 @@ files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","PLAN.md","ANSWER
          "proto/README.md","proto/fams/authority.py","proto/fams/index.py",
          "proto/fams/retrieval.py","proto/test_proto.py",
          "proto/bench_index.py","verification/index-benchmark.json",
-         "proto/fams/guard.py"]
+         "proto/fams/guard.py","proto/fams/host.py"]
 out = {"algorithm":"sha256","generated_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"files":{}}
 for rel in files:
     out["files"][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()

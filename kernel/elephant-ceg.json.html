@@ -29,8 +29,8 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-ceg.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;claim-evidence-graph-1.0&quot;,
-  &quot;graph_id&quot;: &quot;ceg-62673e515d8baf76&quot;,
-  &quot;graph_digest&quot;: &quot;62673e515d8baf76c46f074fbc80ce6e21ba56eff6816c9dcea7680ead3a3fec&quot;,
+  &quot;graph_id&quot;: &quot;ceg-57d52c755d483130&quot;,
+  &quot;graph_digest&quot;: &quot;57d52c755d48313079333998fbc3ba056e580a08542b20fafda13133e2bbc9ce&quot;,
   &quot;claims&quot;: [
     {
       &quot;id&quot;: &quot;S1&quot;,
@@ -137,6 +137,17 @@ img { max-width:100%; }
       &quot;normalized_text&quot;: &quot;Plugin install path works and enables by name; repo-root plugin.yaml warning and doctor id-lookup miss are packaging rows; doctor by path with the seam on PYTHONPATH passes 5 hooks.&quot;,
       &quot;claim_type&quot;: &quot;generic_claim&quot;,
       &quot;claim_digest&quot;: &quot;d16e03ab2070499336a5402e22fe4687329b42f7fcddda2df4f1aa3e14a5ee97&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;empirical&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;S19&quot;,
+      &quot;text&quot;: &quot;Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; 12/12 tests.&quot;,
+      &quot;normalized_text&quot;: &quot;Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; 12/12 tests.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;aad91f22de9dcfd3ad8df6fb8c90438b55afe83711872e2745cdbe4d4ab6513a&quot;,
       &quot;metadata&quot;: {
         &quot;claim_type&quot;: &quot;empirical&quot;,
         &quot;status&quot;: &quot;supported&quot;
@@ -505,6 +516,17 @@ img { max-width:100%; }
       }
     },
     {
+      &quot;evidence_id&quot;: &quot;ev-cb16506861d763d1e1c7&quot;,
+      &quot;claim_id&quot;: &quot;S19&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
       &quot;evidence_id&quot;: &quot;ev-31aaac22e98d310dec57&quot;,
       &quot;claim_id&quot;: &quot;S2&quot;,
       &quot;support_status&quot;: &quot;supported&quot;,
@@ -637,6 +659,11 @@ img { max-width:100%; }
     {
       &quot;source_claim_id&quot;: &quot;S18&quot;,
       &quot;target_claim_id&quot;: &quot;S10&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;S19&quot;,
+      &quot;target_claim_id&quot;: &quot;S11&quot;,
       &quot;relation_type&quot;: &quot;depends_on&quot;
     },
     {

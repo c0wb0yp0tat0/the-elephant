@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-62673e515d8baf76",
-  "graph_digest": "62673e515d8baf76c46f074fbc80ce6e21ba56eff6816c9dcea7680ead3a3fec",
+  "graph_id": "ceg-57d52c755d483130",
+  "graph_digest": "57d52c755d48313079333998fbc3ba056e580a08542b20fafda13133e2bbc9ce",
   "claims": [
     {
       "id": "S1",
@@ -108,6 +108,17 @@
       "normalized_text": "Plugin install path works and enables by name; repo-root plugin.yaml warning and doctor id-lookup miss are packaging rows; doctor by path with the seam on PYTHONPATH passes 5 hooks.",
       "claim_type": "generic_claim",
       "claim_digest": "d16e03ab2070499336a5402e22fe4687329b42f7fcddda2df4f1aa3e14a5ee97",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "S19",
+      "text": "Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; 12/12 tests.",
+      "normalized_text": "Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; 12/12 tests.",
+      "claim_type": "generic_claim",
+      "claim_digest": "aad91f22de9dcfd3ad8df6fb8c90438b55afe83711872e2745cdbe4d4ab6513a",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"
@@ -476,6 +487,17 @@
       }
     },
     {
+      "evidence_id": "ev-cb16506861d763d1e1c7",
+      "claim_id": "S19",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
       "evidence_id": "ev-31aaac22e98d310dec57",
       "claim_id": "S2",
       "support_status": "supported",
@@ -608,6 +630,11 @@
     {
       "source_claim_id": "S18",
       "target_claim_id": "S10",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "S19",
+      "target_claim_id": "S11",
       "relation_type": "depends_on"
     },
     {
