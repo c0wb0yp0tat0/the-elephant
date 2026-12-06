@@ -1,0 +1,138 @@
+{
+  "protocol": "decision-ledger-1.0",
+  "ledger_id": "dl-094cf6051e3c00f8",
+  "ledger_digest": "094cf6051e3c00f8581ca2dc55eb6a139bcb40dc8fcf2536bb853b8e328a6c96",
+  "verification_digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "verification_manifest": {},
+  "decisions": [
+    {
+      "id": "d0",
+      "title": "The Q2 workflow's patch stack applies cleanly on the pin",
+      "normalized_title": "The Q2 workflow's patch stack applies cleanly on the pin",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "8139ba7d9137e12a0a664d04d809934987343952ba2434c451fd6096833f62a0",
+      "metadata": {
+        "rationale": "The Q2 workflow requires pin + git am stack to apply; this is the claim the E8 conflict tests",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d1",
+      "title": "E8 patch stack applies cleanly on the pin",
+      "normalized_title": "E8 patch stack applies cleanly on the pin",
+      "decision_type": "negative_result",
+      "entry_kind": "negative_result",
+      "decision_action": null,
+      "decision_digest": "180e86800a174484c527d5d9db41b16c1a627e9a65fc88fd70fcb6a0190aee4a",
+      "metadata": {
+        "rationale": "The E8 cherry-pick conflicts with the pin in memory_tool_store.py — the negative result of d0",
+        "initial_verdict": "negative",
+        "verdict": "inconclusive"
+      }
+    },
+    {
+      "id": "d2",
+      "title": "By end of Q3 2027, the pipeline has helped a lot of people",
+      "normalized_title": "By end of Q3 2027, the pipeline has helped a lot of people",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "54e822a3c9758374f59dd44b80c048c1e09d6c0ac3753d2922f0920292be2b1e",
+      "metadata": {
+        "rationale": "Commitment made in the reply; measured by packets converted and authors updated",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d3",
+      "title": "By January 1, 3oltan-seo's box is checked",
+      "normalized_title": "By January 1, 3oltan-seo's box is checked",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "678ab45dc97ca788910fe62a94ab6b01c22b35964583d837767e39992614e25f",
+      "metadata": {
+        "rationale": "Commitment made in the reply; the pilot is already through the gate",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d4",
+      "title": "No credit taken: the pipeline names the issue author and clears the road",
+      "normalized_title": "No credit taken: the pipeline names the issue author and clears the road",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "21f114e538aebc6a873dd3676892b800b40f65e42e6dd15e3ae874dd521dfb0d",
+      "metadata": {
+        "rationale": "Design invariant stated in the reply; enforced by the batch-prep packets",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    }
+  ],
+  "bases": [
+    {
+      "decision_id": "d1",
+      "basis_kind": "decision",
+      "basis_id": "d0"
+    }
+  ],
+  "forks": [],
+  "state_events": [
+    {
+      "event_id": "evt-b3913f5bdc7e0ade676873a272f87f3e",
+      "decision_id": "d0",
+      "to_state": "active",
+      "sequence": 1
+    },
+    {
+      "event_id": "evt-bf00c36cf0c5f714194dd0f4737faa2a",
+      "decision_id": "d1",
+      "to_state": "active",
+      "sequence": 2
+    },
+    {
+      "event_id": "evt-1db5ca06cb79c34ad707217c09e1364f",
+      "decision_id": "d2",
+      "to_state": "active",
+      "sequence": 3
+    },
+    {
+      "event_id": "evt-3e4674e2fee2c527b1214d82bd534036",
+      "decision_id": "d3",
+      "to_state": "active",
+      "sequence": 4
+    },
+    {
+      "event_id": "evt-310d273b89030c694e5bbfcfeefa1a69",
+      "decision_id": "d4",
+      "to_state": "active",
+      "sequence": 5
+    }
+  ],
+  "corrections": [
+    {
+      "correction_id": "corr-21f40b9584a72d677a70344041695651",
+      "decision_id": "d1",
+      "verdict": "inconclusive",
+      "rationale": "The conflict is a merge decision for the human gate, not a workflow failure",
+      "outcome_digest": "9c59c91d46734e3398265feb09452a493f17d0e6541ef4fd9318d716e22505d6",
+      "sequence": 1
+    }
+  ],
+  "uncertainties": [
+    {
+      "item_id": "unc-91e87a84f88f3a0c",
+      "subject_id": "d1",
+      "kind": "unsupported_negative_result",
+      "reason": "Negative result recorded without empirical artifact_id receipt",
+      "needs_human": true
+    }
+  ]
+}

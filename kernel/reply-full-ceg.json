@@ -1,0 +1,226 @@
+{
+  "protocol": "claim-evidence-graph-1.0",
+  "graph_id": "ceg-3afc98aee438e186",
+  "graph_digest": "3afc98aee438e1862e8a0901b4b121ca4c1ee45face027d3f12445700cf6852f",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "The upstream queue is apocalyptic: 82,623 commits, 29,592 files, 34,273 open PRs, 20,081 open issues, 60,600 closed-unmerged PRs, 9/9 self-merges",
+      "normalized_text": "The upstream queue is apocalyptic: 82,623 commits, 29,592 files, 34,273 open PRs, 20,081 open issues, 60,600 closed-unmerged PRs, 9/9 self-merges",
+      "claim_type": "generic_claim",
+      "claim_digest": "db6daf763ab777fd000d556520796a6203428880577a7b8b267e5aa64169a27b",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "c2",
+      "text": "A triage bot stamped the RFC 'Triage: available, estimated effort 2.0h' on 2026-12-06",
+      "normalized_text": "A triage bot stamped the RFC 'Triage: available, estimated effort 2.0h' on 2026-12-06",
+      "claim_type": "generic_claim",
+      "claim_digest": "5f9ecd27c5a52bec5d6d2c4ea549db9ba743c29f645b3f9b1e484a32b6be408c",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "contested"
+      }
+    },
+    {
+      "id": "c3",
+      "text": "The first conversion is done and kernel-checked: #54572's fix (d08c3d4e708, closed-unmerged) is now a standalone pure-stdlib core with a thin adapter, 6/6 tests, CEG valid, decisions valid",
+      "normalized_text": "The first conversion is done and kernel-checked: #54572's fix (d08c3d4e708, closed-unmerged) is now a standalone pure-stdlib core with a thin adapter, 6/6 tests, CEG valid, decisions valid",
+      "claim_type": "generic_claim",
+      "claim_digest": "0b793ef1c74f8403ec39816600f3fe95ed7562b421bf407a36b4948563b2853d",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "c4",
+      "text": "kvnloo's memory-chain plugin is loadable and verified: pure-stdlib core, 47/47 tests, WASI C twin 8/8 agreeing with CPython",
+      "normalized_text": "kvnloo's memory-chain plugin is loadable and verified: pure-stdlib core, 47/47 tests, WASI C twin 8/8 agreeing with CPython",
+      "claim_type": "generic_claim",
+      "claim_digest": "f167f416e6e67c2c4ae66503811ef53518718cce27b760f6a3b43d50de6fa5dc",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "c5",
+      "text": "The read-restore instrument is live and its receipts match the pin byte-for-byte",
+      "normalized_text": "The read-restore instrument is live and its receipts match the pin byte-for-byte",
+      "claim_type": "generic_claim",
+      "claim_digest": "9747d617188568825b72070cfb31c056f68b356517546e979c223633c851cab2",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "c6",
+      "text": "The RFC is a two-hour bug ticket with no linked PR",
+      "normalized_text": "The RFC is a two-hour bug ticket with no linked PR",
+      "claim_type": "generic_claim",
+      "claim_digest": "c5bedc4c97ad37101bd51d8ec64cd911c509b8941a9e85f440b484724fe902a3",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "refuted"
+      }
+    }
+  ],
+  "evidence_anchors": [
+    {
+      "id": "ev-5654d9b332575ab7aaed",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "xngg-finale",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-c1a90b5f7cb1f91efefb",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "triage-stamp",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-b11146ffd8d26c74fff0",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "conversion-54572",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-31cf41119012be944fca",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "kvnloo-plugin",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-5a99d0a4bcdf1ab6311f",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "read-restore",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-8f117f970dfcc51b917a",
+      "anchor_type": "evidence_receipt",
+      "locator": "https://github.com/NousResearch/hermes-agent/issues/143379#issuecomment-7460623699",
+      "metadata": {
+        "artifact_id": "triage-stamp",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    }
+  ],
+  "support_edges": [
+    {
+      "evidence_id": "ev-5654d9b332575ab7aaed",
+      "claim_id": "c1",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-c1a90b5f7cb1f91efefb",
+      "claim_id": "c2",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-b11146ffd8d26c74fff0",
+      "claim_id": "c3",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-31cf41119012be944fca",
+      "claim_id": "c4",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-5a99d0a4bcdf1ab6311f",
+      "claim_id": "c5",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-8f117f970dfcc51b917a",
+      "claim_id": "c6",
+      "support_status": "contradicted",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    }
+  ],
+  "claim_relations": [
+    {
+      "source_claim_id": "c6",
+      "target_claim_id": "c2",
+      "relation_type": "contradicts"
+    }
+  ],
+  "uncertainties": [
+    {
+      "item_id": "unc-5af7373ddc3f6dba",
+      "subject_id": "c2",
+      "kind": "unresolved_contradiction",
+      "reason": "Claim has conflicting evidence or unresolved contradiction edges",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-7221a4a3dba0329c",
+      "subject_id": "c6",
+      "kind": "unresolved_contradiction",
+      "reason": "Claim has conflicting evidence or unresolved contradiction edges",
+      "needs_human": true
+    }
+  ]
+}
