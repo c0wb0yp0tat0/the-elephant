@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-43c00f70ba29bf3b",
-  "graph_digest": "43c00f70ba29bf3bd06ff21bb2dcf14958a1cd49681f9286f7dace830496ce27",
+  "graph_id": "ceg-62673e515d8baf76",
+  "graph_digest": "62673e515d8baf76c46f074fbc80ce6e21ba56eff6816c9dcea7680ead3a3fec",
   "claims": [
     {
       "id": "S1",
@@ -97,6 +97,17 @@
       "normalized_text": "Pre-action guard probe: 9/9 tests; prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.",
       "claim_type": "generic_claim",
       "claim_digest": "7da72fd71edb8869f6c8f698a743e87ef091e0287b43a810d19a863b8d14574e",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "S18",
+      "text": "Plugin install path works and enables by name; repo-root plugin.yaml warning and doctor id-lookup miss are packaging rows; doctor by path with the seam on PYTHONPATH passes 5 hooks.",
+      "normalized_text": "Plugin install path works and enables by name; repo-root plugin.yaml warning and doctor id-lookup miss are packaging rows; doctor by path with the seam on PYTHONPATH passes 5 hooks.",
+      "claim_type": "generic_claim",
+      "claim_digest": "d16e03ab2070499336a5402e22fe4687329b42f7fcddda2df4f1aa3e14a5ee97",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"
@@ -273,6 +284,16 @@
       }
     },
     {
+      "id": "ev-e49f31b1a298835d2b34",
+      "anchor_type": "evidence_receipt",
+      "locator": "verification/plugin-doctor-patched.log",
+      "metadata": {
+        "artifact_id": "verify-plugin-doctor",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
       "id": "ev-31aaac22e98d310dec57",
       "anchor_type": "evidence_receipt",
       "locator": "matrix",
@@ -444,6 +465,17 @@
       }
     },
     {
+      "evidence_id": "ev-e49f31b1a298835d2b34",
+      "claim_id": "S18",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
       "evidence_id": "ev-31aaac22e98d310dec57",
       "claim_id": "S2",
       "support_status": "supported",
@@ -571,6 +603,11 @@
     {
       "source_claim_id": "S17",
       "target_claim_id": "S11",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "S18",
+      "target_claim_id": "S10",
       "relation_type": "depends_on"
     },
     {

@@ -93,6 +93,9 @@ for spec in \
   &quot;verify-index-bench:verification/index-benchmark.json&quot; \
   &quot;verify-plugin-tests:verification/plugin-tests.log&quot; \
   &quot;verify-plugin-validate:verification/plugin-validate.json&quot; \
+  &quot;verify-plugin-install:verification/plugin-install.log&quot; \
+  &quot;verify-plugin-enable:verification/plugin-install-enable.log&quot; \
+  &quot;verify-plugin-doctor:verification/plugin-doctor-patched.log&quot; \
   &quot;verify-e8-battery:verification/e8-battery-receipts.json&quot; \
   &quot;verify-e8-canonical:verification/e8-fix-receipts-canonical.json&quot; \
   &quot;verify-read-envelope:verification/read-restore-envelope.log&quot; \
@@ -176,6 +179,9 @@ $K --action add-claim --claim-id &quot;S16&quot; --claim-type &quot;empirical&qu
 $K --action add-claim --claim-id &quot;S17&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/proto-tests.log&quot; --stance supports \
   --text &quot;Pre-action guard probe: 9/9 tests; prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.&quot; \
   --artifact-id &quot;verify-proto-tests&quot;
+$K --action add-claim --claim-id &quot;S18&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/plugin-doctor-patched.log&quot; --stance supports \
+  --text &quot;Plugin install path works and enables by name; repo-root plugin.yaml warning and doctor id-lookup miss are packaging rows; doctor by path with the seam on PYTHONPATH passes 5 hooks.&quot; \
+  --artifact-id &quot;verify-plugin-doctor&quot;
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id &quot;S5&quot; --target-claim-id &quot;S1&quot; --relation &quot;depends_on&quot;
@@ -194,6 +200,7 @@ $K --action link-claims --claim-id &quot;S14&quot; --target-claim-id &quot;S4&qu
 $K --action link-claims --claim-id &quot;S15&quot; --target-claim-id &quot;S4&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S16&quot; --target-claim-id &quot;S4&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S17&quot; --target-claim-id &quot;S11&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;S18&quot; --target-claim-id &quot;S10&quot; --relation &quot;depends_on&quot;
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id &quot;d0&quot; --title &quot;Explore the rig-grounded strategy&quot; \
@@ -263,6 +270,10 @@ $K --action record-decision --decision-id &quot;d15&quot; --basis-decision-id &q
   --title &quot;Pre-action guard probe passed&quot; \
   --rationale &quot;9/9 tests: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
+$K --action record-decision --decision-id &quot;d16&quot; --basis-decision-id &quot;d5&quot; \
+  --title &quot;Plugin install verified; packaging rows named&quot; \
+  --rationale &quot;Install + enable work; repo-root manifest warning and doctor id-lookup miss are kvnloo-repo rows; doctor by path passes with the seam on PYTHONPATH.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
 
 # --- export + validate ---
 $K --action export-ceg --output &quot;$DIR/elephant-ceg.json&quot;
@@ -301,6 +312,8 @@ files = [&quot;STRATEGY.md&quot;,&quot;STACK.md&quot;,&quot;RIG.md&quot;,&quot;T
          &quot;verification/native-windows/attack-battery.log&quot;,
          &quot;verification/native-windows/run.json&quot;,
          &quot;verification/native-windows/run-47618115020.log&quot;,
+         &quot;verification/plugin-install.log&quot;,&quot;verification/plugin-install-enable.log&quot;,
+         &quot;verification/plugin-doctor-patched.log&quot;,
          &quot;proto/README.md&quot;,&quot;proto/fams/authority.py&quot;,&quot;proto/fams/index.py&quot;,
          &quot;proto/fams/retrieval.py&quot;,&quot;proto/test_proto.py&quot;,
          &quot;proto/bench_index.py&quot;,&quot;verification/index-benchmark.json&quot;,

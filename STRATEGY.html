@@ -51,6 +51,7 @@ img { max-width:100%; }
 <li><strong>Fold decision:</strong> pin <code>5422589029</code> as the reference adapter; do not build a parallel plugin. The DP-by-DP mapping and the remaining gaps are in <code>TRACK-B-KVNLOO.md</code>.</li>
 <li>Verified on this host at <code>f7373501</code> + <code>floor-141876</code> + <code>against-main-plus-memv3-fix</code>: <strong>47/47 tests pass</strong> (<code>verification/plugin-tests.log</code>).</li>
 <li>Remaining plugin work: activate CI (<code>ci/ci.yml</code> → <code>.github/workflows/</code>), test <code>hermes plugins install</code>, extract the atomic-write callback so doc writes no longer need the host store engine, and keep the core/adapter split enforced by <code>test_core_is_harness_neutral.py</code>.</li>
+<li>Install findings: the install path works and enables by name, but the repo-root <code>plugin.yaml</code> warning and the doctor id-lookup miss are packaging rows for kvnloo's repo. Doctor passes by path when the seam is on <code>PYTHONPATH</code> (<code>TRACK-B-KVNLOO.md</code>).</li>
 <li>Role: reference adapter and migration path. The heavier failure-origin/provenance substrate does not live here.</li>
 </ul>
 <h3>Track C — the fresh repo: Failure-as-Memory + Governed State</h3>

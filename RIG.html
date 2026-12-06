@@ -83,6 +83,12 @@ img { max-width:100%; }
 <td><code>verification/plugin-validate.json</code></td>
 </tr>
 <tr>
+<td>Plugin install + enable</td>
+<td><code>hermes plugins install kvnloo/hermes-memory-chain --ref 54225890294f… --yes-deps</code> then <code>plugins enable memory-chain</code></td>
+<td>install + enable <strong>work</strong>; repo-root <code>plugin.yaml</code> warning; <code>doctor memory-chain</code> id lookup misses; doctor by path with the seam on <code>PYTHONPATH</code> <strong>passes</strong> (5 hooks)</td>
+<td><code>verification/plugin-install.log</code>, <code>verification/plugin-install-enable.log</code>, <code>verification/plugin-doctor-patched.log</code></td>
+</tr>
+<tr>
 <td>E8 safety floor</td>
 <td><code>leak-battery.py</code> at <code>57fcfc22</code> + E8 patch</td>
 <td><strong>0/8 leaks</strong> (all cells <code>leak=False</code>); envelope literal is leak-expecting, so it prints UNEXPECTED on the fixed state</td>
@@ -220,7 +226,7 @@ img { max-width:100%; }
 <li>B1 invariance holds for one journal (<code>78f097a2…</code>) across CPython and WasmEdge, not across versions or journals.</li>
 <li>The WASI bench's github-windows and WSL <code>wasirun-node</code> rows are real runtime-path gaps; avrea-windows is a provisioning failure. None is converted to a green.</li>
 <li>The <code>46</code>-session replay corpus is kvnloo's field set (46 sessions / 59 summaries), not staged locally; <code>hermes-compression-eval</code> ships 3 fixtures. The metric is next-turn re-read/action recovery, not summary overlap.</li>
-<li>Plugin install via <code>hermes plugins install</code> and CI activation remain untested; doc writes still use the host store engine in the adapter.</li>
+<li>Plugin install via <code>hermes plugins install</code> works and enables by name, but the repo-root <code>plugin.yaml</code> warning and the doctor id-lookup miss are packaging rows for kvnloo's repo. Doctor passes by path with the seam on <code>PYTHONPATH</code>; doc writes still use the host store engine in the adapter.</li>
 <li>The kernel is the carriage, not the evidence. Its schemas are learned by contact; the receipts are the spine. Its test suite needs the <code>[research]</code> extras: <code>352 passed</code> with them; without them, two pdf-readiness tests fail on the missing optional dependency, not on code.</li>
 <li>Compression-eval's tracked suite is <code>33/33</code>; the untracked <code>fixture-high-density-real.json</code> contains a maintainer-handle PII hit and is excluded until scrubbed. Untracked fixtures are not evidence.</li>
 <li><code>mechanism-of-mechanisms</code> passes <code>validate_run.py</code> for <code>whole-lab-verify-20261204</code>. The repo-wide validator flags <code>background-review-72269-20261205</code> for missing worker artifacts — a local run in progress, not a clean-repo failure.</li>

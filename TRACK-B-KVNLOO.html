@@ -88,11 +88,14 @@ img { max-width:100%; }
 <li><code>pytest tests -q</code>: <strong>47 passed</strong> (<code>verification/plugin-tests.log</code>).</li>
 <li><code>hermes plugins validate memory-chain --json</code>: <code>ok: true</code>, <code>warnings: []</code> (<code>verification/plugin-validate.json</code>).</li>
 <li><code>test_core_is_harness_neutral.py</code> is part of the 47: core imports only stdlib; adapter has no private core imports; core works with plain files and no Hermes.</li>
+<li><code>hermes plugins install kvnloo/hermes-memory-chain --ref 54225890294f35b7a5c9e13372a192929689a9de --yes-deps</code>: installs and enables by name (<code>verification/plugin-install.log</code>, <code>verification/plugin-install-enable.log</code>). Two packaging findings:</li>
+<li>The installer warns that the repo root has no <code>plugin.yaml</code> (it lives in <code>memory-chain/</code>). The install still finds the manifest; catalog packaging should point at the plugin directory or add a root manifest.</li>
+<li><code>hermes plugins doctor memory-chain</code> misses the installed id, and <code>hermes plugins doctor &lt;path&gt;</code> fails on an unpatched core. With the seam on <code>PYTHONPATH</code>, doctor passes: <code>runtime discovery, manifest parsing, import, and registration passed</code>, 5 hooks (<code>verification/plugin-doctor-patched.log</code>).</li>
 </ul>
 <h2>Open rows</h2>
 <ul>
 <li>Dependency vs. credited copy for <code>chain_core.py</code> (decide at the schema probe).</li>
 <li>Atomic-write callback extraction so doc writes do not need the host store engine.</li>
-<li>CI activation and <code>hermes plugins install</code> path.</li>
+<li>CI activation and <code>hermes plugins install</code> path: install works; repo-root manifest warning and doctor id lookup are packaging rows for kvnloo's repo.</li>
 <li>Whether the fresh repo's index is <code>SQLite WAL + FTS5</code> (candidate, not decided).</li>
 </ul></article></main></body></html>

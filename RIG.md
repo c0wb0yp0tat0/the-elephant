@@ -13,6 +13,7 @@
 | WASI case table | `python3 xcheck.py --cases` (WasmEdge), `--runtime ./wasirun-node` | `7/7`, `0` failures, CASE-TABLE-PASS both | `verification/wasi-wasmedge.log`, `verification/wasi-node.log` |
 | Plugin route | `f7373501` + `floor-141876` + `against-main-plus-memv3-fix`, `pytest tests -q` | **47 passed** (`5422589029`) | `verification/plugin-tests.log` |
 | Plugin validation | `hermes plugins validate memory-chain --json` | `ok: true`, `warnings: []` | `verification/plugin-validate.json` |
+| Plugin install + enable | `hermes plugins install kvnloo/hermes-memory-chain --ref 54225890294f… --yes-deps` then `plugins enable memory-chain` | install + enable **work**; repo-root `plugin.yaml` warning; `doctor memory-chain` id lookup misses; doctor by path with the seam on `PYTHONPATH` **passes** (5 hooks) | `verification/plugin-install.log`, `verification/plugin-install-enable.log`, `verification/plugin-doctor-patched.log` |
 | E8 safety floor | `leak-battery.py` at `57fcfc22` + E8 patch | **0/8 leaks** (all cells `leak=False`); envelope literal is leak-expecting, so it prints UNEXPECTED on the fixed state | `verification/e8-battery-receipts.json` |
 | E8 head tests | `pytest tests/tools/test_memory_tool.py -q` | **82 passed** | same work block |
 | Pin framework | `1d3048d82d`, 4 suites | **34/34** (12 acceptance + 5 frame + 2 cross-session + 15 matrix) | `verification/pin-34-reverify.json` |
@@ -55,7 +56,7 @@ Patched store identity: `34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec192
 - B1 invariance holds for one journal (`78f097a2…`) across CPython and WasmEdge, not across versions or journals.
 - The WASI bench's github-windows and WSL `wasirun-node` rows are real runtime-path gaps; avrea-windows is a provisioning failure. None is converted to a green.
 - The `46`-session replay corpus is kvnloo's field set (46 sessions / 59 summaries), not staged locally; `hermes-compression-eval` ships 3 fixtures. The metric is next-turn re-read/action recovery, not summary overlap.
-- Plugin install via `hermes plugins install` and CI activation remain untested; doc writes still use the host store engine in the adapter.
+- Plugin install via `hermes plugins install` works and enables by name, but the repo-root `plugin.yaml` warning and the doctor id-lookup miss are packaging rows for kvnloo's repo. Doctor passes by path with the seam on `PYTHONPATH`; doc writes still use the host store engine in the adapter.
 - The kernel is the carriage, not the evidence. Its schemas are learned by contact; the receipts are the spine. Its test suite needs the `[research]` extras: `352 passed` with them; without them, two pdf-readiness tests fail on the missing optional dependency, not on code.
 - Compression-eval's tracked suite is `33/33`; the untracked `fixture-high-density-real.json` contains a maintainer-handle PII hit and is excluded until scrubbed. Untracked fixtures are not evidence.
 - `mechanism-of-mechanisms` passes `validate_run.py` for `whole-lab-verify-20261204`. The repo-wide validator flags `background-review-72269-20261205` for missing worker artifacts — a local run in progress, not a clean-repo failure.

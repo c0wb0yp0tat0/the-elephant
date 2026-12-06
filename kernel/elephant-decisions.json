@@ -1,7 +1,7 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-136d13f09867ec99",
-  "ledger_digest": "136d13f09867ec993e7df310ca4e6679544bab81b1297dc6d7d96d1312450f08",
+  "ledger_id": "dl-710553ffc97e0ae5",
+  "ledger_digest": "710553ffc97e0ae5683f5bb6ea045faf8b48a9d7adba17600df6821b5edb0299",
   "verification_digest": "584e3c3df2c22b62ecacc346d7e3191a8a909287dd20f7ca9ccc7cb30b98bf1f",
   "verification_manifest": {
     "verify-compression-tests": "5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f",
@@ -118,6 +118,20 @@
       "decision_digest": "352e2b3e053eaf3eead8bc5e0c13713231f572b4b9a611003bed6a03cec62ab7",
       "metadata": {
         "rationale": "9/9 tests: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d16",
+      "title": "Plugin install verified; packaging rows named",
+      "normalized_title": "Plugin install verified; packaging rows named",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "2872c5f7be3c2443599a7bfcee0a5a9ee75fed8564c11ae7313470df76fe1ead",
+      "metadata": {
+        "rationale": "Install + enable work; repo-root manifest warning and doctor id-lookup miss are kvnloo-repo rows; doctor by path passes with the seam on PYTHONPATH.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
@@ -277,6 +291,11 @@
     },
     {
       "decision_id": "d15",
+      "basis_kind": "decision",
+      "basis_id": "d5"
+    },
+    {
+      "decision_id": "d16",
       "basis_kind": "decision",
       "basis_id": "d5"
     },
@@ -472,6 +491,12 @@
       "decision_id": "d15",
       "to_state": "active",
       "sequence": 20
+    },
+    {
+      "event_id": "evt-88df3377783f526bbac51ca6fcd2528d",
+      "decision_id": "d16",
+      "to_state": "active",
+      "sequence": 21
     }
   ],
   "corrections": [],

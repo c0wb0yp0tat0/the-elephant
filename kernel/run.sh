@@ -64,6 +64,9 @@ for spec in \
   "verify-index-bench:verification/index-benchmark.json" \
   "verify-plugin-tests:verification/plugin-tests.log" \
   "verify-plugin-validate:verification/plugin-validate.json" \
+  "verify-plugin-install:verification/plugin-install.log" \
+  "verify-plugin-enable:verification/plugin-install-enable.log" \
+  "verify-plugin-doctor:verification/plugin-doctor-patched.log" \
   "verify-e8-battery:verification/e8-battery-receipts.json" \
   "verify-e8-canonical:verification/e8-fix-receipts-canonical.json" \
   "verify-read-envelope:verification/read-restore-envelope.log" \
@@ -147,6 +150,9 @@ $K --action add-claim --claim-id "S16" --claim-type "empirical" --locator "verif
 $K --action add-claim --claim-id "S17" --claim-type "empirical" --locator "verification/proto-tests.log" --stance supports \
   --text "Pre-action guard probe: 9/9 tests; prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure." \
   --artifact-id "verify-proto-tests"
+$K --action add-claim --claim-id "S18" --claim-type "empirical" --locator "verification/plugin-doctor-patched.log" --stance supports \
+  --text "Plugin install path works and enables by name; repo-root plugin.yaml warning and doctor id-lookup miss are packaging rows; doctor by path with the seam on PYTHONPATH passes 5 hooks." \
+  --artifact-id "verify-plugin-doctor"
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id "S5" --target-claim-id "S1" --relation "depends_on"
@@ -165,6 +171,7 @@ $K --action link-claims --claim-id "S14" --target-claim-id "S4" --relation "depe
 $K --action link-claims --claim-id "S15" --target-claim-id "S4" --relation "depends_on"
 $K --action link-claims --claim-id "S16" --target-claim-id "S4" --relation "depends_on"
 $K --action link-claims --claim-id "S17" --target-claim-id "S11" --relation "depends_on"
+$K --action link-claims --claim-id "S18" --target-claim-id "S10" --relation "depends_on"
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id "d0" --title "Explore the rig-grounded strategy" \
@@ -234,6 +241,10 @@ $K --action record-decision --decision-id "d15" --basis-decision-id "d5" \
   --title "Pre-action guard probe passed" \
   --rationale "9/9 tests: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure." \
   --status "active" --verdict "positive"
+$K --action record-decision --decision-id "d16" --basis-decision-id "d5" \
+  --title "Plugin install verified; packaging rows named" \
+  --rationale "Install + enable work; repo-root manifest warning and doctor id-lookup miss are kvnloo-repo rows; doctor by path passes with the seam on PYTHONPATH." \
+  --status "active" --verdict "positive"
 
 # --- export + validate ---
 $K --action export-ceg --output "$DIR/elephant-ceg.json"
@@ -272,6 +283,8 @@ files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","PLAN.md","ANSWER
          "verification/native-windows/attack-battery.log",
          "verification/native-windows/run.json",
          "verification/native-windows/run-47618115020.log",
+         "verification/plugin-install.log","verification/plugin-install-enable.log",
+         "verification/plugin-doctor-patched.log",
          "proto/README.md","proto/fams/authority.py","proto/fams/index.py",
          "proto/fams/retrieval.py","proto/test_proto.py",
          "proto/bench_index.py","verification/index-benchmark.json",
