@@ -1,0 +1,269 @@
+{
+  "protocol": "claim-evidence-graph-1.0",
+  "graph_id": "ceg-e640339815925b1b",
+  "graph_digest": "e640339815925b1ba8aad23ada84f055346fa632e7549b0bbb6cc91cd3909781",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "The upstream queue is apocalyptic: 82,623 commits, 29,592 files, 34,273 open PRs, 20,081 open issues, 60,600 closed-unmerged PRs, 9/9 self-merges",
+      "normalized_text": "The upstream queue is apocalyptic: 82,623 commits, 29,592 files, 34,273 open PRs, 20,081 open issues, 60,600 closed-unmerged PRs, 9/9 self-merges",
+      "claim_type": "generic_claim",
+      "claim_digest": "db6daf763ab777fd000d556520796a6203428880577a7b8b267e5aa64169a27b",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "c2",
+      "text": "A triage bot stamped the RFC 'Triage: available, estimated effort 2.0h' on 2026-12-06",
+      "normalized_text": "A triage bot stamped the RFC 'Triage: available, estimated effort 2.0h' on 2026-12-06",
+      "claim_type": "generic_claim",
+      "claim_digest": "5f9ecd27c5a52bec5d6d2c4ea549db9ba743c29f645b3f9b1e484a32b6be408c",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "c3",
+      "text": "The first conversion is done and kernel-checked: an issue whose fix existed in a closed-unmerged PR now exists as a standalone pure-stdlib core with a thin adapter, 6/6 tests, CEG valid, decisions valid",
+      "normalized_text": "The first conversion is done and kernel-checked: an issue whose fix existed in a closed-unmerged PR now exists as a standalone pure-stdlib core with a thin adapter, 6/6 tests, CEG valid, decisions valid",
+      "claim_type": "generic_claim",
+      "claim_digest": "86fba1a8dfd5ac653540008bbecc24c91b0a2048704883cc4dce3a532d80131a",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "c4",
+      "text": "The instruments read their own contour, live",
+      "normalized_text": "The instruments read their own contour, live",
+      "claim_type": "generic_claim",
+      "claim_digest": "5eaa07a0dfa34eb2d56618b74ff2c010285ffbcaf8042c4d7ef83e457d77df0a",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "c5",
+      "text": "The rig is a fleet, a lab, a WASI bench, with receipts on every seat",
+      "normalized_text": "The rig is a fleet, a lab, a WASI bench, with receipts on every seat",
+      "claim_type": "generic_claim",
+      "claim_digest": "caaca6631f302d5bb81768cc82b04dff05da3f6804c489d27c08d0cef95acd53",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "c6",
+      "text": "The kernel is real: claim-evidence graphs, decision ledgers, SHA-bound receipts, 40/8 composition firing 40/40",
+      "normalized_text": "The kernel is real: claim-evidence graphs, decision ledgers, SHA-bound receipts, 40/8 composition firing 40/40",
+      "claim_type": "generic_claim",
+      "claim_digest": "b2dadc369f438f02af585e717c7e4712b0ba63ec4b9bf6a48fd5bad08bd7c3e4",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "c7",
+      "text": "The batch pipeline is live and supplemental: it never claims, assigns, or comments upstream; it only clears the road",
+      "normalized_text": "The batch pipeline is live and supplemental: it never claims, assigns, or comments upstream; it only clears the road",
+      "claim_type": "generic_claim",
+      "claim_digest": "099c43c4e09ede5375c0b9230a20f0d6a62d59b8c932318b5ae061a4afcd7cac",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "c8",
+      "text": "The operating method is self-referential: the leadership principles that are the substrate of the work are themselves a substrate, a closed loop that observes and corrects its own operation",
+      "normalized_text": "The operating method is self-referential: the leadership principles that are the substrate of the work are themselves a substrate, a closed loop that observes and corrects its own operation",
+      "claim_type": "generic_claim",
+      "claim_digest": "861045cdda46dfcc187e5da9b95b2085a23ec8b25a067e9668e0e3aa826cbd8d",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    }
+  ],
+  "evidence_anchors": [
+    {
+      "id": "ev-2a71566638c6be10678d",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-MEASURED-20261206.md",
+      "metadata": {
+        "artifact_id": "xngg-finale",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-180b00ac0c2e7eea744f",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-MEASURED-20261206.md",
+      "metadata": {
+        "artifact_id": "triage-stamp",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-a77bd74b8b582d2a560d",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-MEASURED-20261206.md",
+      "metadata": {
+        "artifact_id": "conversion-54572",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-ed41f984722d86b4da07",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-MEASURED-20261206.md",
+      "metadata": {
+        "artifact_id": "read-restore",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-d2d9c33266e904e4783d",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-MEASURED-20261206.md",
+      "metadata": {
+        "artifact_id": "fleet-wasi",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-0d3f4544a671ee51bb6b",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-MEASURED-20261206.md",
+      "metadata": {
+        "artifact_id": "run-record",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-13530b58eb63989f3019",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-MEASURED-20261206.md",
+      "metadata": {
+        "artifact_id": "batch-pipeline",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-0319c936d1616d43f714",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-MEASURED-20261206.md",
+      "metadata": {
+        "artifact_id": "lp-doctrine",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    }
+  ],
+  "support_edges": [
+    {
+      "evidence_id": "ev-2a71566638c6be10678d",
+      "claim_id": "c1",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-180b00ac0c2e7eea744f",
+      "claim_id": "c2",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-a77bd74b8b582d2a560d",
+      "claim_id": "c3",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-ed41f984722d86b4da07",
+      "claim_id": "c4",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-d2d9c33266e904e4783d",
+      "claim_id": "c5",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-0d3f4544a671ee51bb6b",
+      "claim_id": "c6",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-13530b58eb63989f3019",
+      "claim_id": "c7",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-0319c936d1616d43f714",
+      "claim_id": "c8",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    }
+  ],
+  "claim_relations": [],
+  "uncertainties": []
+}

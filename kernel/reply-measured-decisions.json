@@ -1,0 +1,75 @@
+{
+  "protocol": "decision-ledger-1.0",
+  "ledger_id": "dl-1d6b1487555cc26a",
+  "ledger_digest": "1d6b1487555cc26ae57590b4a5e9b9766f7eaa69c0afda71bd97f4791d103f78",
+  "verification_digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "verification_manifest": {},
+  "decisions": [
+    {
+      "id": "d1",
+      "title": "By end of Q3 2027, the pipeline has helped a lot of people",
+      "normalized_title": "By end of Q3 2027, the pipeline has helped a lot of people",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "f048f2a00306ecb176be373fc8629f9f98032074baa9959404a55a8f3be9522a",
+      "metadata": {
+        "rationale": "Commitment made in the reply; measured by packets converted and authors updated",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d2",
+      "title": "By January 1, 3oltan-seo's box is checked",
+      "normalized_title": "By January 1, 3oltan-seo's box is checked",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "0d69fdfa7ca2ae8024edb81256f25ad95338f3e9b05207f706eb0a0e5a3004e4",
+      "metadata": {
+        "rationale": "Commitment made in the reply; the pilot is already through the gate",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d3",
+      "title": "No credit taken: the pipeline names the issue author and clears the road",
+      "normalized_title": "No credit taken: the pipeline names the issue author and clears the road",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "1b5ee504b4721d55fc1f12f9a8cd7fde65d0616da48e6feaf14cd367611c44d6",
+      "metadata": {
+        "rationale": "Design invariant stated in the reply; enforced by the batch-prep packets",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    }
+  ],
+  "bases": [],
+  "forks": [],
+  "state_events": [
+    {
+      "event_id": "evt-146862db7252d7a2c264bf0c00aa6253",
+      "decision_id": "d1",
+      "to_state": "active",
+      "sequence": 1
+    },
+    {
+      "event_id": "evt-4347a6487bddd6e83aa338b02a9294a2",
+      "decision_id": "d2",
+      "to_state": "active",
+      "sequence": 2
+    },
+    {
+      "event_id": "evt-be3621933e6e480e3a0fb69ef2269dbb",
+      "decision_id": "d3",
+      "to_state": "active",
+      "sequence": 3
+    }
+  ],
+  "corrections": [],
+  "uncertainties": []
+}
