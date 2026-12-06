@@ -1,0 +1,324 @@
+{
+  "m-3-prong": {
+    "evidence": " is not a script bug. We are not spending energy there. - **Q1 (verified cherry-picks): agreed \u2014 no.** The chain-reaction ",
+    "fired": true,
+    "patterns_found": {
+      "Q1": true,
+      "Q2": true,
+      "Q3": true
+    }
+  },
+  "m-a3": {
+    "evidence": "was the family business: no theater, no posturing, just the record, the receipts, and the people who carried it.  **The measured answer, and",
+    "fired": true,
+    "patterns_found": {
+      "asks answered in order": false,
+      "record, the receipts": true
+    }
+  },
+  "m-base-rate": {
+    "evidence": "on main. 29,592 files. 34,273 open PRs. 20,081 open issues. 60,600 closed-unmerged PRs. Nine of the last ten non-catalog merge",
+    "fired": true,
+    "patterns_found": {
+      "60,600": true,
+      "9/9": false
+    }
+  },
+  "m-cadenced": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "cadence": false,
+      "cadenced": false
+    }
+  },
+  "m-calibration": {
+    "evidence": "ly business: no theater, no posturing, just the record, the receipts, and the people who carried it.  **The measured answer, and",
+    "fired": true,
+    "patterns_found": {
+      "as decisions": true,
+      "receipts": true
+    }
+  },
+  "m-composition": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "composition check": false,
+      "end of a representative run": false
+    }
+  },
+  "m-context-sensing": {
+    "evidence": "ce of it.  **The numbers, and why I laugh.** When I finally sat down with the live record, I laughed out loud \u2014 genuinely. 82,623 commits on main. 29",
+    "fired": true,
+    "patterns_found": {
+      "sat down with the live record": true
+    }
+  },
+  "m-cynefin": {
+    "evidence": "m not worried, it's not denial. It's recognition. This is a queue with no owner, and I've walked harder ground.  **The elephant, named and ",
+    "fired": true,
+    "patterns_found": {
+      "queue with no owner": true,
+      "recognition, not denial": false
+    }
+  },
+  "m-dispatch": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "dispatch": false,
+      "worker dispatch": false
+    }
+  },
+  "m-double-loop": {
+    "evidence": " self-merged with zero human approvals. And this morning, a triage bot stamped this very thread \"Triage: available \u2014 estimated eff",
+    "fired": true,
+    "patterns_found": {
+      "same failure class": false,
+      "triage bot": true
+    }
+  },
+  "m-failure-triage": {
+    "evidence": "d \u2014 genuinely. 82,623 commits on main. 29,592 files. 34,273 open PRs. 20,081 open issues. 60,600 closed-unmerged PRs. Nine o",
+    "fired": true,
+    "patterns_found": {
+      "conflict": false,
+      "not smoothed": false,
+      "open": true
+    }
+  },
+  "m-fidelity": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "indexing": false,
+      "source capture": false
+    }
+  },
+  "m-fold": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "shared-index": false,
+      "single-writer": false
+    }
+  },
+  "m-kata": {
+    "evidence": "isn't dead. It's moved to where the work can actually land. Updates will be receipts, not promises \u2014 and the next one is the pilot's box, checke",
+    "fired": true,
+    "patterns_found": {
+      "repeated improvement cycle": false,
+      "updates will be receipts": true
+    }
+  },
+  "m-lean-flow": {
+    "evidence": "n \u2014 it never claims, assigns, or comments upstream; it only clears the road. If the human never gets to a batch, the issue is exactly w",
+    "fired": true,
+    "patterns_found": {
+      "clears the road": true,
+      "never a gate": false
+    }
+  },
+  "m-lean-startup": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "experiment": false,
+      "hypothesis": false
+    }
+  },
+  "m-meta-review": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "cadence": false,
+      "verification cadence": false
+    }
+  },
+  "m-multi-arm": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "invention generation": false,
+      "multi-arm": false
+    }
+  },
+  "m-okrs": {
+    "evidence": "s were received as given, and the disposition follows:  - **Q3 (hunting triage mislabels): agreed \u2014 not a labeling bug, ab",
+    "fired": true,
+    "patterns_found": {
+      "January 1": true,
+      "Q3": true
+    }
+  },
+  "m-ooda": {
+    "evidence": "funny. So when I say I'm not worried, it's not denial. It's recognition. This is a queue with no owner, and I've walked harder grou",
+    "fired": true,
+    "patterns_found": {
+      "decides": false,
+      "observed": false,
+      "recognition": true
+    }
+  },
+  "m-optionality": {
+    "evidence": "s a working plugin \u2014 end users covered now, the cherry-pick ready inside for the merge, exactly the shape you drew.  **And the second proof, which",
+    "fired": true,
+    "patterns_found": {
+      "ready inside for the merge": true,
+      "supplemental": true
+    }
+  },
+  "m-orchestrator": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "multi-step": false,
+      "orchestrator": false
+    }
+  },
+  "m-poka-yoke": {
+    "evidence": "ild doc's lock, strict one-way hierarchy (`anchor \u2192 child`, never the reverse) \u2014 deadlock-free, orphan creation unreachable. That is the ",
+    "fired": true,
+    "patterns_found": {
+      "guard": false,
+      "never the reverse": true
+    }
+  },
+  "m-pre-mortem": {
+    "evidence": "ms, assigns, or comments upstream; it only clears the road. If the human never gets to a batch, the issue is exactly where it was, waiting on the maintain",
+    "fired": true,
+    "patterns_found": {
+      "if the human never gets to a batch": true
+    }
+  },
+  "m-probe": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "discoverability test": false,
+      "probe": false
+    }
+  },
+  "m-psych-safety": {
+    "evidence": "veryone who held the line in the silence: thank you for the patience this thread has shown it. The silence was the work, not the",
+    "fired": true,
+    "patterns_found": {
+      "patience": true,
+      "thank you": true
+    }
+  },
+  "m-red-team": {
+    "evidence": "The pilot is through the gate; the contour is measured; the falsifier and the discriminator are the ones you set: cold-detail \u2265 9",
+    "fired": true,
+    "patterns_found": {
+      "contradiction": false,
+      "discriminator": true,
+      "falsifier": true
+    }
+  },
+  "m-retro": {
+    "evidence": "e: thank you for the patience this thread has shown it. The silence was the work, not the absence of it.  **The numbers, and why I laugh.** ",
+    "fired": true,
+    "patterns_found": {
+      "no theater": true,
+      "silence was the work": true
+    }
+  },
+  "m-rollback-ledger": {
+    "evidence": "c gaps on `#141876` \u2014 status.** Both named, both open, both on the record: 1. The `len(head) >= 80` prefix floor (`memory_tool_store.",
+    "fired": true,
+    "patterns_found": {
+      "on the record": true,
+      "status": true
+    }
+  },
+  "m-run-feedback": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "every measured run": false,
+      "run-level feedback": false
+    }
+  },
+  "m-schema-envelope": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "simulated worker": false,
+      "worker dispatch": false
+    }
+  },
+  "m-senge": {
+    "evidence": "matters: the operating method this work runs on is itself a self-referential system \u2014 the leadership principles that are the substrate o",
+    "fired": true,
+    "patterns_found": {
+      "self-referential": true,
+      "substrate": true
+    }
+  },
+  "m-src": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "cadence": false,
+      "rollback note": false
+    }
+  },
+  "m-standardize": {
+    "evidence": "erse) \u2014 deadlock-free, orphan creation unreachable. That is the shape we will build to.  **The triage bot, on this very thread.** At 16:19Z today,",
+    "fired": true,
+    "patterns_found": {
+      "the shape we will build to": true
+    }
+  },
+  "m-synthesis": {
+    "evidence": "absence scan: trigger patterns not present in the reply",
+    "fired": false,
+    "patterns_found": {
+      "cold-held synthesis": false,
+      "option-space": false
+    }
+  },
+  "m-team-models": {
+    "evidence": "@xngg1021, @kvnloo, @3oltan-seo, @ZacharyThomasStone, and the room \u2014  I've been sitting with this thread the way you sit with ",
+    "fired": true,
+    "patterns_found": {
+      "Q1": true,
+      "Q2": true,
+      "Q3": true,
+      "the room": true
+    }
+  },
+  "m-toc": {
+    "evidence": "e it was, waiting on the maintainers exactly as before. The only bottleneck in the system remains the one that already existed.  **The ",
+    "fired": true,
+    "patterns_found": {
+      "only bottleneck": true
+    }
+  },
+  "m-transactive": {
+    "evidence": "@xngg1021, @kvnloo, @3oltan-seo, @ZacharyThomasStone, and the room \u2014  I've bee",
+    "fired": true,
+    "patterns_found": {
+      "3oltan-seo": true,
+      "kvnloo": true,
+      "xngg1021": true
+    }
+  },
+  "m-twi": {
+    "evidence": "r, the anchor carry-forward, the pin framework: that is the shape of everything we build next. @xngg1021 \u2014 thank you for naming the elephant, for the rec",
+    "fired": true,
+    "patterns_found": {
+      "shape of everything we build next": true
+    }
+  },
+  "m-two-way-door": {
+    "evidence": "ts go to plugin land with the waiting author updated. It is supplemental by design \u2014 it never claims, assigns, or comments upstream; it only c",
+    "fired": true,
+    "patterns_found": {
+      "reversible": false,
+      "supplemental by design": true
+    }
+  }
+}

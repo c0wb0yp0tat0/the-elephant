@@ -1,0 +1,35 @@
+{
+  "protocol": "decision-ledger-1.0",
+  "ledger_id": "dl-d72ca3c51d0c85ba",
+  "ledger_digest": "d72ca3c51d0c85bad4b824547bdc247d4e1e476a8eaacaba13dcb40945e2e2ef",
+  "verification_digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "verification_manifest": {},
+  "decisions": [
+    {
+      "id": "d1",
+      "title": "The reply fires 26/40 mechanisms; 14 fire in the work it reports, not in the comment",
+      "normalized_title": "The reply fires 26/40 mechanisms; 14 fire in the work it reports, not in the comment",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "cdb82c1fcf048b483fecd010bd99a5422245c56ff89844ba5604e03462fb01c7",
+      "metadata": {
+        "rationale": "Evidence-driven: 26 presence quotes, 14 absence scans, each claim bound to its own anchor",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    }
+  ],
+  "bases": [],
+  "forks": [],
+  "state_events": [
+    {
+      "event_id": "evt-146862db7252d7a2c264bf0c00aa6253",
+      "decision_id": "d1",
+      "to_state": "active",
+      "sequence": 1
+    }
+  ],
+  "corrections": [],
+  "uncertainties": []
+}

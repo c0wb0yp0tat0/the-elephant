@@ -1,0 +1,35 @@
+{
+  "protocol": "decision-ledger-1.0",
+  "ledger_id": "dl-83d1b523e409c631",
+  "ledger_digest": "83d1b523e409c631221541926f0c4e6ddf0204de079fccc8bfb680efa057b363",
+  "verification_digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "verification_manifest": {},
+  "decisions": [
+    {
+      "id": "d1",
+      "title": "26/40 mechanisms fire in the reply; 14 are dormant in the reply and fire in the work it reports — recorded as findings, not failures",
+      "normalized_title": "26/40 mechanisms fire in the reply; 14 are dormant in the reply and fire in the work it reports — recorded as findings, not failures",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "8a42335bf91d1f888cfcf164f0cb663a62d8dbaaf8970b58f010a24bbf6b78bb",
+      "metadata": {
+        "rationale": "Doctrine: a dormant mechanism is a finding, not a reason to manufacture a positive result. Each dormant mechanism names its home.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    }
+  ],
+  "bases": [],
+  "forks": [],
+  "state_events": [
+    {
+      "event_id": "evt-146862db7252d7a2c264bf0c00aa6253",
+      "decision_id": "d1",
+      "to_state": "active",
+      "sequence": 1
+    }
+  ],
+  "corrections": [],
+  "uncertainties": []
+}

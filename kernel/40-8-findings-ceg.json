@@ -1,0 +1,1392 @@
+{
+  "protocol": "claim-evidence-graph-1.0",
+  "graph_id": "ceg-15227b124ce02336",
+  "graph_digest": "15227b124ce023364d084fd083e72acd940811e2262c7aacf4dac846701b443a",
+  "claims": [
+    {
+      "id": "m-3-prong",
+      "text": "[optional] 3-prong envelope: the reply answers Q1/Q2/Q3",
+      "normalized_text": "[optional] 3-prong envelope: the reply answers Q1/Q2/Q3",
+      "claim_type": "generic_claim",
+      "claim_digest": "3e5d436d5dac721ce459315cfda7425f41d8f6a31ab34145910a28a35668d547",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-a3",
+      "text": "[hold] A3: the reply is structured — record, receipts, asks answered in order",
+      "normalized_text": "[hold] A3: the reply is structured — record, receipts, asks answered in order",
+      "claim_type": "generic_claim",
+      "claim_digest": "d5063cf21087bca9cc99f128b6e3eacff5a73ad3de0bbc8fdcf5ecb30d50a21f",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-base-rate",
+      "text": "[spine] Base-rate sharpening: the reply cites 9/9 self-merges and 60,600 closed-unmerged",
+      "normalized_text": "[spine] Base-rate sharpening: the reply cites 9/9 self-merges and 60,600 closed-unmerged",
+      "claim_type": "generic_claim",
+      "claim_digest": "f4196283e10a2bc0856cfc622fc139d7aafb94c3f6c3c9a92702768a296b7a9c",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-cadenced",
+      "text": "[verification] FINDING: Consolidated cadenced event: dormant in the reply — one-time answer, not a cadenced event — home: fires at the declared verification cadence — the pipeline's cadence",
+      "normalized_text": "[verification] FINDING: Consolidated cadenced event: dormant in the reply — one-time answer, not a cadenced event — home: fires at the declared verification cadence — the pipeline's cadence",
+      "claim_type": "generic_claim",
+      "claim_digest": "94e1076deadc71450e310ab421c30946459dd508a4027bb1425b95acc586deae",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-calibration",
+      "text": "[spine] Calibration ledger: the reply's numbers are receipts, commitments are decisions",
+      "normalized_text": "[spine] Calibration ledger: the reply's numbers are receipts, commitments are decisions",
+      "claim_type": "generic_claim",
+      "claim_digest": "1954d393748e889cd9bb25db35dae28f61166628f4a5428a148e8e77c6044d5f",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-composition",
+      "text": "[verification] FINDING: Composition check: dormant in the reply — the check is happening now, on this artifact — home: fires in the run — this very kernel run",
+      "normalized_text": "[verification] FINDING: Composition check: dormant in the reply — the check is happening now, on this artifact — home: fires in the run — this very kernel run",
+      "claim_type": "generic_claim",
+      "claim_digest": "76ba4d986706f272345695f262a0cb80aaf985391dfa79dcd378ad492aa9057d",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-context-sensing",
+      "text": "[spine] Context sensing: the reply sits with the live record before choosing the shape",
+      "normalized_text": "[spine] Context sensing: the reply sits with the live record before choosing the shape",
+      "claim_type": "generic_claim",
+      "claim_digest": "cda44994cfe850c632e8b71c759a5a6adf713f377e829181b5a2b79377e12c72",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-cynefin",
+      "text": "[schema-governance] Cynefin context gate: the reply classifies the situation before choosing the path",
+      "normalized_text": "[schema-governance] Cynefin context gate: the reply classifies the situation before choosing the path",
+      "claim_type": "generic_claim",
+      "claim_digest": "99d315163835f003ef95aba37be0ac167526297e8992dc1f4bfa631112429db7",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-dispatch",
+      "text": "[orchestration] FINDING: Schema-primed dispatch: dormant in the reply — dispatch is the pipeline's, not the comment's — home: fires in every worker dispatch — the batch pipeline ran",
+      "normalized_text": "[orchestration] FINDING: Schema-primed dispatch: dormant in the reply — dispatch is the pipeline's, not the comment's — home: fires in every worker dispatch — the batch pipeline ran",
+      "claim_type": "generic_claim",
+      "claim_digest": "cd61996d3b5d29a4d6020b1a81821985bfc6b5210ff6195eb5bada7df97b28ba",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-double-loop",
+      "text": "[spine] Double-loop escalation: the triage stamp is the same failure class, escalated",
+      "normalized_text": "[spine] Double-loop escalation: the triage stamp is the same failure class, escalated",
+      "claim_type": "generic_claim",
+      "claim_digest": "e72de344d512e6a489adefabf8fd5e55508ea9427bc1e2fc7d7ffef2905e9a16",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-failure-triage",
+      "text": "[spine] Failure-type triage: the reply names the E8 conflict and sync gaps as open",
+      "normalized_text": "[spine] Failure-type triage: the reply names the E8 conflict and sync gaps as open",
+      "claim_type": "generic_claim",
+      "claim_digest": "a4ac1bac700fe492e23fcb8d74b84edbcf5052ef2bd65cceddf1b69a2f665884",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-fidelity",
+      "text": "[pipeline] FINDING: Full-fidelity pipeline: dormant in the reply — described, not executed here — home: fires in source capture and indexing — the pipeline's operation",
+      "normalized_text": "[pipeline] FINDING: Full-fidelity pipeline: dormant in the reply — described, not executed here — home: fires in source capture and indexing — the pipeline's operation",
+      "claim_type": "generic_claim",
+      "claim_digest": "f7cabf8969da58fe22182a0d964fed1e1cc9e64c05f1024839f8dce3a8db7836",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-fold",
+      "text": "[pipeline] FINDING: Single-writer fold: dormant in the reply — the fold is the pipeline's design — home: fires in any shared-index update — the pipeline's operation",
+      "normalized_text": "[pipeline] FINDING: Single-writer fold: dormant in the reply — the fold is the pipeline's design — home: fires in any shared-index update — the pipeline's operation",
+      "claim_type": "generic_claim",
+      "claim_digest": "4f82131908eceb22368f34129dfd028b0e78a28a24343fd9311b9ac0d302b82f",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-kata",
+      "text": "[hold] Improvement Kata: the reply commits to receipts, not promises",
+      "normalized_text": "[hold] Improvement Kata: the reply commits to receipts, not promises",
+      "claim_type": "generic_claim",
+      "claim_digest": "d4865cae401aa1625f614bcf03ccff0f79def9f8b0f42d604c4bed3fbc0a3f43",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-lean-flow",
+      "text": "[hold] Lean Flow/JIT/Andon: the pipeline is never a gate, defects are visible receipts",
+      "normalized_text": "[hold] Lean Flow/JIT/Andon: the pipeline is never a gate, defects are visible receipts",
+      "claim_type": "generic_claim",
+      "claim_digest": "a1f37bc8f78cd9b824ba2eca860a4fc1ab9c3d651078e5cf8d620a34a7cb0016",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-lean-startup",
+      "text": "[hold] FINDING: Lean Startup: the pilot and contour are named — home: fires in the field — the pilot's hypothesis test, in progress",
+      "normalized_text": "[hold] FINDING: Lean Startup: the pilot and contour are named — home: fires in the field — the pilot's hypothesis test, in progress",
+      "claim_type": "generic_claim",
+      "claim_digest": "3bad064ab7dd895143ee4c4a7c5a685f8f46372878766d513614df008177916c",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-meta-review",
+      "text": "[verification] FINDING: Meta-review: dormant in the reply — no verification cadence declared — home: fires at the declared cadence — the pipeline's cadence, not a comment's",
+      "normalized_text": "[verification] FINDING: Meta-review: dormant in the reply — no verification cadence declared — home: fires at the declared cadence — the pipeline's cadence, not a comment's",
+      "claim_type": "generic_claim",
+      "claim_digest": "e7d320766a9c1a3eeca9b599fc835be560abc8b80df93609c903e8d8a8631c86",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-multi-arm",
+      "text": "[generation] FINDING: Mode-frame multi-arm: dormant in the reply — the WASI cross-check was the work — home: fires in deliberate invention generation — the WASI C twin, 8/8 agree",
+      "normalized_text": "[generation] FINDING: Mode-frame multi-arm: dormant in the reply — the WASI cross-check was the work — home: fires in deliberate invention generation — the WASI C twin, 8/8 agree",
+      "claim_type": "generic_claim",
+      "claim_digest": "9e870534ede25678bd04a1aedd4daa03a523317e1291538c892b0a5a5b57e448",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-okrs",
+      "text": "[hold] OKRs: the reply states commitments with dates (Q3, January 1)",
+      "normalized_text": "[hold] OKRs: the reply states commitments with dates (Q3, January 1)",
+      "claim_type": "generic_claim",
+      "claim_digest": "a6bf4a29d5d69de8c7f8b1f0d23d57008107b7d5c6a0ddc28bd42c4d5ff8c506",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-ooda",
+      "text": "[hold] OODA: the reply observes, orients, decides, acts",
+      "normalized_text": "[hold] OODA: the reply observes, orients, decides, acts",
+      "claim_type": "generic_claim",
+      "claim_digest": "20f777e807685e70081b45946ad20a94fc3c43a3629797638d72ba42f49d6b3d",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-optionality",
+      "text": "[spine] Optionality: the reply keeps the cherry-pick ready and the pipeline supplemental",
+      "normalized_text": "[spine] Optionality: the reply keeps the cherry-pick ready and the pipeline supplemental",
+      "claim_type": "generic_claim",
+      "claim_digest": "0dca3ab99a8caf9fdb70d28a4d7a116692d77a8c648b5951153a47b08799e623",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-orchestrator",
+      "text": "[orchestration] FINDING: Specialized orchestrator: dormant in the reply — the orchestrator is the design — home: fires in substantial multi-step work — the pipeline's operation",
+      "normalized_text": "[orchestration] FINDING: Specialized orchestrator: dormant in the reply — the orchestrator is the design — home: fires in substantial multi-step work — the pipeline's operation",
+      "claim_type": "generic_claim",
+      "claim_digest": "0c1d45a7585f90790d5ba17120cbae866cb5b21fd5502c8d101da5b4e17343bf",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-poka-yoke",
+      "text": "[hold] Poka-Yoke: the reply names the lock-order rule, never the reverse",
+      "normalized_text": "[hold] Poka-Yoke: the reply names the lock-order rule, never the reverse",
+      "claim_type": "generic_claim",
+      "claim_digest": "c28f29faddf450c42dcc42ebdcfd0087382ab6e326e00972badfd089d555e16d",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-pre-mortem",
+      "text": "[hold] Pre-mortem: the reply examines the failure case before the decision",
+      "normalized_text": "[hold] Pre-mortem: the reply examines the failure case before the decision",
+      "claim_type": "generic_claim",
+      "claim_digest": "4c673b830a21bb7a0167d83928f152a893941f65d74a78ba3eaea7b83857ecc1",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-probe",
+      "text": "[generation] FINDING: Unaligned discovery probe: dormant in the reply — the probe is the pilot's — home: fires in the explicit discoverability test — the pilot's falsifier, in the field",
+      "normalized_text": "[generation] FINDING: Unaligned discovery probe: dormant in the reply — the probe is the pilot's — home: fires in the explicit discoverability test — the pilot's falsifier, in the field",
+      "claim_type": "generic_claim",
+      "claim_digest": "17da63ae1955e153ecc4d558d6559f3b81f9d2fdbb0a744dd39f94e0cdb70af4",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-psych-safety",
+      "text": "[hold] Psychological safety: the reply thanks the room and names its silence",
+      "normalized_text": "[hold] Psychological safety: the reply thanks the room and names its silence",
+      "claim_type": "generic_claim",
+      "claim_digest": "7d5cf1cb5a5b20dc1b8b3ab1c602fb3f63a5bf2d7e37e8b6110dda9dc3a6ce08",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-red-team",
+      "text": "[spine] Red team: the reply carries the contradiction edge and the falsifier/discriminator",
+      "normalized_text": "[spine] Red team: the reply carries the contradiction edge and the falsifier/discriminator",
+      "claim_type": "generic_claim",
+      "claim_digest": "e9f589c66cf89e5d7cb089f6c86b54a9c35994b6a79b69dd06f3c7e49bd12ddf",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-retro",
+      "text": "[hold] Retrospective: the reply is the retrospective, without blame",
+      "normalized_text": "[hold] Retrospective: the reply is the retrospective, without blame",
+      "claim_type": "generic_claim",
+      "claim_digest": "054415ad50d4e033b389adb52f225483ae7c1d20551d7711fdf2ea6a30470365",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-rollback-ledger",
+      "text": "[schema-governance] Rollback-note debt ledger: the reply names two open sync gaps on the record",
+      "normalized_text": "[schema-governance] Rollback-note debt ledger: the reply names two open sync gaps on the record",
+      "claim_type": "generic_claim",
+      "claim_digest": "0a208820452d48c2680de90965a2621b79d3c4659c4f25c2452f6c3dbdac1da0",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-run-feedback",
+      "text": "[optional] FINDING: Run-level feedback: dormant in the reply — feedback is carried, not fired here — home: fires in every measured run — the run-record, 40/40",
+      "normalized_text": "[optional] FINDING: Run-level feedback: dormant in the reply — feedback is carried, not fired here — home: fires in every measured run — the run-record, 40/40",
+      "claim_type": "generic_claim",
+      "claim_digest": "80943e72f2185701d84535eb2a92b47498cbcbd39a8c83e8c253a2793cc0426c",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-schema-envelope",
+      "text": "[schema] FINDING: Schema envelope: the reply is a single human comment, not a worker dispatch — home: fires in every worker dispatch — the pipeline's dispatches, not a comment",
+      "normalized_text": "[schema] FINDING: Schema envelope: the reply is a single human comment, not a worker dispatch — home: fires in every worker dispatch — the pipeline's dispatches, not a comment",
+      "claim_type": "generic_claim",
+      "claim_digest": "28595623774da239c54117499552fbf27892a1a15a1a92e81f0f4e5f36450a4d",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-senge",
+      "text": "[hold] Senge: the reply names the self-referential loop and the substrate",
+      "normalized_text": "[hold] Senge: the reply names the self-referential loop and the substrate",
+      "claim_type": "generic_claim",
+      "claim_digest": "a5a150db69c453a5a2cc9ee74bb013b724c73a1f2c4408f0e8199f9b2c245df5",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-src",
+      "text": "[verification] FINDING: SRC Check S/T: dormant in the reply — no rollback note or cadence edit — home: fires at cadence or rollback-note edit — the pipeline's operation",
+      "normalized_text": "[verification] FINDING: SRC Check S/T: dormant in the reply — no rollback note or cadence edit — home: fires at cadence or rollback-note edit — the pipeline's operation",
+      "claim_type": "generic_claim",
+      "claim_digest": "dc88e1081999852a03a219f6b97f3ccbc11e131abfb855bda49dbca408465a8d",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-standardize",
+      "text": "[hold] Standardize and hold: the reply names the shape we will build to",
+      "normalized_text": "[hold] Standardize and hold: the reply names the shape we will build to",
+      "claim_type": "generic_claim",
+      "claim_digest": "c1a3069e7fdd3745b16a86b0b780b4fe8a3f08b300b285133eecc4a2c9c09e5f",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-synthesis",
+      "text": "[optional] FINDING: Multi-arm cold-held synthesis: dormant in the reply — the synthesis was the work — home: fires when option-space warrants cost — the cold reruns and cross-checks",
+      "normalized_text": "[optional] FINDING: Multi-arm cold-held synthesis: dormant in the reply — the synthesis was the work — home: fires when option-space warrants cost — the cold reruns and cross-checks",
+      "claim_type": "generic_claim",
+      "claim_digest": "02d28946f502a8e6f01dba9946ff0f798cd84fb0fee8d26d7d1c2d7f2242c651",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "m-team-models",
+      "text": "[hold] Team mental models: the reply aligns the room on the elephant and Q1/Q2/Q3",
+      "normalized_text": "[hold] Team mental models: the reply aligns the room on the elephant and Q1/Q2/Q3",
+      "claim_type": "generic_claim",
+      "claim_digest": "95413fb175176d2020fa8f0331290ec2fa9d1927cf13ceef32969ea58ccc1f46",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-toc",
+      "text": "[hold] Theory of Constraints: the reply names the only bottleneck",
+      "normalized_text": "[hold] Theory of Constraints: the reply names the only bottleneck",
+      "claim_type": "generic_claim",
+      "claim_digest": "1db17644ee74e3fa72d8ca789a90ff94d8e9ec35da2a4ab7b5dbd7f5cb54b0ea",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-transactive",
+      "text": "[hold] Transactive memory: the reply routes expertise to kvnloo, xngg1021, 3oltan-seo",
+      "normalized_text": "[hold] Transactive memory: the reply routes expertise to kvnloo, xngg1021, 3oltan-seo",
+      "claim_type": "generic_claim",
+      "claim_digest": "cacc6920f31aac646509f30665afbd87ab463e95f5cc197f3f942de899207719",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-twi",
+      "text": "[hold] TWI: the reply names the shape so it can be repeated",
+      "normalized_text": "[hold] TWI: the reply names the shape so it can be repeated",
+      "claim_type": "generic_claim",
+      "claim_digest": "214be5e8d5734518367efe348c03b726651eaff3ce55fad1d58bcb24df2b6693",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "m-two-way-door",
+      "text": "[schema-governance] Two-way door: the reply names the pipeline 'supplemental by design' and 'reversible'",
+      "normalized_text": "[schema-governance] Two-way door: the reply names the pipeline 'supplemental by design' and 'reversible'",
+      "claim_type": "generic_claim",
+      "claim_digest": "ea0e19cdabd723945f2ee749903a58b32bfcabd38c10469a4db2a00478f8b1c6",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    }
+  ],
+  "evidence_anchors": [
+    {
+      "id": "ev-2ed1e648453787381159",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-3-prong",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-fa035938a97633747c82",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-a3",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-a8c98b50b5568cf24383",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-base-rate",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-93a5f67d3e770a50f058",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-cadenced",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-10ddd7cb28d70bdb02f9",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-calibration",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-5c8d807eeb6c4fddfe8a",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-composition",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-9e059a290f2eeee0667a",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-context-sensing",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-786ee28c17b2cc80b67b",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-cynefin",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-3f206c83507c56909e88",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-dispatch",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-1f911a1c3eec14ccad49",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-double-loop",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-1808be61486dce406f13",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-failure-triage",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-ea233eeaefe48a9d957e",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-fidelity",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-ac74c82876d72c38c86b",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-fold",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-484d2a9b5c31033250ed",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-kata",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-96c0f651efa56079dba6",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-lean-flow",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-42aaea3c707157d0f4a4",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-lean-startup",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-cd7d2a8c37845ab4be53",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-meta-review",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-d8fda949e665d4a7104b",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-multi-arm",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-429bc4c454f21a403bc0",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-okrs",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-1352caa42610996edc7b",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-ooda",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-bc4357c337d5264be0f8",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-optionality",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-0815943a4794376dfee6",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-orchestrator",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-b5b9faae617f165957be",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-poka-yoke",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-9ed1432543e9db7de395",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-pre-mortem",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-4b3883908ea28fdcdd10",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-probe",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-32adef18e910d25af255",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-psych-safety",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-62d1e6b66c18bad2543f",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-red-team",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-2d93f4e985ddc6902919",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-retro",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-f9e8f51fb6654b5e9487",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-rollback-ledger",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-05e6f1d24d5de87d59e1",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-run-feedback",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-58cc2f02872925ec761f",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-schema-envelope",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-f88bb6938cf30931b52e",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-senge",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-deaca5ab7ab6dfc12bb9",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-src",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-1450cb2981c3d9f274d1",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-standardize",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-d4513ab452e2ba858537",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-synthesis",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-59369dbeb7148510c3b0",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-team-models",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-adb4fa3aac524e51b866",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-toc",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-a373dfd13c7a077305b9",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-transactive",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-717156d87f472faa42ae",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-twi",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-68d127c2fd042ff89174",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/drop/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md",
+      "metadata": {
+        "artifact_id": "ev-m-two-way-door",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    }
+  ],
+  "support_edges": [
+    {
+      "evidence_id": "ev-2ed1e648453787381159",
+      "claim_id": "m-3-prong",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-fa035938a97633747c82",
+      "claim_id": "m-a3",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-a8c98b50b5568cf24383",
+      "claim_id": "m-base-rate",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-93a5f67d3e770a50f058",
+      "claim_id": "m-cadenced",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-10ddd7cb28d70bdb02f9",
+      "claim_id": "m-calibration",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-5c8d807eeb6c4fddfe8a",
+      "claim_id": "m-composition",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-9e059a290f2eeee0667a",
+      "claim_id": "m-context-sensing",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-786ee28c17b2cc80b67b",
+      "claim_id": "m-cynefin",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-3f206c83507c56909e88",
+      "claim_id": "m-dispatch",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-1f911a1c3eec14ccad49",
+      "claim_id": "m-double-loop",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-1808be61486dce406f13",
+      "claim_id": "m-failure-triage",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-ea233eeaefe48a9d957e",
+      "claim_id": "m-fidelity",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-ac74c82876d72c38c86b",
+      "claim_id": "m-fold",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-484d2a9b5c31033250ed",
+      "claim_id": "m-kata",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-96c0f651efa56079dba6",
+      "claim_id": "m-lean-flow",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-42aaea3c707157d0f4a4",
+      "claim_id": "m-lean-startup",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-cd7d2a8c37845ab4be53",
+      "claim_id": "m-meta-review",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-d8fda949e665d4a7104b",
+      "claim_id": "m-multi-arm",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-429bc4c454f21a403bc0",
+      "claim_id": "m-okrs",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-1352caa42610996edc7b",
+      "claim_id": "m-ooda",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-bc4357c337d5264be0f8",
+      "claim_id": "m-optionality",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-0815943a4794376dfee6",
+      "claim_id": "m-orchestrator",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-b5b9faae617f165957be",
+      "claim_id": "m-poka-yoke",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-9ed1432543e9db7de395",
+      "claim_id": "m-pre-mortem",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-4b3883908ea28fdcdd10",
+      "claim_id": "m-probe",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-32adef18e910d25af255",
+      "claim_id": "m-psych-safety",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-62d1e6b66c18bad2543f",
+      "claim_id": "m-red-team",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-2d93f4e985ddc6902919",
+      "claim_id": "m-retro",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-f9e8f51fb6654b5e9487",
+      "claim_id": "m-rollback-ledger",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-05e6f1d24d5de87d59e1",
+      "claim_id": "m-run-feedback",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-58cc2f02872925ec761f",
+      "claim_id": "m-schema-envelope",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-f88bb6938cf30931b52e",
+      "claim_id": "m-senge",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-deaca5ab7ab6dfc12bb9",
+      "claim_id": "m-src",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-1450cb2981c3d9f274d1",
+      "claim_id": "m-standardize",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-d4513ab452e2ba858537",
+      "claim_id": "m-synthesis",
+      "support_status": "unverifiable",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-59369dbeb7148510c3b0",
+      "claim_id": "m-team-models",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-adb4fa3aac524e51b866",
+      "claim_id": "m-toc",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-a373dfd13c7a077305b9",
+      "claim_id": "m-transactive",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-717156d87f472faa42ae",
+      "claim_id": "m-twi",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-68d127c2fd042ff89174",
+      "claim_id": "m-two-way-door",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    }
+  ],
+  "claim_relations": [],
+  "uncertainties": [
+    {
+      "item_id": "unc-0788c3121df64746",
+      "subject_id": "m-cadenced",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-c7c234025a4d2199",
+      "subject_id": "m-composition",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-9adb04abd2ddd9d4",
+      "subject_id": "m-dispatch",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-9e3d8ad560bd4143",
+      "subject_id": "m-fidelity",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-1ba34fbf08b67073",
+      "subject_id": "m-fold",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-32062b38d2cf0355",
+      "subject_id": "m-lean-startup",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-5c8f4ecbecbc3a09",
+      "subject_id": "m-meta-review",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-5e32e43c7814e977",
+      "subject_id": "m-multi-arm",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-09699e2045df4ed0",
+      "subject_id": "m-orchestrator",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-4f96d7034548db7f",
+      "subject_id": "m-probe",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-a907cdc02b0195c3",
+      "subject_id": "m-run-feedback",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-7e373912cbe22626",
+      "subject_id": "m-schema-envelope",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-643ca9e41fcef7b7",
+      "subject_id": "m-src",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    },
+    {
+      "item_id": "unc-bfc6cd43eb89cbab",
+      "subject_id": "m-synthesis",
+      "kind": "unverifiable_claim",
+      "reason": "Claim has no supporting or contradicting empirical evidence attached",
+      "needs_human": true
+    }
+  ]
+}
