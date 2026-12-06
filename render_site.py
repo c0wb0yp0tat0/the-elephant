@@ -2,12 +2,15 @@
 """Render every document in the-elephant as a linked, human-readable HTML twin.
 
 Markdown -> <name>.html next to the source. JSON / shell / text -> a
-preformatted <name>.html. index.html is the hand-written hub. No external
-assets, no network, no server — the whole repo is readable as files.
+preformatted <name>.html. Every link inside a rendered page is rewritten to
+another rendered page — never to raw markdown. Subdirectories get an
+index.html so folder links land on a rendered listing too. The root
+index.html is the hand-written hub. No external assets, no network, no server.
 """
 from pathlib import Path
 import html
 import posixpath
+import re
 import markdown
 
 ROOT = Path(__file__).resolve().parent
@@ -39,7 +42,9 @@ pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px soli
 pre code { background:none; padding:0; }
 blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
 img { max-width:100%; }
-.src { margin-top:22px; font-size:.85rem; color:var(--muted); }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 """
 
 
@@ -57,12 +62,11 @@ def nav_for(rel: Path) -> str:
     ]) + "</nav>"
 
 
-def page(title: str, body: str, rel: Path, source: str | None) -> str:
-    src = f'<div class="src">Source: <a href="{source}">{source}</a></div>' if source else ""
+def page(title: str, body: str, rel: Path) -> str:
     return ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
             f"<title>{html.escape(title)}</title><style>{CSS}</style></head><body>"
-            f"{nav_for(rel)}<main><article>{body}{src}</article></main></body></html>\n")
+            f"{nav_for(rel)}<main><article>{body}</article></main></body></html>\n")
 
 
 def title_for(text: str, fallback: str) -> str:
@@ -72,20 +76,66 @@ def title_for(text: str, fallback: str) -> str:
     return fallback
 
 
+def rewrite_links(body: str) -> str:
+    """Point every relative link at a rendered page, never raw markdown."""
+    def fix(match):
+        url = match.group(1)
+        if url.startswith(("http://", "https://", "#", "mailto:", "data:")):
+            return match.group(0)
+        base, sep, frag = url.partition("#")
+        if base.endswith("/"):
+            base = base + "index.html"
+        elif base.endswith(".md"):
+            base = base[:-3] + ".html"
+        elif base.endswith(".json"):
+            base = base + ".html"
+        elif base.endswith(".sh"):
+            base = base + ".html"
+        elif base.endswith(".txt"):
+            base = base + ".html"
+        return f'href="{base}{sep}{frag}"'
+    return re.sub(r'href="([^"]+)"', fix, body)
+
+
 def render_markdown(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
+    body = rewrite_links(body)
     rel = path.relative_to(ROOT)
-    out = path.with_suffix(".html")
-    out.write_text(page(title_for(text, path.stem), body, rel, path.name), encoding="utf-8")
+    path.with_suffix(".html").write_text(page(title_for(text, path.stem), body, rel), encoding="utf-8")
 
 
 def render_text(path: Path) -> None:
     text = path.read_text(encoding="utf-8", errors="replace")
     body = f"<h1>{html.escape(path.name)}</h1><pre><code>{html.escape(text)}</code></pre>"
     rel = path.relative_to(ROOT)
-    out = path.with_suffix(path.suffix + ".html")
-    out.write_text(page(path.name, body, rel, path.name), encoding="utf-8")
+    path.with_suffix(path.suffix + ".html").write_text(page(path.name, body, rel), encoding="utf-8")
+
+
+def render_dir_indexes() -> int:
+    count = 0
+    dirs = sorted({p for p in ROOT.rglob("*") if p.is_dir() and not any(part in SKIP_DIRS for part in p.parts)})
+    for directory in dirs:
+        if directory == ROOT:
+            continue
+        rel_dir = directory.relative_to(ROOT)
+        items = []
+        for child in sorted(directory.iterdir()):
+            if child.name == "index.html" or child.name.startswith("."):
+                continue
+            if child.is_dir():
+                if any(child.rglob("*.html")):
+                    items.append(f'<li><a href="{child.name}/index.html">{child.name}/</a><span class="kind">folder</span></li>')
+            elif child.suffix == ".html":
+                label = child.stem
+                items.append(f'<li><a href="{child.name}">{label}</a><span class="kind">page</span></li>')
+            elif child.suffix == ".png":
+                items.append(f'<li><a href="{child.name}">{child.name}</a><span class="kind">image</span></li>')
+        body = f"<h1>{html.escape(rel_dir.as_posix())}/</h1><ul class=\"dirlist\">" + "".join(items) + "</ul>"
+        rel = rel_dir / "index.html"
+        (directory / "index.html").write_text(page(rel_dir.as_posix(), body, rel), encoding="utf-8")
+        count += 1
+    return count
 
 
 def main() -> None:
@@ -99,7 +149,8 @@ def main() -> None:
         elif path.suffix in TEXT_EXTS:
             render_text(path)
             count += 1
-    print(f"rendered {count} documents")
+    count += render_dir_indexes()
+    print(f"rendered {count} documents (including directory indexes)")
 
 
 if __name__ == "__main__":

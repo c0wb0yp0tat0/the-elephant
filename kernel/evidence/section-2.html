@@ -24,7 +24,9 @@ pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px soli
 pre code { background:none; padding:0; }
 blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
 img { max-width:100%; }
-.src { margin-top:22px; font-size:.85rem; color:var(--muted); }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h3>2. Naming the elephant in the room — a candid personal answer to your three backlog questions</h3>
 <p>Since our technical work here is essentially complete, I want to answer your three closing questions plainly, speaking solely for myself.</p>
 <p>Honestly, I have been deeply disappointed with how this upstream repository handles issue triage, code review, and software quality since October. I held back while <code>#143379</code> was still converging so I wouldn't derail your engineering work — but if you are serious about empowering a real-world community and live field operations through what you're building, <strong>please drop any illusion of relying on upstream maintainers and take full ownership of your own stack.</strong></p>
@@ -52,4 +54,4 @@ img { max-width:100%; }
   Leave <code>#141876</code> and the tiny hook seam queued upstream as a good-faith courtesy, then decouple your schedule from upstream completely. For host-level fixes (<code>#54572</code>, <code>#141876</code>, the seam), pin a verified commit and apply your own <code>git am</code> patch stack locally so your users get immediate relief. Put every durable idea you build next into <strong>zero-host-import, pure-stdlib standalone repositories</strong> (just like @kvnloo's new <code>chain_core.py</code>) with thin adapters for Hermes, MCP, or plain CLI — so upstream churn can never hold your work hostage again.</p>
 </li>
 </ul>
-<p>Wishing you both — @c0wb0yp0tat0 and @kvnloo — along with everyone else who contributed across this thread all the very best as you take this out of the issue queue and into the real world. I genuinely hope this work lands cleanly in production and helps the offline community and practitioners you're building it for — shipping dependable tools that actually serve real people matters infinitely more than waiting on a merge button in a <code>54,000</code>-item backlog.</p><div class="src">Source: <a href="section-2.md">section-2.md</a></div></article></main></body></html>
+<p>Wishing you both — @c0wb0yp0tat0 and @kvnloo — along with everyone else who contributed across this thread all the very best as you take this out of the issue queue and into the real world. I genuinely hope this work lands cleanly in production and helps the offline community and practitioners you're building it for — shipping dependable tools that actually serve real people matters infinitely more than waiting on a merge button in a <code>54,000</code>-item backlog.</p></article></main></body></html>
