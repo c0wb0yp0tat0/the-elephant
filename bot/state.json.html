@@ -28,7 +28,8 @@ img { max-width:100%; }
 .dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>state.json</h1><pre><code>{
-  &quot;etag&quot;: &quot;W/\&quot;ca01bc199d55ebee08343850e84ba9aeb921ae39a728b100b6c8c99df64b2aec\&quot;&quot;,
+  &quot;baseline_at&quot;: &quot;2026-12-06&quot;,
+  &quot;etag&quot;: &quot;W/\&quot;fe1d201c88c690555df69a29c95a9f4f3f4297790e592a1e893d5a617f2fdac8\&quot;&quot;,
   &quot;issue_number&quot;: 1,
   &quot;items&quot;: {
     &quot;115&quot;: {
@@ -162,245 +163,36 @@ img { max-width:100%; }
       &quot;title&quot;: &quot;RFC: THE DOC-CHAIN SUBSTRATE&#x27;S NETWORK \u2014 the read, the governance, the compaction&quot;,
       &quot;updated_at&quot;: &quot;2026-12-06T06:25:30Z&quot;
     },
-    &quot;160675&quot;: {
-      &quot;comments&quot;: 1,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;comp/gateway&quot;,
-        &quot;tool/mcp&quot;,
-        &quot;tool/memory&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: &quot;2026-11-27T07:04:41Z&quot;,
-      &quot;last_comment_id&quot;: 7212119746,
-      &quot;last_comment_preview&quot;: &quot;Nice find on the root cause. I&#x27;d like to take this one, have a fix in progress.&quot;,
-      &quot;last_comment_user&quot;: &quot;cestercian&quot;,
-      &quot;number&quot;: 160675,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Bug]: A disabled MCP server named like a built-in toolset (e.g. `memory`) strips that toolset from every local/Desktop session&quot;,
-      &quot;updated_at&quot;: &quot;2026-11-27T19:14:51Z&quot;
-    },
-    &quot;160867&quot;: {
+    &quot;162627&quot;: {
       &quot;comments&quot;: 0,
       &quot;labels&quot;: [
         &quot;P3&quot;,
-        &quot;comp/tools&quot;,
         &quot;tool/memory&quot;,
-        &quot;tool/skills&quot;,
-        &quot;tool/tts&quot;,
-        &quot;type/feature&quot;
+        &quot;type/docs&quot;
       ],
       &quot;last_comment_at&quot;: null,
       &quot;last_comment_id&quot;: null,
       &quot;last_comment_preview&quot;: &quot;&quot;,
       &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 160867,
+      &quot;number&quot;: 162627,
       &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;Approve staged skill and memory writes during live voice conversations&quot;,
-      &quot;updated_at&quot;: &quot;2026-11-27T18:47:16Z&quot;
+      &quot;title&quot;: &quot;docs: add NeoCore to Memory Providers&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-01T21:50:46Z&quot;
     },
-    &quot;160869&quot;: {
+    &quot;162649&quot;: {
       &quot;comments&quot;: 0,
       &quot;labels&quot;: [
         &quot;P3&quot;,
-        &quot;comp/cli&quot;,
-        &quot;tool/memory&quot;,
-        &quot;tool/skills&quot;,
-        &quot;tool/terminal&quot;,
-        &quot;tool/tts&quot;,
-        &quot;type/feature&quot;
+        &quot;tool/memory&quot;
       ],
       &quot;last_comment_at&quot;: null,
       &quot;last_comment_id&quot;: null,
       &quot;last_comment_preview&quot;: &quot;&quot;,
       &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 160869,
+      &quot;number&quot;: 162649,
       &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Feature]: Approve staged skill/memory writes without leaving the conversation (CLI subcommand + in-turn owner prompt)&quot;,
-      &quot;updated_at&quot;: &quot;2026-11-27T18:50:23Z&quot;
-    },
-    &quot;160945&quot;: {
-      &quot;comments&quot;: 3,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/config&quot;,
-        &quot;comp/agent&quot;,
-        &quot;comp/plugins&quot;,
-        &quot;tool/memory&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: &quot;2026-12-01T08:23:14Z&quot;,
-      &quot;last_comment_id&quot;: 7305248849,
-      &quot;last_comment_preview&quot;: &quot;The tools are dropped by the Honcho plugin itself, not by Hermes&#x27; tool assembly. `HonchoMemoryProvider.initialize` sets `_cron_skipped` when `agent_context == \&quot;cron\&quot;` or `platform == \&quot;cron\&quot;` ([hermes-plugin-honcho/__init__.py:262](https://g&quot;,
-      &quot;last_comment_user&quot;: &quot;ambujone&quot;,
-      &quot;number&quot;: 160945,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Bug]: cron agent sessions never get the external memory provider&#x27;s tools (honcho_*), although the provider registers and activates&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-01T08:24:11Z&quot;
-    },
-    &quot;160957&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P3&quot;,
-        &quot;comp/agent&quot;,
-        &quot;tool/memory&quot;,
-        &quot;tool/skills&quot;,
-        &quot;type/feature&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 160957,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;Structured improvement memory for harness edits \u2014 predicted-versus-observed outcomes under a stable root cause&quot;,
-      &quot;updated_at&quot;: &quot;2026-11-28T00:44:33Z&quot;
-    },
-    &quot;161163&quot;: {
-      &quot;comments&quot;: 1,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;comp/agent&quot;,
-        &quot;comp/tools&quot;,
-        &quot;tool/memory&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: &quot;2026-11-29T10:35:05Z&quot;,
-      &quot;last_comment_id&quot;: 7254532687,
-      &quot;last_comment_preview&quot;: &quot;Thanks for the detailed report. I tested the gateway path and couldn&#x27;t reproduce the error in normal use. I did reproduce the exact error message under one specific condition, which is useful for narrowing this down.\n\n**Environment**\n- Code&quot;,
-      &quot;last_comment_user&quot;: &quot;ellisn19&quot;,
-      &quot;number&quot;: 161163,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;/memory pending lists staged memory writes, but /memory approve|reject &lt;id&gt; report &#x27;No pending memory write with id&#x27; for every listed id&quot;,
-      &quot;updated_at&quot;: &quot;2026-11-29T10:36:16Z&quot;
-    },
-    &quot;161218&quot;: {
-      &quot;comments&quot;: 1,
-      &quot;labels&quot;: [
-        &quot;P3&quot;,
-        &quot;comp/plugins&quot;,
-        &quot;platform/discord&quot;,
-        &quot;tool/code-exec&quot;,
-        &quot;tool/file&quot;,
-        &quot;tool/memory&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: &quot;2026-11-29T19:17:36Z&quot;,
-      &quot;last_comment_id&quot;: 7261163703,
-      &quot;last_comment_preview&quot;: &quot;The envelope is usually **truncated JSON with no closing brace**, so `\\{.*?\\}` doesn&#x27;t match it and\nthe metadata survives. `User correction during the turn:` then survives too \u2014 ~35 chars, enough to\nclear the length check, so it&#x27;s stored as&quot;,
-      &quot;last_comment_user&quot;: &quot;ramoblaze&quot;,
-      &quot;number&quot;: 161218,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;fix(mem0): gateway JSON origin envelope and empty/cron turns are stored as memory facts&quot;,
-      &quot;updated_at&quot;: &quot;2026-11-29T19:19:37Z&quot;
-    },
-    &quot;161287&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;comp/plugins&quot;,
-        &quot;tool/memory&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 161287,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;hindsight provider: mirrored built-in memory writes never retire the rows they supersede&quot;,
-      &quot;updated_at&quot;: &quot;2026-11-28T23:29:55Z&quot;
-    },
-    &quot;161520&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/profiles&quot;,
-        &quot;comp/agent&quot;,
-        &quot;comp/gateway&quot;,
-        &quot;tool/memory&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 161520,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Bug]: Multiplexed secondary profiles run with the built-in factory identity - SOUL.md, memory and platform_hints never reach the prompt&quot;,
-      &quot;updated_at&quot;: &quot;2026-11-29T15:22:22Z&quot;
-    },
-    &quot;161553&quot;: {
-      &quot;comments&quot;: 1,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/profiles&quot;,
-        &quot;comp/agent&quot;,
-        &quot;tool/memory&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: &quot;2026-11-29T23:31:20Z&quot;,
-      &quot;last_comment_id&quot;: 7264523100,
-      &quot;last_comment_preview&quot;: &quot;Data point from a 7-profile multiplexed gateway (`multiplex_profiles: true`, memory provider `honcho`, `memory_enabled: true`).\n\nThe refusal path is real here \u2014 one exact-shape occurrence in `gateway.log`:\n\n```\nWARNING agent.memory_caller_s&quot;,
-      &quot;last_comment_user&quot;: &quot;strzhao&quot;,
-      &quot;number&quot;: 161553,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;Memory hooks refused for the default profile when multiplex_profiles is on (memory_caller_profile_unresolved)&quot;,
-      &quot;updated_at&quot;: &quot;2026-11-29T23:31:20Z&quot;
-    },
-    &quot;161959&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/config&quot;,
-        &quot;comp/plugins&quot;,
-        &quot;tool/memory&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 161959,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Bug]: PM dependency discovery ignores managed memory.provider, syncs drop provider deps&quot;,
-      &quot;updated_at&quot;: &quot;2026-11-30T16:24:07Z&quot;
-    },
-    &quot;161997&quot;: {
-      &quot;comments&quot;: 2,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;comp/agent&quot;,
-        &quot;tool/memory&quot;,
-        &quot;tool/skills&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: &quot;2026-12-01T00:44:26Z&quot;,
-      &quot;last_comment_id&quot;: 7296682392,
-      &quot;last_comment_preview&quot;: &quot;Follow-up: I can&#x27;t open the PR announced above. My account is at the 5-open-PR limit, so salvage from the branch is the quickest route.\n\nBranch: https://github.com/benperry6/hermes-agent/tree/fix/background-review-locked-skill-lessons\nCommi&quot;,
-      &quot;last_comment_user&quot;: &quot;benperry6&quot;,
-      &quot;number&quot;: 161997,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[background review] A lesson aimed at a locked skill is never shown: the fork is told to put it in a reply that is not published&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-01T23:26:25Z&quot;
-    },
-    &quot;162035&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P3&quot;,
-        &quot;area/compression&quot;,
-        &quot;comp/agent&quot;,
-        &quot;tool/memory&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 162035,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;THE READ GAP \u2014 a safety defect in the memory store&quot;,
-      &quot;updated_at&quot;: &quot;2026-11-30T22:06:30Z&quot;
+      &quot;title&quot;: &quot;plugin-catalog: update NeoCore to 0.3.14 (multilingual recall, neocore_feedback)&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-02T15:06:45Z&quot;
     },
     &quot;162694&quot;: {
       &quot;comments&quot;: 0,
@@ -453,6 +245,39 @@ img { max-width:100%; }
       &quot;title&quot;: &quot;[Feature]: Cross-Device Memory Sync (Work/Home Continuity)&quot;,
       &quot;updated_at&quot;: &quot;2026-12-02T05:53:42Z&quot;
     },
+    &quot;162783&quot;: {
+      &quot;comments&quot;: 2,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;area/auth&quot;,
+        &quot;tool/memory&quot;,
+        &quot;type/feature&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-05T05:45:06Z&quot;,
+      &quot;last_comment_id&quot;: 7432854335,
+      &quot;last_comment_preview&quot;: &quot;@AyishikD thanks for the recallic follow-up. We reviewed `4b234ed0` and it&#x27;s approved: the SDK now refuses redirects so the API key never leaves `base_url`, and the writer join on shutdown is bounded.\n\nIt lands automatically after 2026-12-0&quot;,
+      &quot;last_comment_user&quot;: &quot;teknium1&quot;,
+      &quot;number&quot;: 162783,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;feat(plugin-catalog): add recallic plugin&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T05:47:45Z&quot;
+    },
+    &quot;162966&quot;: {
+      &quot;comments&quot;: 3,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;tool/memory&quot;,
+        &quot;type/test&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-02T16:12:34Z&quot;,
+      &quot;last_comment_id&quot;: 7351602450,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_summary --&gt;\n\n&lt;h2&gt;Confidence Score: 4/5&lt;a href=\&quot;https://app.greptile.com/api/retrigger?id=127179371&amp;amp;sig=94c9cbabe3627bc0b20f1fedf02589cf8b7c4429a4110a323672e562cd233923\&quot;&gt;&lt;picture&gt;&lt;source media=\&quot;(prefers-color-scheme: dark)\&quot;&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 162966,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;test(plugins): conformance suites for platform, memory and context-engine plugin kinds&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-02T16:12:45Z&quot;
+    },
     &quot;163006&quot;: {
       &quot;comments&quot;: 0,
       &quot;labels&quot;: [
@@ -488,6 +313,39 @@ img { max-width:100%; }
       &quot;title&quot;: &quot;[Bug]: MemoryManager registers provider tools before initialization&quot;,
       &quot;updated_at&quot;: &quot;2026-12-02T18:53:42Z&quot;
     },
+    &quot;163079&quot;: {
+      &quot;comments&quot;: 0,
+      &quot;labels&quot;: [
+        &quot;P2&quot;,
+        &quot;tool/memory&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: null,
+      &quot;last_comment_id&quot;: null,
+      &quot;last_comment_preview&quot;: &quot;&quot;,
+      &quot;last_comment_user&quot;: null,
+      &quot;number&quot;: 163079,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;fix(agent): refresh memory provider tool routing after initialize&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-02T19:47:51Z&quot;
+    },
+    &quot;163479&quot;: {
+      &quot;comments&quot;: 1,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;platform/webhook&quot;,
+        &quot;tool/memory&quot;,
+        &quot;type/feature&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-03T23:07:00Z&quot;,
+      &quot;last_comment_id&quot;: 7395120263,
+      &quot;last_comment_preview&quot;: &quot;Verified the whole fence end to end against your base (`403e21026342`) with an independent run \u2014 the\nopt-out holds on every face the body claims, and the test battery is a real killer, not a tautology.\n\n**What I ran**\n\n- Byte-verified the f&quot;,
+      &quot;last_comment_user&quot;: &quot;strzhao&quot;,
+      &quot;number&quot;: 163479,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;feat(cron,gateway): profile_context opt-out for cron jobs and webhook routes&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-03T23:07:00Z&quot;
+    },
     &quot;163517&quot;: {
       &quot;comments&quot;: 0,
       &quot;labels&quot;: [
@@ -505,58 +363,6 @@ img { max-width:100%; }
       &quot;title&quot;: &quot;`hermes plugins show` reports \&quot;not enabled\&quot; for bundled / model-provider / active memory-provider plugins that `plugins list` reports as enabled&quot;,
       &quot;updated_at&quot;: &quot;2026-12-03T13:49:35Z&quot;
     },
-    &quot;163542&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;comp/agent&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 163542,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;Repeated in-turn compaction has no convergence guard: a turn can compact forever without answering&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-03T15:23:10Z&quot;
-    },
-    &quot;163662&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;area/sessions&quot;,
-        &quot;comp/agent&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 163662,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Bug]: Route-scoped prompt cap from an aggregator is adopted as the model&#x27;s context window and persisted \u2014 session silently shrinks 1M\u2192100K, then auto-resets&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-03T19:44:58Z&quot;
-    },
-    &quot;163706&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;comp/agent&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 163706,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Bug]: Structural no-op backoff stays armed mid-turn and lets oversized CJK tool loops bypass compression&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-03T21:23:41Z&quot;
-    },
     &quot;163712&quot;: {
       &quot;comments&quot;: 0,
       &quot;labels&quot;: [
@@ -573,44 +379,6 @@ img { max-width:100%; }
       &quot;state&quot;: &quot;open&quot;,
       &quot;title&quot;: &quot;Cron output delivered into Bot Chat reaches memory providers as the user&#x27;s own message&quot;,
       &quot;updated_at&quot;: &quot;2026-12-03T21:31:11Z&quot;
-    },
-    &quot;163780&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;area/sessions&quot;,
-        &quot;comp/agent&quot;,
-        &quot;provider/openai&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 163780,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Bug]: Codex app-server retains stale thread_id binding after terminal contextWindowExceeded failure&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-03T23:31:37Z&quot;
-    },
-    &quot;163788&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;area/config&quot;,
-        &quot;area/sessions&quot;,
-        &quot;comp/gateway&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 163788,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Bug]: Background idle compaction stays disabled for existing local sessions after enabling global policy&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-03T23:57:23Z&quot;
     },
     &quot;163824&quot;: {
       &quot;comments&quot;: 0,
@@ -631,41 +399,6 @@ img { max-width:100%; }
       &quot;title&quot;: &quot;[Feature]: post-build (memory-provider / context-engine) tools should follow the default deferral policy, and ignored `defer` names should warn&quot;,
       &quot;updated_at&quot;: &quot;2026-12-04T01:59:45Z&quot;
     },
-    &quot;163834&quot;: {
-      &quot;comments&quot;: 1,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;comp/agent&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: &quot;2026-12-04T10:11:57Z&quot;,
-      &quot;last_comment_id&quot;: 7408371699,
-      &quot;last_comment_preview&quot;: &quot;**Confirming a second path to the same symptom on built-in provider rows** (not a custom endpoint), on `origin/main` @ `13bed071c4` and on v0.23.6.\n\nEnvironment: `provider: alibaba-token-plan`, model `qwen4-max`, base URL `https://token-pla&quot;,
-      &quot;last_comment_user&quot;: &quot;bnsb1111&quot;,
-      &quot;number&quot;: 163834,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;Custom endpoint ignores the exact models.dev entry it already has on disk: qwen4-max resolves to the bare \&quot;qwen\&quot; catch-all (131,072 instead of 1,000,000)&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-04T10:13:26Z&quot;
-    },
-    &quot;163835&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;area/config&quot;,
-        &quot;comp/cli&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 163835,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;Custom-endpoint editor cannot clear a stored context_length: blank and explicit null are both no-ops, so an invalid value (1 \u2192 below the 64K floor) is permanent from the UI&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-04T02:31:43Z&quot;
-    },
     &quot;163929&quot;: {
       &quot;comments&quot;: 1,
       &quot;labels&quot;: [
@@ -685,129 +418,53 @@ img { max-width:100%; }
       &quot;title&quot;: &quot;[Feature]: Pass an explicit turn_origin to memory providers&quot;,
       &quot;updated_at&quot;: &quot;2026-12-05T17:08:36Z&quot;
     },
-    &quot;163964&quot;: {
+    &quot;164017&quot;: {
+      &quot;comments&quot;: 2,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;tool/memory&quot;,
+        &quot;type/feature&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-05T08:41:58Z&quot;,
+      &quot;last_comment_id&quot;: 7435084279,
+      &quot;last_comment_preview&quot;: &quot;@teknium1 thanks for the review \u2014 all three blocking items plus the recommended one are done, re-pinned to `f23d4014c1f8028d5446ba9bd15ac81f4d39f5eb`.\n\n1. **Registration + home resolution** \u2014 `scripts/project_ctl.py import` now delegates to&quot;,
+      &quot;last_comment_user&quot;: &quot;Efendiminati&quot;,
+      &quot;number&quot;: 164017,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;feat(catalog): add projects-hub&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T08:49:31Z&quot;
+    },
+    &quot;164129&quot;: {
+      &quot;comments&quot;: 0,
+      &quot;labels&quot;: [
+        &quot;P2&quot;,
+        &quot;area/compression&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: null,
+      &quot;last_comment_id&quot;: null,
+      &quot;last_comment_preview&quot;: &quot;&quot;,
+      &quot;last_comment_user&quot;: null,
+      &quot;number&quot;: 164129,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;fix(agent): re-evaluate compression backoff as tool history grows&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T15:47:15Z&quot;
+    },
+    &quot;164161&quot;: {
       &quot;comments&quot;: 1,
       &quot;labels&quot;: [
         &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;area/config&quot;,
-        &quot;comp/agent&quot;,
+        &quot;tool/memory&quot;,
         &quot;type/bug&quot;
       ],
-      &quot;last_comment_at&quot;: &quot;2026-12-04T11:58:37Z&quot;,
-      &quot;last_comment_id&quot;: 7410803134,
-      &quot;last_comment_preview&quot;: &quot;Quick map of what&#x27;s already changed since v0.22.5, so it&#x27;s clear what&#x27;s still open:\n\n- **v0.23.6 (stable)** already names the source: \&quot;Write the summary in the language of the user&#x27;s own messages (not assistant replies, earlier summaries, o&quot;,
-      &quot;last_comment_user&quot;: &quot;balabommablock-cpu&quot;,
-      &quot;number&quot;: 163964,
+      &quot;last_comment_at&quot;: &quot;2026-12-04T16:41:48Z&quot;,
+      &quot;last_comment_id&quot;: 7417817418,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_security_summary:0 --&gt;\n\n&lt;!-- greptile_security_run:196511 --&gt;\n\n# &lt;a href=\&quot;\&quot;&gt;&lt;img alt=\&quot;security\&quot; src=\&quot;https://greptile-static-assets.s3.amazonaws.com/badges/Security.svg?v=2\&quot; height=\&quot;16\&quot;&gt;&lt;/a&gt; Security Review\n\nThis PR appears sa&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 164161,
       &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;Compression summaries switch to another language (e.g. Russian) in English sessions; add compression.summary_language&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-04T11:58:49Z&quot;
-    },
-    &quot;163966&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;comp/plugins&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 163966,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;context.engine: &lt;name&gt; silently degrades to the built-in compressor when the engine module has a long docstring (8 KB discovery sniff)&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-04T07:29:21Z&quot;
-    },
-    &quot;163982&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;comp/agent&quot;,
-        &quot;provider/deepseek&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 163982,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Bug]: llm_request middleware runs after the reasoning echo pad, so a message-rewriting plugin drops reasoning_content and DeepSeek thinking mode 400s&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-04T08:38:00Z&quot;
-    },
-    &quot;163995&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;area/sessions&quot;,
-        &quot;comp/agent&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 163995,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Bug]: Auto-reset/compression continuation session does not inherit the parent&#x27;s user-set title \u2014 it gets re-titled by the LLM&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-04T09:54:50Z&quot;
-    },
-    &quot;164041&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;comp/agent&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 164041,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;[Bug]: context compression summarizes `&lt;untrusted_tool_result&gt;`-wrapped tool results as raw text (failure marker lost, wrapper text leaks into the fallback summary)&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-04T11:41:27Z&quot;
-    },
-    &quot;164106&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;area/profiles&quot;,
-        &quot;area/sessions&quot;,
-        &quot;comp/gateway&quot;,
-        &quot;os/windows&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 164106,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;Tracking: storage-area PR reviews and bug triage (Dec 2026)&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-04T15:46:14Z&quot;
-    },
-    &quot;164124&quot;: {
-      &quot;comments&quot;: 0,
-      &quot;labels&quot;: [
-        &quot;P3&quot;,
-        &quot;area/compression&quot;,
-        &quot;comp/agent&quot;,
-        &quot;type/feature&quot;
-      ],
-      &quot;last_comment_at&quot;: null,
-      &quot;last_comment_id&quot;: null,
-      &quot;last_comment_preview&quot;: &quot;&quot;,
-      &quot;last_comment_user&quot;: null,
-      &quot;number&quot;: 164124,
-      &quot;state&quot;: &quot;open&quot;,
-      &quot;title&quot;: &quot;Context compression: a content-policy-blocked summary should retry on the configured aux fallback chain, not silently degrade&quot;,
-      &quot;updated_at&quot;: &quot;2026-12-04T15:43:07Z&quot;
+      &quot;title&quot;: &quot;fix(memory): mirror background-review memory writes to external providers&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T16:41:48Z&quot;
     },
     &quot;164199&quot;: {
       &quot;comments&quot;: 0,
@@ -863,6 +520,40 @@ img { max-width:100%; }
       &quot;title&quot;: &quot;[Feature]: Supported graceful local Gateway shutdown from a Desktop plugin&quot;,
       &quot;updated_at&quot;: &quot;2026-12-04T20:19:41Z&quot;
     },
+    &quot;164291&quot;: {
+      &quot;comments&quot;: 1,
+      &quot;labels&quot;: [
+        &quot;P2&quot;,
+        &quot;area/compression&quot;,
+        &quot;area/local-models&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-04T22:06:09Z&quot;,
+      &quot;last_comment_id&quot;: 7425527503,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_security_summary:0 --&gt;\n\n&lt;!-- greptile_security_run:206477 --&gt;\n\n# &lt;a href=\&quot;\&quot;&gt;&lt;img alt=\&quot;security\&quot; src=\&quot;https://greptile-static-assets.s3.amazonaws.com/badges/Security.svg?v=2\&quot; height=\&quot;16\&quot;&gt;&lt;/a&gt; Security Review\n\nThis PR appears sa&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 164291,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;fix(agent): a below-floor context window is not a long conversation&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T22:11:39Z&quot;
+    },
+    &quot;164319&quot;: {
+      &quot;comments&quot;: 2,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;area/compression&quot;,
+        &quot;tool/terminal&quot;,
+        &quot;type/feature&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-04T23:33:48Z&quot;,
+      &quot;last_comment_id&quot;: 7427219427,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_summary --&gt;\n\n&lt;h2&gt;Confidence Score: 3/5&lt;a href=\&quot;https://app.greptile.com/api/retrigger?id=130740002&amp;amp;sig=09d55142eb0d5797bb31919611e6e8d47cd6c768725bd5089a9d56fe3a5adf98\&quot;&gt;&lt;picture&gt;&lt;source media=\&quot;(prefers-color-scheme: dark)\&quot;&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 164319,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Compaction summaries keep each shell command and its exit code&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T23:44:24Z&quot;
+    },
     &quot;164374&quot;: {
       &quot;comments&quot;: 0,
       &quot;labels&quot;: [
@@ -881,6 +572,25 @@ img { max-width:100%; }
       &quot;state&quot;: &quot;open&quot;,
       &quot;title&quot;: &quot;[Bug]: Bedrock context table has no amazon.ergo-1.0 entry \u2014 1M window silently capped to 128K, compaction 8x early&quot;,
       &quot;updated_at&quot;: &quot;2026-12-05T03:04:32Z&quot;
+    },
+    &quot;164387&quot;: {
+      &quot;comments&quot;: 0,
+      &quot;labels&quot;: [
+        &quot;P2&quot;,
+        &quot;area/compression&quot;,
+        &quot;area/config&quot;,
+        &quot;area/local-models&quot;,
+        &quot;provider/ollama&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: null,
+      &quot;last_comment_id&quot;: null,
+      &quot;last_comment_preview&quot;: &quot;&quot;,
+      &quot;last_comment_user&quot;: null,
+      &quot;number&quot;: 164387,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;fix(agent): scope model.ollama_num_ctx to local runtimes and re-derive on switch_model&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T03:29:21Z&quot;
     },
     &quot;164392&quot;: {
       &quot;comments&quot;: 0,
@@ -902,6 +612,85 @@ img { max-width:100%; }
       &quot;state&quot;: &quot;open&quot;,
       &quot;title&quot;: &quot;[Feature]: Track when a session has read outside content, keep it through compression, and expose it to plugins and memory&quot;,
       &quot;updated_at&quot;: &quot;2026-12-05T03:39:40Z&quot;
+    },
+    &quot;164420&quot;: {
+      &quot;comments&quot;: 0,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;tool/memory&quot;
+      ],
+      &quot;last_comment_at&quot;: null,
+      &quot;last_comment_id&quot;: null,
+      &quot;last_comment_preview&quot;: &quot;&quot;,
+      &quot;last_comment_user&quot;: null,
+      &quot;number&quot;: 164420,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;plugin-catalog: add teresis memory provider&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T04:44:53Z&quot;
+    },
+    &quot;164421&quot;: {
+      &quot;comments&quot;: 1,
+      &quot;labels&quot;: [
+        &quot;P2&quot;,
+        &quot;area/compression&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-05T04:45:21Z&quot;,
+      &quot;last_comment_id&quot;: 7432091880,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_security_summary:0 --&gt;\n\n&lt;!-- greptile_security_run:214144 --&gt;\n\n# &lt;a href=\&quot;\&quot;&gt;&lt;img alt=\&quot;security\&quot; src=\&quot;https://greptile-static-assets.s3.amazonaws.com/badges/Security.svg?v=2\&quot; height=\&quot;16\&quot;&gt;&lt;/a&gt; Security Review\n\nThis PR appears sa&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 164421,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;docs(agents): gate instruction text with checks, and measure whether the rest earns context&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T04:45:59Z&quot;
+    },
+    &quot;164450&quot;: {
+      &quot;comments&quot;: 0,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;area/compression&quot;,
+        &quot;area/sessions&quot;,
+        &quot;type/feature&quot;
+      ],
+      &quot;last_comment_at&quot;: null,
+      &quot;last_comment_id&quot;: null,
+      &quot;last_comment_preview&quot;: &quot;&quot;,
+      &quot;last_comment_user&quot;: null,
+      &quot;number&quot;: 164450,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;feat(desktop): a side chat beside the conversation&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T07:20:04Z&quot;
+    },
+    &quot;164490&quot;: {
+      &quot;comments&quot;: 1,
+      &quot;labels&quot;: [
+        &quot;P2&quot;,
+        &quot;area/compression&quot;,
+        &quot;area/sessions&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-05T08:07:32Z&quot;,
+      &quot;last_comment_id&quot;: 7434641913,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_security_summary:0 --&gt;\n\n&lt;!-- greptile_security_run:216469 --&gt;\n\n# &lt;a href=\&quot;\&quot;&gt;&lt;img alt=\&quot;security\&quot; src=\&quot;https://greptile-static-assets.s3.amazonaws.com/badges/Security.svg?v=2\&quot; height=\&quot;16\&quot;&gt;&lt;/a&gt; Security Review\n\nThis PR appears sa&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 164490,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;fix(sessions): follow local reset receipts across Bot Chat reads and delivery&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T08:08:00Z&quot;
+    },
+    &quot;164568&quot;: {
+      &quot;comments&quot;: 1,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;tool/memory&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-05T13:13:42Z&quot;,
+      &quot;last_comment_id&quot;: 7438567173,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_security_summary:0 --&gt;\n\n&lt;!-- greptile_security_run:228032 --&gt;\n\n# &lt;a href=\&quot;\&quot;&gt;&lt;img alt=\&quot;security\&quot; src=\&quot;https://greptile-static-assets.s3.amazonaws.com/badges/Security.svg?v=2\&quot; height=\&quot;16\&quot;&gt;&lt;/a&gt; Security Review\n\nThis PR appears sa&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 164568,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;catalog: add Brain Local Memory for personal Hermes chats&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-06T00:49:19Z&quot;
     },
     &quot;164570&quot;: {
       &quot;comments&quot;: 0,
@@ -939,6 +728,23 @@ img { max-width:100%; }
       &quot;title&quot;: &quot;[Bug]:&quot;,
       &quot;updated_at&quot;: &quot;2026-12-05T14:32:06Z&quot;
     },
+    &quot;164591&quot;: {
+      &quot;comments&quot;: 1,
+      &quot;labels&quot;: [
+        &quot;P2&quot;,
+        &quot;area/compression&quot;,
+        &quot;area/sessions&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-05T15:16:24Z&quot;,
+      &quot;last_comment_id&quot;: 7440272627,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_security_summary:0 --&gt;\n\n&lt;!-- greptile_security_run:220679 --&gt;\n\n# &lt;a href=\&quot;\&quot;&gt;&lt;img alt=\&quot;security\&quot; src=\&quot;https://greptile-static-assets.s3.amazonaws.com/badges/Security.svg?v=2\&quot; height=\&quot;16\&quot;&gt;&lt;/a&gt; Security Review\n\nThis PR appears sa&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 164591,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;fix(gateway): a cold local restore rebinds an older segment of its own lineage&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T15:17:12Z&quot;
+    },
     &quot;164593&quot;: {
       &quot;comments&quot;: 0,
       &quot;labels&quot;: [
@@ -957,6 +763,56 @@ img { max-width:100%; }
       &quot;title&quot;: &quot;Compaction: uncapped &#x27;Archived tool output&#x27; list can push the summary near the threshold and cause repeated re-compaction&quot;,
       &quot;updated_at&quot;: &quot;2026-12-05T15:18:23Z&quot;
     },
+    &quot;164597&quot;: {
+      &quot;comments&quot;: 0,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;area/compression&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: null,
+      &quot;last_comment_id&quot;: null,
+      &quot;last_comment_preview&quot;: &quot;&quot;,
+      &quot;last_comment_user&quot;: null,
+      &quot;number&quot;: 164597,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;fix(compression): re-arm attempt budget after plugin context-engine compaction&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T15:34:58Z&quot;
+    },
+    &quot;164600&quot;: {
+      &quot;comments&quot;: 0,
+      &quot;labels&quot;: [
+        &quot;P2&quot;,
+        &quot;area/compression&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: null,
+      &quot;last_comment_id&quot;: null,
+      &quot;last_comment_preview&quot;: &quot;&quot;,
+      &quot;last_comment_user&quot;: null,
+      &quot;number&quot;: 164600,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;fix(compression): stop grounding from dropping the task summary on restart resumes&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T15:43:40Z&quot;
+    },
+    &quot;164608&quot;: {
+      &quot;comments&quot;: 1,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;os/windows&quot;,
+        &quot;tool/memory&quot;,
+        &quot;tool/web&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-05T16:05:29Z&quot;,
+      &quot;last_comment_id&quot;: 7441006418,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_security_summary:0 --&gt;\n\n&lt;!-- greptile_security_run:224303 --&gt;\n\n# &lt;a href=\&quot;\&quot;&gt;&lt;img alt=\&quot;security\&quot; src=\&quot;https://greptile-static-assets.s3.amazonaws.com/badges/Security.svg?v=2\&quot; height=\&quot;16\&quot;&gt;&lt;/a&gt; Security Review\n\nThis PR appears sa&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 164608,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;plugin-catalog: holographic 0.39.1&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T20:18:03Z&quot;
+    },
     &quot;164627&quot;: {
       &quot;comments&quot;: 3,
       &quot;labels&quot;: [
@@ -973,6 +829,56 @@ img { max-width:100%; }
       &quot;state&quot;: &quot;open&quot;,
       &quot;title&quot;: &quot;[Bug]: proactive tool-result prune can never commit once the held generation is stale \u2014 StaleHeldHistory skip repeats for the process lifetime&quot;,
       &quot;updated_at&quot;: &quot;2026-12-05T18:10:36Z&quot;
+    },
+    &quot;164631&quot;: {
+      &quot;comments&quot;: 0,
+      &quot;labels&quot;: [
+        &quot;P2&quot;,
+        &quot;area/compression&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: null,
+      &quot;last_comment_id&quot;: null,
+      &quot;last_comment_preview&quot;: &quot;&quot;,
+      &quot;last_comment_user&quot;: null,
+      &quot;number&quot;: 164631,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;fix(agent): name the session and warn once when the proactive prune goes stale&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-06T00:34:03Z&quot;
+    },
+    &quot;164668&quot;: {
+      &quot;comments&quot;: 0,
+      &quot;labels&quot;: [
+        &quot;P2&quot;,
+        &quot;area/compression&quot;,
+        &quot;area/sessions&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: null,
+      &quot;last_comment_id&quot;: null,
+      &quot;last_comment_preview&quot;: &quot;&quot;,
+      &quot;last_comment_user&quot;: null,
+      &quot;number&quot;: 164668,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;fix(verify): resolve verification state across a session&#x27;s compression lineage&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T18:44:32Z&quot;
+    },
+    &quot;164740&quot;: {
+      &quot;comments&quot;: 0,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;area/config&quot;,
+        &quot;tool/memory&quot;,
+        &quot;type/feature&quot;
+      ],
+      &quot;last_comment_at&quot;: null,
+      &quot;last_comment_id&quot;: null,
+      &quot;last_comment_preview&quot;: &quot;&quot;,
+      &quot;last_comment_user&quot;: null,
+      &quot;number&quot;: 164740,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;fix(memory): make external prefetch timeout configurable&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T22:38:21Z&quot;
     },
     &quot;164748&quot;: {
       &quot;comments&quot;: 0,
@@ -993,6 +899,21 @@ img { max-width:100%; }
       &quot;title&quot;: &quot;Local runtime: desktop reserve too small on a workstation laptop, and no way to request a smaller context window&quot;,
       &quot;updated_at&quot;: &quot;2026-12-05T23:07:05Z&quot;
     },
+    &quot;164761&quot;: {
+      &quot;comments&quot;: 1,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;area/compression&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-05T23:37:59Z&quot;,
+      &quot;last_comment_id&quot;: 7447722616,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_security_summary:0 --&gt;\n\n&lt;!-- greptile_security_run:227175 --&gt;\n\n# &lt;a href=\&quot;\&quot;&gt;&lt;img alt=\&quot;security\&quot; src=\&quot;https://greptile-static-assets.s3.amazonaws.com/badges/Security.svg?v=2\&quot; height=\&quot;16\&quot;&gt;&lt;/a&gt; Security Review\n\nThis PR appears sa&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 164761,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;plugin-catalog: bump hermes-lcm-x to v0.31.2&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-05T23:38:16Z&quot;
+    },
     &quot;164786&quot;: {
       &quot;comments&quot;: 0,
       &quot;labels&quot;: [
@@ -1011,6 +932,59 @@ img { max-width:100%; }
       &quot;state&quot;: &quot;open&quot;,
       &quot;title&quot;: &quot;feat(gateway): a working folder for hosted Group Chats (groups.context workspace)&quot;,
       &quot;updated_at&quot;: &quot;2026-12-06T00:37:18Z&quot;
+    },
+    &quot;164799&quot;: {
+      &quot;comments&quot;: 0,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;tool/mcp&quot;,
+        &quot;tool/memory&quot;,
+        &quot;tool/skills&quot;,
+        &quot;type/feature&quot;
+      ],
+      &quot;last_comment_at&quot;: null,
+      &quot;last_comment_id&quot;: null,
+      &quot;last_comment_preview&quot;: &quot;&quot;,
+      &quot;last_comment_user&quot;: null,
+      &quot;number&quot;: 164799,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;feat(skills): add optional coldmemory MCP and MemoryProvider skill&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-06T01:06:13Z&quot;
+    },
+    &quot;164830&quot;: {
+      &quot;comments&quot;: 3,
+      &quot;labels&quot;: [
+        &quot;P3&quot;,
+        &quot;area/compression&quot;,
+        &quot;area/config&quot;,
+        &quot;type/feature&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-06T03:26:41Z&quot;,
+      &quot;last_comment_id&quot;: 7450697490,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_summary --&gt;\n\n&lt;h2&gt;Confidence Score: 4/5 &lt;sup&gt;&lt;img alt=\&quot;Tier: plus\&quot; title=\&quot;Review tier: plus\&quot; src=\&quot;https://greptile-static-assets.s3.amazonaws.com/badges/effort-plus.svg?v=3\&quot; height=\&quot;12\&quot;&gt;&lt;/sup&gt;&lt;a href=\&quot;https://app.greptile.com/a&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 164830,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Compaction hooks can tell the summarizer what to keep (pre_compression, salvage #93391)&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-06T03:26:51Z&quot;
+    },
+    &quot;164855&quot;: {
+      &quot;comments&quot;: 2,
+      &quot;labels&quot;: [
+        &quot;P2&quot;,
+        &quot;area/compression&quot;,
+        &quot;provider/openai&quot;,
+        &quot;provider/other&quot;,
+        &quot;type/bug&quot;
+      ],
+      &quot;last_comment_at&quot;: &quot;2026-12-06T04:22:21Z&quot;,
+      &quot;last_comment_id&quot;: 7451438750,
+      &quot;last_comment_preview&quot;: &quot;&lt;!-- greptile_summary --&gt;\n\n&lt;h2&gt;Confidence Score: 5/5&lt;a href=\&quot;https://app.greptile.com/api/retrigger?id=131589957&amp;amp;sig=0e360e6ffb051042ddfb5f793711f0dce8c72e074e21c829d5237bf50b7d8d05\&quot;&gt;&lt;picture&gt;&lt;source media=\&quot;(prefers-color-scheme: dark)\&quot;&quot;,
+      &quot;last_comment_user&quot;: &quot;greptile-apps[bot]&quot;,
+      &quot;number&quot;: 164855,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Gateways that report &#x27;context too long&#x27; only in the error code now compress and retry instead of failing the turn&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-06T04:23:50Z&quot;
     },
     &quot;164919&quot;: {
       &quot;comments&quot;: 0,
@@ -1065,55 +1039,56 @@ img { max-width:100%; }
       &quot;updated_at&quot;: &quot;2026-12-05T16:29:21Z&quot;
     }
   },
-  &quot;last_digest&quot;: &quot;2120e60d291ddcbfe04f6608a5d9b9106b654b91a5b9429941116e47667a35ee&quot;,
+  &quot;last_digest&quot;: &quot;f7dcdcd304e17957660932a8e849b24313f9ebdfc06111b39113adac6d1a302f&quot;,
   &quot;search_numbers&quot;: [
-    160675,
-    160867,
-    160869,
-    160945,
-    160957,
-    161163,
-    161218,
-    161287,
-    161520,
-    161553,
-    161959,
-    161997,
-    162035,
+    162627,
+    162649,
     162694,
     162695,
     162762,
+    162783,
+    162966,
     163006,
     163045,
+    163079,
+    163479,
     163517,
-    163542,
-    163662,
-    163706,
     163712,
-    163780,
-    163788,
     163824,
-    163834,
-    163835,
     163929,
-    163964,
-    163966,
-    163982,
-    163995,
-    164041,
-    164106,
-    164124,
+    164017,
+    164129,
+    164161,
     164199,
     164202,
     164261,
+    164291,
+    164319,
     164374,
+    164387,
     164392,
+    164420,
+    164421,
+    164450,
+    164490,
+    164568,
     164570,
     164579,
+    164591,
     164593,
+    164597,
+    164600,
+    164608,
     164627,
+    164631,
+    164668,
+    164740,
     164748,
+    164761,
     164786,
+    164799,
+    164830,
+    164855,
     164919
   ],
   &quot;seen_event_ids&quot;: [
@@ -1225,6 +1200,23 @@ img { max-width:100%; }
     &quot;22427556209&quot;,
     &quot;22427590727&quot;,
     &quot;22427622828&quot;,
+    &quot;22427778440&quot;,
+    &quot;22427778959&quot;,
+    &quot;22427779198&quot;,
+    &quot;22427779350&quot;,
+    &quot;22427779568&quot;,
+    &quot;22427780500&quot;,
+    &quot;22427796996&quot;,
+    &quot;22427798305&quot;,
+    &quot;22427837184&quot;,
+    &quot;22427845200&quot;,
+    &quot;22427860935&quot;,
+    &quot;22427863159&quot;,
+    &quot;22427863355&quot;,
+    &quot;22427863457&quot;,
+    &quot;22427863942&quot;,
+    &quot;22427864138&quot;,
+    &quot;22427866308&quot;,
     &quot;29293803492&quot;,
     &quot;29293807658&quot;,
     &quot;29293834668&quot;,
@@ -1240,7 +1232,70 @@ img { max-width:100%; }
     &quot;29294650573&quot;,
     &quot;29294713005&quot;,
     &quot;29295084487&quot;,
-    &quot;29295297083&quot;
+    &quot;29295297083&quot;,
+    &quot;29295895791&quot;,
+    &quot;29295933280&quot;
+  ],
+  &quot;watch_numbers&quot;: [
+    115,
+    116,
+    118,
+    54572,
+    72269,
+    116673,
+    121543,
+    139606,
+    141876,
+    143379,
+    162627,
+    162649,
+    162694,
+    162695,
+    162762,
+    162783,
+    162966,
+    163006,
+    163045,
+    163079,
+    163479,
+    163517,
+    163712,
+    163824,
+    163929,
+    164017,
+    164129,
+    164161,
+    164199,
+    164202,
+    164261,
+    164291,
+    164319,
+    164374,
+    164387,
+    164392,
+    164420,
+    164421,
+    164450,
+    164490,
+    164568,
+    164570,
+    164579,
+    164591,
+    164593,
+    164597,
+    164600,
+    164608,
+    164627,
+    164631,
+    164668,
+    164740,
+    164748,
+    164761,
+    164786,
+    164799,
+    164830,
+    164855,
+    164919
   ]
 }
 </code></pre></article></main></body></html>
