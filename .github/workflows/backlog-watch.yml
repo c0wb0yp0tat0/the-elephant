@@ -1,0 +1,31 @@
+name: backlog-watch
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install academic-research-kernel
+        run: pip install -q academic-research-kernel==3.1.0 pytest
+      - name: Watch backlog
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARK: academic-research-kernel
+        run: python3 bot/backlog_watch.py --state bot/state.json --verify --record
+      - name: Commit state + receipts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bot/state.json bot/outbox bot/receipts
+          git diff --cached --quiet || git commit -m "chore(bot): backlog watch digest"
+          git push

@@ -33,6 +33,7 @@ The RFC closes on the RFC. The `3oltan-seo` pilot is separate. This repo is the 
 - [TRACK-B-KVNLOO.md](TRACK-B-KVNLOO.md) — the fold decision and DP-by-DP mapping onto kvnloo's `port/v0.1`.
 - [CHAIN-LESSONS.md](CHAIN-LESSONS.md) — the memory-chain lessons that change the build, with receipts.
 - [LIFECYCLE.md](LIFECYCLE.md) — the eight operators and the single cost account.
+- [bot/](bot/) — the human-gated backlog watchdog: ETag events, rig verification, kernel receipts, private issue inbox.
 - [proto/](proto/) — the DP1–DP3 dependency probe (test suite; see `verification/proto-tests.log`)
 - [RIG.md](RIG.md) — the evidence inventory and honest limits
 - [PLAN.md](PLAN.md) — execution order and immediate next actions

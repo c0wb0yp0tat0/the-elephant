@@ -80,6 +80,10 @@ for spec in \
   &quot;strategy-md:STRATEGY.md&quot; &quot;stack-md:STACK.md&quot; &quot;rig-md:RIG.md&quot; &quot;plan-md:PLAN.md&quot; \
   &quot;track-b-doc:TRACK-B-KVNLOO.md&quot; \
   &quot;chain-lessons:CHAIN-LESSONS.md&quot; &quot;lifecycle-md:LIFECYCLE.md&quot; \
+  &quot;bot-watch:bot/backlog_watch.py&quot; &quot;bot-record:bot/record_digest.py&quot; \
+  &quot;bot-readme:bot/README.md&quot; &quot;bot-state:bot/state.json&quot; \
+  &quot;bot-digest:bot/outbox/latest.json&quot; &quot;bot-digest-md:bot/outbox/latest.md&quot; \
+  &quot;bot-workflow:.github/workflows/backlog-watch.yml&quot; \
   &quot;answer-md:ANSWER.md&quot; &quot;readme-md:README.md&quot; &quot;navigation-md:NAVIGATION.md&quot; \
   &quot;index-html:index.html&quot; &quot;run-record-md:run-record.md&quot; &quot;capture-md:capture.md&quot; \
   &quot;worker-artifact:workers/worker-1/artifact.md&quot; &quot;worker-summary:workers/worker-1/summary.md&quot; \
@@ -195,6 +199,9 @@ $K --action add-claim --claim-id &quot;S20&quot; --claim-type &quot;empirical&qu
 $K --action add-claim --claim-id &quot;S21&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/proto-tests.log&quot; --stance supports \
   --text &quot;Chain probes: 18/18 tests; derived-artifact sweep flags summaries/embeddings/profiles; stale-generation, phantom-tool and reorder guards; FTS5 matches a trusted flat scan under differential, reversed-order, and round-trip admission.&quot; \
   --artifact-id &quot;verify-proto-tests&quot;
+$K --action add-claim --claim-id &quot;S22&quot; --claim-type &quot;empirical&quot; --locator &quot;bot/outbox/latest.json&quot; --stance supports \
+  --text &quot;Backlog watchdog: baseline 59 items, ETag 304 silence in 3.6s, forced event replay 1 change in 4.5s with actor; private issue #1 assigned to the operator; upstream read-only.&quot; \
+  --artifact-id &quot;bot-digest&quot;
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id &quot;S5&quot; --target-claim-id &quot;S1&quot; --relation &quot;depends_on&quot;
@@ -217,6 +224,7 @@ $K --action link-claims --claim-id &quot;S18&quot; --target-claim-id &quot;S10&q
 $K --action link-claims --claim-id &quot;S19&quot; --target-claim-id &quot;S11&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S20&quot; --target-claim-id &quot;S6&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S21&quot; --target-claim-id &quot;S20&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;S22&quot; --target-claim-id &quot;S5&quot; --relation &quot;depends_on&quot;
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id &quot;d0&quot; --title &quot;Explore the rig-grounded strategy&quot; \
@@ -302,6 +310,10 @@ $K --action record-decision --decision-id &quot;d19&quot; --basis-decision-id &q
   --title &quot;Chain probes passed&quot; \
   --rationale &quot;18/18 tests: derived sweep, stale-generation, phantom-tool, reorder, and differential/metamorphic/round-trip admission.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
+$K --action record-decision --decision-id &quot;d20&quot; --basis-decision-id &quot;d5&quot; \
+  --title &quot;Human-gated backlog watchdog live&quot; \
+  --rationale &quot;ETag events poll upstream read-only; rig instruments and kernel receipts on change; private issue #1 is the human gate; full seat battery dispatch is human-approved.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
 
 # --- export + validate ---
 $K --action export-ceg --output &quot;$DIR/elephant-ceg.json&quot;
@@ -342,6 +354,11 @@ files = [&quot;STRATEGY.md&quot;,&quot;STACK.md&quot;,&quot;RIG.md&quot;,&quot;T
          &quot;verification/native-windows/run-47618115020.log&quot;,
          &quot;verification/plugin-install.log&quot;,&quot;verification/plugin-install-enable.log&quot;,
          &quot;verification/plugin-doctor-patched.log&quot;,
+         &quot;bot/backlog_watch.py&quot;,&quot;bot/record_digest.py&quot;,&quot;bot/README.md&quot;,&quot;bot/state.json&quot;,
+         &quot;bot/outbox/latest.json&quot;,&quot;bot/outbox/latest.md&quot;,
+         &quot;bot/receipts/digest-8d7541f9deb9-ceg.json&quot;,
+         &quot;bot/receipts/digest-8d7541f9deb9-decisions.json&quot;,
+         &quot;.github/workflows/backlog-watch.yml&quot;,
          &quot;proto/README.md&quot;,&quot;proto/fams/authority.py&quot;,&quot;proto/fams/index.py&quot;,
          &quot;proto/fams/retrieval.py&quot;,&quot;proto/test_proto.py&quot;,
          &quot;proto/bench_index.py&quot;,&quot;verification/index-benchmark.json&quot;,

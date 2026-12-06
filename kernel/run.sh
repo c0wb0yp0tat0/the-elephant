@@ -51,6 +51,10 @@ for spec in \
   "strategy-md:STRATEGY.md" "stack-md:STACK.md" "rig-md:RIG.md" "plan-md:PLAN.md" \
   "track-b-doc:TRACK-B-KVNLOO.md" \
   "chain-lessons:CHAIN-LESSONS.md" "lifecycle-md:LIFECYCLE.md" \
+  "bot-watch:bot/backlog_watch.py" "bot-record:bot/record_digest.py" \
+  "bot-readme:bot/README.md" "bot-state:bot/state.json" \
+  "bot-digest:bot/outbox/latest.json" "bot-digest-md:bot/outbox/latest.md" \
+  "bot-workflow:.github/workflows/backlog-watch.yml" \
   "answer-md:ANSWER.md" "readme-md:README.md" "navigation-md:NAVIGATION.md" \
   "index-html:index.html" "run-record-md:run-record.md" "capture-md:capture.md" \
   "worker-artifact:workers/worker-1/artifact.md" "worker-summary:workers/worker-1/summary.md" \
@@ -166,6 +170,9 @@ $K --action add-claim --claim-id "S20" --claim-type "empirical" --locator "CHAIN
 $K --action add-claim --claim-id "S21" --claim-type "empirical" --locator "verification/proto-tests.log" --stance supports \
   --text "Chain probes: 18/18 tests; derived-artifact sweep flags summaries/embeddings/profiles; stale-generation, phantom-tool and reorder guards; FTS5 matches a trusted flat scan under differential, reversed-order, and round-trip admission." \
   --artifact-id "verify-proto-tests"
+$K --action add-claim --claim-id "S22" --claim-type "empirical" --locator "bot/outbox/latest.json" --stance supports \
+  --text "Backlog watchdog: baseline 59 items, ETag 304 silence in 3.6s, forced event replay 1 change in 4.5s with actor; private issue #1 assigned to the operator; upstream read-only." \
+  --artifact-id "bot-digest"
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id "S5" --target-claim-id "S1" --relation "depends_on"
@@ -188,6 +195,7 @@ $K --action link-claims --claim-id "S18" --target-claim-id "S10" --relation "dep
 $K --action link-claims --claim-id "S19" --target-claim-id "S11" --relation "depends_on"
 $K --action link-claims --claim-id "S20" --target-claim-id "S6" --relation "depends_on"
 $K --action link-claims --claim-id "S21" --target-claim-id "S20" --relation "depends_on"
+$K --action link-claims --claim-id "S22" --target-claim-id "S5" --relation "depends_on"
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id "d0" --title "Explore the rig-grounded strategy" \
@@ -273,6 +281,10 @@ $K --action record-decision --decision-id "d19" --basis-decision-id "d5" \
   --title "Chain probes passed" \
   --rationale "18/18 tests: derived sweep, stale-generation, phantom-tool, reorder, and differential/metamorphic/round-trip admission." \
   --status "active" --verdict "positive"
+$K --action record-decision --decision-id "d20" --basis-decision-id "d5" \
+  --title "Human-gated backlog watchdog live" \
+  --rationale "ETag events poll upstream read-only; rig instruments and kernel receipts on change; private issue #1 is the human gate; full seat battery dispatch is human-approved." \
+  --status "active" --verdict "positive"
 
 # --- export + validate ---
 $K --action export-ceg --output "$DIR/elephant-ceg.json"
@@ -313,6 +325,11 @@ files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","CHAIN-LESSONS.md
          "verification/native-windows/run-47618115020.log",
          "verification/plugin-install.log","verification/plugin-install-enable.log",
          "verification/plugin-doctor-patched.log",
+         "bot/backlog_watch.py","bot/record_digest.py","bot/README.md","bot/state.json",
+         "bot/outbox/latest.json","bot/outbox/latest.md",
+         "bot/receipts/digest-8d7541f9deb9-ceg.json",
+         "bot/receipts/digest-8d7541f9deb9-decisions.json",
+         ".github/workflows/backlog-watch.yml",
          "proto/README.md","proto/fams/authority.py","proto/fams/index.py",
          "proto/fams/retrieval.py","proto/test_proto.py",
          "proto/bench_index.py","verification/index-benchmark.json",

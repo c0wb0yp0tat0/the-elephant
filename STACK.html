@@ -125,6 +125,7 @@ img { max-width:100%; }
 <li><code>adapters/mcp/</code>: MCP server exposing the same core.</li>
 <li><code>adapters/wasi/</code>: the scorer/classifier module + <code>deploy.sh</code>; the seat declares kernel/arch, verifies module and kit hashes on itself, prints <code>SEAT_RECEIPT</code>. No file locking/subprocess under WASI — the read path and classifier only.</li>
 <li><code>adapters/ci/</code>: cold-checkout runner and fleet matrix.</li>
+<li><code>adapters/github-action/</code>: <code>.github/workflows/backlog-watch.yml</code> + <code>bot/backlog_watch.py</code> — scheduled ETag polling of the upstream event stream, rig verification on change, kernel receipts, and a private GitHub issue as the human gate. Upstream is read-only; no comments, labels, closes, or assignments are written to <code>NousResearch/hermes-agent</code>.</li>
 <li>Seed: <code>hermes_adapter.py</code> + <code>plugin.yaml</code> + <code>core-seam/against-main-plus-memv3-fix/</code>. CLI/MCP/WASI/CI adapters are fresh-repo work (<code>TRACK-B-KVNLOO.md</code>). Probe: <code>proto/fams/host.py</code> writes docs through an <code>atomic_write_text</code> callback with no host runtime import; threats block, no scanner fails closed, <code>allow_unscanned</code> is explicit — part of the 18/18 suite (<code>verification/proto-tests.log</code>).</li>
 </ul>
 <h2>Proposed repo layout</h2>

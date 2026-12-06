@@ -29,8 +29,8 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-ceg.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;claim-evidence-graph-1.0&quot;,
-  &quot;graph_id&quot;: &quot;ceg-279eec42f2e0598e&quot;,
-  &quot;graph_digest&quot;: &quot;279eec42f2e0598eac0da55919ac9fce4a57ec852ed3c46a6568eaee6af0a4b2&quot;,
+  &quot;graph_id&quot;: &quot;ceg-8b091b87e8896ad7&quot;,
+  &quot;graph_digest&quot;: &quot;8b091b87e8896ad7edd404f1c1590a290f1c211cb8da1977374e479656f49e57&quot;,
   &quot;claims&quot;: [
     {
       &quot;id&quot;: &quot;S1&quot;,
@@ -181,6 +181,17 @@ img { max-width:100%; }
       &quot;normalized_text&quot;: &quot;Chain probes: 18/18 tests; derived-artifact sweep flags summaries/embeddings/profiles; stale-generation, phantom-tool and reorder guards; FTS5 matches a trusted flat scan under differential, reversed-order, and round-trip admission.&quot;,
       &quot;claim_type&quot;: &quot;generic_claim&quot;,
       &quot;claim_digest&quot;: &quot;8c12d3a05a6d493802e4ec2d5a62ca9f72525ab4c0e4840bd88f92db5d5f87c4&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;empirical&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;S22&quot;,
+      &quot;text&quot;: &quot;Backlog watchdog: baseline 59 items, ETag 304 silence in 3.6s, forced event replay 1 change in 4.5s with actor; private issue #1 assigned to the operator; upstream read-only.&quot;,
+      &quot;normalized_text&quot;: &quot;Backlog watchdog: baseline 59 items, ETag 304 silence in 3.6s, forced event replay 1 change in 4.5s with actor; private issue #1 assigned to the operator; upstream read-only.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;0a2486ec4be182d265ab290308c62ec68367aceabbf0bcb6ed4bde38153da389&quot;,
       &quot;metadata&quot;: {
         &quot;claim_type&quot;: &quot;empirical&quot;,
         &quot;status&quot;: &quot;supported&quot;
@@ -371,6 +382,16 @@ img { max-width:100%; }
       &quot;locator&quot;: &quot;CHAIN-LESSONS.md&quot;,
       &quot;metadata&quot;: {
         &quot;artifact_id&quot;: &quot;chain-lessons&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;ev-597f6c630c9a2a414873&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;bot/outbox/latest.json&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;bot-digest&quot;,
         &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
         &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
       }
@@ -592,6 +613,17 @@ img { max-width:100%; }
       }
     },
     {
+      &quot;evidence_id&quot;: &quot;ev-597f6c630c9a2a414873&quot;,
+      &quot;claim_id&quot;: &quot;S22&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
       &quot;evidence_id&quot;: &quot;ev-bbb6d5df3230207e18fc&quot;,
       &quot;claim_id&quot;: &quot;S3&quot;,
       &quot;support_status&quot;: &quot;supported&quot;,
@@ -728,6 +760,11 @@ img { max-width:100%; }
     {
       &quot;source_claim_id&quot;: &quot;S21&quot;,
       &quot;target_claim_id&quot;: &quot;S20&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;S22&quot;,
+      &quot;target_claim_id&quot;: &quot;S5&quot;,
       &quot;relation_type&quot;: &quot;depends_on&quot;
     },
     {

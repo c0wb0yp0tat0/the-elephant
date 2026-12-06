@@ -1,10 +1,12 @@
 from pathlib import Path
+import os
 import sys
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, "/root/workspace/repos/hermes-memory-chain/memory-chain")
+PLUGIN_CORE = os.environ.get("KVNLOO_PLUGIN_CORE", "/root/workspace/repos/hermes-memory-chain/memory-chain")
+sys.path.insert(0, PLUGIN_CORE)
 
 from fams.authority import RevokedWrite, Tombstones  # noqa: E402
 from fams.index import FailureIndex  # noqa: E402
@@ -24,7 +26,7 @@ from fams.concurrency import (  # noqa: E402
 
 def test_core_imports_only_stdlib():
     import ast
-    allowed = {"__future__", "json", "pathlib", "sqlite3", "hashlib", "dataclasses", "typing"}
+    allowed = {"__future__", "json", "pathlib", "sqlite3", "hashlib", "dataclasses", "typing", "os"}
     for path in Path(__file__).parent.glob("fams/*.py"):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
@@ -69,6 +71,8 @@ def test_budgeted_read_and_stub_roundtrip(tmp_path):
 
 
 def test_kvnloo_chain_core_is_a_dependency_not_a_fork():
+    if not Path(PLUGIN_CORE).exists():
+        pytest.skip("kvnloo plugin checkout not present on this host")
     import chain_core
     assert chain_core.ENTRY_DELIMITER == "\n§\n"
     assert callable(chain_core.read_doc)

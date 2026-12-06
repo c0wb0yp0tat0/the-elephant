@@ -1,0 +1,24 @@
+{
+  "baseline": true,
+  "changes": [],
+  "event_status": 200,
+  "generated_at": "2026-12-06T07:21:56Z",
+  "item_count": 59,
+  "receipts": {
+    "proto": {
+      "exit": 0,
+      "signal": "18 passed in 0.14s"
+    },
+    "read-restore": {
+      "exit": 0,
+      "signal": "RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9"
+    },
+    "wasi-case-table": {
+      "exit": 0,
+      "signal": "RESULT: CASE-TABLE-PASS"
+    }
+  },
+  "search_count": 49,
+  "sha256": "e140f6041713a4e454b1e48eba94d0025b7c1fb19bedd9138ff4306cb71ecd08",
+  "tracked_count": 10
+}

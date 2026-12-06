@@ -1,7 +1,7 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-285acba2d569983b",
-  "ledger_digest": "285acba2d569983b9776eb9cbca91c042efe95ca19207e0f80ab355db41b5a73",
+  "ledger_id": "dl-ffe780182056e163",
+  "ledger_digest": "ffe780182056e163ba8ce159bc751bda7b9e756aa79a9e97032ef4c970f08592",
   "verification_digest": "a74166d4f4f9c66762835acc87d8c35e49f867136aa140e9437f7d28edb7b764",
   "verification_manifest": {
     "verify-compression-tests": "5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f",
@@ -193,6 +193,20 @@
       }
     },
     {
+      "id": "d20",
+      "title": "Human-gated backlog watchdog live",
+      "normalized_title": "Human-gated backlog watchdog live",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "9384b81157f8fea853a9ec930ea4f210ed007efe09e4c446cf4155a27eb4a0a3",
+      "metadata": {
+        "rationale": "ETag events poll upstream read-only; rig instruments and kernel receipts on change; private issue #1 is the human gate; full seat battery dispatch is human-approved.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
       "id": "d3",
       "title": "Track C: fresh Failure-as-Memory + Governed State repo",
       "normalized_title": "Track C: fresh Failure-as-Memory + Governed State repo",
@@ -360,6 +374,11 @@
       "decision_id": "d2",
       "basis_kind": "decision",
       "basis_id": "d0"
+    },
+    {
+      "decision_id": "d20",
+      "basis_kind": "decision",
+      "basis_id": "d5"
     },
     {
       "decision_id": "d3",
@@ -572,6 +591,12 @@
       "decision_id": "d19",
       "to_state": "active",
       "sequence": 24
+    },
+    {
+      "event_id": "evt-bb24a682433351e4c3fe988ba00e9677",
+      "decision_id": "d20",
+      "to_state": "active",
+      "sequence": 25
     }
   ],
   "corrections": [],

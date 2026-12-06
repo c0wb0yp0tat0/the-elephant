@@ -14,7 +14,7 @@ import re
 import markdown
 
 ROOT = Path(__file__).resolve().parent
-SKIP_DIRS = {".git", "__pycache__", ".pytest_cache"}
+SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".github"}
 TEXT_EXTS = {".json", ".sh", ".txt"}
 
 CSS = """

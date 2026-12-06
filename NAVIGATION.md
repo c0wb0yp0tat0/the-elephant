@@ -10,11 +10,12 @@
 4. [TRACK-B-KVNLOO.md](TRACK-B-KVNLOO.md) — the fold decision and DP-by-DP mapping onto kvnloo's `port/v0.1`.
 5. [CHAIN-LESSONS.md](CHAIN-LESSONS.md) — the memory-chain lessons that change the build, with receipts.
 6. [LIFECYCLE.md](LIFECYCLE.md) — the eight operators and the single cost account.
-7. [proto/](proto/) — the DP1–DP3 dependency probe (test suite; see `verification/proto-tests.log`).
-8. [RIG.md](RIG.md) — the evidence inventory: instruments run, historical records, honest limits.
-9. [PLAN.md](PLAN.md) — execution order and immediate next actions.
-10. [run-record.md](run-record.md) — the canonical 40/8 run + the 40/40 composition check.
-11. [kernel/](kernel/) — the real academic-research-kernel ledger: [CEG](kernel/elephant-ceg.json), [decision ledger](kernel/elephant-decisions.json), [validations](kernel/elephant-ceg-validation.json), [SHA-bound receipts](kernel/receipts.json), [run script](kernel/run.sh).
+7. [bot/](bot/) — the human-gated backlog watchdog: ETag events, rig verification, kernel receipts, private issue inbox.
+8. [proto/](proto/) — the DP1–DP3 dependency probe (test suite; see `verification/proto-tests.log`).
+9. [RIG.md](RIG.md) — the evidence inventory: instruments run, historical records, honest limits.
+10. [PLAN.md](PLAN.md) — execution order and immediate next actions.
+11. [run-record.md](run-record.md) — the canonical 40/8 run + the 40/40 composition check.
+12. [kernel/](kernel/) — the real academic-research-kernel ledger: [CEG](kernel/elephant-ceg.json), [decision ledger](kernel/elephant-decisions.json), [validations](kernel/elephant-ceg-validation.json), [SHA-bound receipts](kernel/receipts.json), [run script](kernel/run.sh).
 
 ## The evidence pack
 

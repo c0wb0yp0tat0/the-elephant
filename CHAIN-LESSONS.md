@@ -25,7 +25,6 @@
 | **The scroll-up is the substrate** — the record before the question; re-read the chain instead of asking the user to repeat (004) | This file exists because the chain was re-read; the ask-again loop is refused | this document |
 | **The private repo is ungated** — the creative space; the public surface is the gate (004) | This repo is private and ungated; public surfaces move only on the word | `README.md` |
 
-## What is not adopted
+## The friction protocol (added 2026-12-06)
 
-- No mechanism is adopted at face value. The chain is prior art and doctrine; the stack adapts it to this substrate and this rig.
-- No new public posting follows from this file. The comment remains downstream.
+At every friction point: **five whys, then look it up.** Name the failure, walk the why-chain to the design cause, then check the official docs/source for the built-in answer before writing new machinery. Applied in this run: per-item polling → conditional ETag events; Windows `pwsh`/PS1 policy → `cmd` + WSL2; plugin import failure → the `memory-chain/` subdir; untracked PII fixture → tracked-vs-untracked split. The lookup is part of the work, not a detour. **If the lookup is blocked, loop it inside the framework** — retry the source or another route until the answer is found or the blocker is named; never guess past it. **If no sustainable adoption is found, stop looping**: record the UNKNOWN/blocker and move to the next probe. A loop that cannot change the decision is a loop in vain.
