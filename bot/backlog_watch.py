@@ -163,7 +163,11 @@ def verify() -> dict:
     log_dir = ROOT / "bot" / "receipts"
     log_dir.mkdir(parents=True, exist_ok=True)
     for name, cmd, cwd, needle in checks:
-        if not cwd.exists():
+        try:
+            present = cwd.exists()
+        except OSError:
+            present = False
+        if not present:
             receipts[name] = {"exit": None, "signal": "skipped (instrument not present on this host)"}
             continue
         out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300)
