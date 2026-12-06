@@ -30,6 +30,7 @@ Patched store identity: `34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec192
 | `mechanism-of-mechanisms` ACES record | C1–C43: local-model memory-chain viability, per-class thresholds, adversarial confabulation stress, honest re-verification | `mechanism-of-mechanisms/docs/mission-flow/LIVING-HOME-REPO-BRIDGE/SMALL-MODEL-MEMORY-ACES.md` |
 | `portable-instrument-kit` EVIDENCE | 9 machines, 3 runtimes, `27` seat-runs, zero failures | `portable-instrument-kit/EVIDENCE.md` |
 | `kvnloo/hermes-memory-chain` `port/v0.1` @ `5422589029` | Pure-stdlib `chain_core.py` + thin `hermes_adapter.py`; core-seam patch series; the reference adapter folded into Track B | `TRACK-B-KVNLOO.md` |
+| kvnloo replay set (`7395634609`, `7427653761`) | **46 sessions / 59 summaries**, originals kept; next-turn re-read **33/52 (63%)** vs `10%` null; within 3 turns **51/59 (86%)** vs `12%`; summary-named items re-read `2.6–4.6×`; `@doc:` stub arm not run | thread record; corpus is kvnloo's, not staged locally |
 | `enforcement-evidence` (2026-11-29) | UER table: solar `K=-0.222`, llama `K=0.000` with over-policing, blind pass `8/8`; severity is a second axis | `enforcement-evidence/README.md` |
 | `hermes-compression-eval` | 3 scrubbed fixtures, 33 hermetic tests, six-dimension compression rubric | `hermes-compression-eval/README.md` |
 | `k-recency-gate-kit` | `13,200`-row sweep; fixed `K=10` gate **FAIL**; the fixed-K line is retired | `k-recency-gate-kit/README.md` |
@@ -47,7 +48,7 @@ Patched store identity: `34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec192
 - E8's envelope literal is leak-expecting; on the fixed state it prints `UNEXPECTED`. `e8-envelope.sh` is the state interpreter (`ALL-CLEAN`). The battery is a store-level probe with a stubbed `tools.memory_tool`; the tool-layer proof is in the whole-lab record.
 - B1 invariance holds for one journal (`78f097a2…`) across CPython and WasmEdge, not across versions or journals.
 - The WASI bench's github-windows and WSL `wasirun-node` rows are real runtime-path gaps; avrea-windows is a provisioning failure. None is converted to a green.
-- The `46`-session replay corpus is not yet staged; `hermes-compression-eval` ships 3 fixtures. The metric is next-turn re-read/action recovery, not summary overlap.
+- The `46`-session replay corpus is kvnloo's field set (46 sessions / 59 summaries), not staged locally; `hermes-compression-eval` ships 3 fixtures. The metric is next-turn re-read/action recovery, not summary overlap.
 - Plugin install via `hermes plugins install` and CI activation remain untested; doc writes still use the host store engine in the adapter.
 - The kernel is the carriage, not the evidence. Its schemas are learned by contact; the receipts are the spine.
 - No public surface has been touched by this strategy run. The 2026-12-05 assembled reply is already posted (`7441120986`); the measured answer to the finale remains staged and word-gated. The comment is downstream.
