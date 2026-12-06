@@ -73,7 +73,7 @@ img { max-width:100%; }
 <tr>
 <td>Plugin route</td>
 <td><code>f7373501</code> + <code>floor-141876</code> + <code>against-main-plus-memv3-fix</code>, <code>pytest tests -q</code></td>
-<td><strong>47 passed</strong></td>
+<td><strong>47 passed</strong> (<code>5422589029</code>)</td>
 <td><code>verification/plugin-tests.log</code></td>
 </tr>
 <tr>
@@ -125,8 +125,8 @@ img { max-width:100%; }
 <td><code>verification/fleet-battery-20261203.md</code></td>
 </tr>
 <tr>
-<td>8-seat WASI bench <code>47522831924</code> + WSL re-measure <code>47525137721</code> (2026-12-05)</td>
-<td><code>7/8</code> kitted, <code>6/8</code> scorer PASS; github-windows no-verdict; avrea-windows not run; WSL KITTED with the Windows-stratum WASI gap</td>
+<td>WASI bench <code>47522831924</code> + WSL re-measure <code>47525137721</code> (2026-12-05)</td>
+<td>8-seat matrix: <code>7/8</code> kitted, <code>6/8</code> scorer PASS; github-windows no-verdict; avrea-windows not run; WSL KITTED with the Windows-stratum WASI gap. Planning count (operator, 2026-12-06): <strong>9 seats — 8 plus the rig</strong>; the rig's own check is <code>wasi-ok</code> + case table <code>7/7</code> under WasmEdge and Node.</td>
 <td><code>verification/wasi-bench-20261205.md</code></td>
 </tr>
 <tr>
@@ -143,6 +143,11 @@ img { max-width:100%; }
 <td><code>portable-instrument-kit</code> EVIDENCE</td>
 <td>9 machines, 3 runtimes, <code>27</code> seat-runs, zero failures</td>
 <td><code>portable-instrument-kit/EVIDENCE.md</code></td>
+</tr>
+<tr>
+<td><code>kvnloo/hermes-memory-chain</code> <code>port/v0.1</code> @ <code>5422589029</code></td>
+<td>Pure-stdlib <code>chain_core.py</code> + thin <code>hermes_adapter.py</code>; core-seam patch series; the reference adapter folded into Track B</td>
+<td><code>TRACK-B-KVNLOO.md</code></td>
 </tr>
 <tr>
 <td><code>enforcement-evidence</code> (2026-11-29)</td>
@@ -163,7 +168,7 @@ img { max-width:100%; }
 </table>
 <h2>What the rig actually is</h2>
 <ul>
-<li><strong>Seats:</strong> pve1 (x86-64), uConsole R-01 (riscv64), PocketCHIP (armv7l), avrea ×4 (x64/arm64/macOS/Windows), github-ubuntu, github-windows, WSL2 <code>DESKTOP-8R44VEP</code>.</li>
+<li><strong>Seats:</strong> the WASI bench is <strong>9 — 8 plus the rig</strong> (pve1). The wider fleet also includes uConsole R-01 (riscv64), PocketCHIP (armv7l), avrea ×4 (x64/arm64/macOS/Windows), github-ubuntu, github-windows, and WSL2 <code>DESKTOP-8R44VEP</code>.</li>
 <li><strong>Runtimes:</strong> CPython 3.8+, WasmEdge, wasm3, Node built-in WASI. The WASI module is one artifact; only the interpreter differs.</li>
 <li><strong>Instruments:</strong> read-restore envelope + 4-arm, K-recency gate, enforcement-evidence/UER, compression-eval, leak battery, disclosure cells, stale-mutant falsifier, pin framework, seat kit, WASI scorer/xcheck.</li>
 <li><strong>Methods:</strong> 40 mechanisms / 8 families (canonical <code>mechanism-of-mechanisms</code>), ACES loop to the knee, pre-registration, cold checkout, blind red-team, independent reader, kernel lineage/CEG/decision ledgers.</li>

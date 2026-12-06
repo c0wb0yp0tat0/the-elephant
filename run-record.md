@@ -69,7 +69,7 @@ One report (this record) at the cadence boundary; one adopted change (real-work-
 | 24 | Capture Pipeline | FIRED | capture.md + evidence/ + verification/ (source→artifact lineage) |
 | 25 | Mode-Frame Multi-Arm | FIRED | analysis/instruments-and-generation.md §25 (Axiomatic/harness/adversarial frames) |
 | 26 | Poka-Yoke | FIRED | analysis/holds.md §26 (AST import rule, fail-closed, pre-registration, stale mutant) |
-| 27 | Transactive Memory | FIRED | analysis/holds.md §27 (routing table incl. seam, plugin, kernel, contour, bench) |
+| 27 | Transactive Memory | FIRED | analysis/holds.md §27 (routing table incl. seam, plugin, kernel, contour, bench) + TRACK-B-KVNLOO.md |
 | 28 | Team Mental Models | FIRED | analysis/red-team.md §28 (shared model + reopen trigger) |
 | 29 | Pre-Mortem | FIRED | analysis/holds.md §29 (seven failure modes with owned mitigations) |
 | 30 | A3 Problem-Solving | FIRED | analysis/holds.md §30 (context → root cause → countermeasure → follow-up) |

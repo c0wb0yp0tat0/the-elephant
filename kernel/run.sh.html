@@ -78,6 +78,7 @@ $K --action register-artifact --artifact-id &quot;entropy-chart&quot; --artifact
 # --- byte-pinned strategy, stack, rig, and verification artifacts ---
 for spec in \
   &quot;strategy-md:STRATEGY.md&quot; &quot;stack-md:STACK.md&quot; &quot;rig-md:RIG.md&quot; &quot;plan-md:PLAN.md&quot; \
+  &quot;track-b-doc:TRACK-B-KVNLOO.md&quot; \
   &quot;answer-md:ANSWER.md&quot; &quot;readme-md:README.md&quot; &quot;navigation-md:NAVIGATION.md&quot; \
   &quot;index-html:index.html&quot; &quot;run-record-md:run-record.md&quot; &quot;capture-md:capture.md&quot; \
   &quot;worker-artifact:workers/worker-1/artifact.md&quot; &quot;worker-summary:workers/worker-1/summary.md&quot; \
@@ -137,6 +138,9 @@ $K --action add-claim --claim-id &quot;S8&quot; --claim-type &quot;question&quot
 $K --action add-claim --claim-id &quot;S9&quot; --claim-type &quot;decision&quot; --locator &quot;run-record.md&quot; --stance supports \
   --text &quot;All 40 mechanisms fired on the real strategy/stack work with observable evidence; none optional, none absent.&quot; \
   --artifact-id &quot;run-record-md&quot;
+$K --action add-claim --claim-id &quot;S10&quot; --claim-type &quot;decision&quot; --locator &quot;TRACK-B-KVNLOO.md&quot; --stance supports \
+  --text &quot;Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter; no parallel plugin; the fresh repo adds the failure-origin/provenance substrate.&quot; \
+  --artifact-id &quot;track-b-doc&quot;
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id &quot;S5&quot; --target-claim-id &quot;S1&quot; --relation &quot;depends_on&quot;
@@ -147,6 +151,7 @@ $K --action link-claims --claim-id &quot;S6&quot; --target-claim-id &quot;S5&quo
 $K --action link-claims --claim-id &quot;S7&quot; --target-claim-id &quot;S6&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S8&quot; --target-claim-id &quot;S7&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S9&quot; --target-claim-id &quot;S7&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;S10&quot; --target-claim-id &quot;S6&quot; --relation &quot;depends_on&quot;
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id &quot;d0&quot; --title &quot;Explore the rig-grounded strategy&quot; \
@@ -187,6 +192,10 @@ $K --action record-decision --decision-id &quot;d6&quot; --basis-decision-id &qu
   --title &quot;Write the comment only after the receipts, on the pair&#x27;s word&quot; \
   --rationale &quot;The comment is a readout of the strategy and verification, not a substitute.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
+$K --action record-decision --decision-id &quot;d9&quot; --basis-decision-id &quot;d5&quot; \
+  --title &quot;Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter&quot; \
+  --rationale &quot;xngg1021&#x27;s kudos names this repo; 47 tests and 0 validate warnings on this host; no parallel plugin; the fresh repo adds the substrate.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
 
 # --- export + validate ---
 $K --action export-ceg --output &quot;$DIR/elephant-ceg.json&quot;
@@ -198,7 +207,7 @@ $K --action validate-decisions &gt; &quot;$DIR/elephant-decisions-validation.jso
 python3 - &quot;$ROOT&quot; &quot;$DIR&quot; &lt;&lt;&#x27;PY&#x27;
 import hashlib, json, pathlib, sys, datetime
 root, kdir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-files = [&quot;STRATEGY.md&quot;,&quot;STACK.md&quot;,&quot;RIG.md&quot;,&quot;PLAN.md&quot;,&quot;ANSWER.md&quot;,&quot;README.md&quot;,&quot;NAVIGATION.md&quot;,
+files = [&quot;STRATEGY.md&quot;,&quot;STACK.md&quot;,&quot;RIG.md&quot;,&quot;TRACK-B-KVNLOO.md&quot;,&quot;PLAN.md&quot;,&quot;ANSWER.md&quot;,&quot;README.md&quot;,&quot;NAVIGATION.md&quot;,
          &quot;index.html&quot;,&quot;run-record.md&quot;,&quot;capture.md&quot;,&quot;validation.txt&quot;,&quot;render_site.py&quot;,
          &quot;workers/worker-1/artifact.md&quot;,&quot;workers/worker-1/summary.md&quot;,
          &quot;analysis/spine-and-governance.md&quot;,&quot;analysis/red-team.md&quot;,

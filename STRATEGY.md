@@ -23,6 +23,7 @@
 ### Track B — the plugin route is the bridge, not the destination
 
 - `kvnloo/hermes-memory-chain` (MIT), `port/v0.1`: already split into `memory-chain/chain_core.py` (pure stdlib, zero `tools.*`/`approval.*`/`hermes_*` imports) and `memory-chain/hermes_adapter.py` (thin wrapper, no private core imports). `hermes plugins validate`: `ok: true`, `0` warnings.
+- **Fold decision:** pin `5422589029` as the reference adapter; do not build a parallel plugin. The DP-by-DP mapping and the remaining gaps are in `TRACK-B-KVNLOO.md`.
 - Verified on this host at `f7373501` + `floor-141876` + `against-main-plus-memv3-fix`: **47/47 tests pass** (`verification/plugin-tests.log`).
 - Remaining plugin work: activate CI (`ci/ci.yml` → `.github/workflows/`), test `hermes plugins install`, extract the atomic-write callback so doc writes no longer need the host store engine, and keep the core/adapter split enforced by `test_core_is_harness_neutral.py`.
 - Role: reference adapter and migration path. The heavier failure-origin/provenance substrate does not live here.
@@ -38,7 +39,7 @@
 
 - `3oltan-seo`'s contour: cold-detail resolution `≥90%` falsifier, miss-rate trend per bucket, `4×–8×` whole-run windows, `≥0pp` at `300+` cycles.
 - Fleet: pve1, uConsole R-01 (riscv64), PocketCHIP (armv7l), avrea ×4, github-ubuntu, github-windows, WSL2 (`DESKTOP-8R44VEP`). Historical record: 9 seats, 3 runtimes, `27` seat-runs, zero failures (`verification/fleet-battery-20261203.md`).
-- WASI bench: 8-seat matrix + WSL re-measure; `7/8` kitted, `6/8` scorer PASS, github-windows no-verdict, avrea-windows not run (Python `3.15.2` provisioning), WSL KITTED with the same Windows-stratum WASI runtime-path gap (`verification/wasi-bench-20261205.md`). Gaps are named, never pooled into a green.
+- WASI bench: **9 seats — 8 plus the rig.** Historical 8-seat matrix: `7/8` kitted, `6/8` scorer PASS; the rig's own check on this host: `wasi-ok` + case table `7/7` under WasmEdge and Node (`verification/wasi-wasmedge.log`, `verification/wasi-node.log`). github-windows no-verdict, avrea-windows not run (Python `3.15.2` provisioning), WSL KITTED with the same Windows-stratum WASI runtime-path gap (`verification/wasi-bench-20261205.md`). Gaps are named, never pooled into a green.
 - `46`-session compaction replay: score next-turn re-read/action recovery, not summary text overlap. Corpus availability is an open row.
 
 ## What we are not doing

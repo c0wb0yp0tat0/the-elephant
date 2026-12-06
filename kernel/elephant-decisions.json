@@ -1,10 +1,10 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-d7c72dddd1cdcfca",
-  "ledger_digest": "d7c72dddd1cdcfcaf0d98ee7c7e64524dc4d18fcee434655590f9137f7c5d22f",
-  "verification_digest": "9d2940c0df092349ff8babd08b3b386e4908a84cdcc4208d45763209bc2cd197",
+  "ledger_id": "dl-399adb6e8f81c1e6",
+  "ledger_digest": "399adb6e8f81c1e68eb5f3eea3d588a6f68821f2cf2af6976d0983679548b4dd",
+  "verification_digest": "b388b1d7498611c8a313f3ae34e50a3abd94fea0c0e2b20c2418f83976197e96",
   "verification_manifest": {
-    "run-record-md": "e214fa4ed3f9232e60ae77ed8d4962f4f5733a4c30549937ddbc15938869fad7",
+    "run-record-md": "3e18311f67312f60ff9fafcf3a38c95c5840000a5fe04d346cfbf6b84d77b214",
     "verify-kgate": "ef6f025a6093fc56dc8f019a9dbcc8c92ec8de2b38dba5b0178b2851c435307a"
   },
   "decisions": [
@@ -136,6 +136,20 @@
         "verdict": "negative",
         "artifact_id": "verify-kgate"
       }
+    },
+    {
+      "id": "d9",
+      "title": "Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter",
+      "normalized_title": "Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "24100993c467f90c20e01201771164856d4b2bfe8bcdd6af0d4a66e59b86227f",
+      "metadata": {
+        "rationale": "xngg1021's kudos names this repo; 47 tests and 0 validate warnings on this host; no parallel plugin; the fresh repo adds the substrate.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
     }
   ],
   "bases": [
@@ -162,7 +176,7 @@
         "kind": "lineage",
         "schema_version": "lineage-receipt-1.0",
         "receipt_id": "run-record-md",
-        "receipt_digest": "e214fa4ed3f9232e60ae77ed8d4962f4f5733a4c30549937ddbc15938869fad7"
+        "receipt_digest": "3e18311f67312f60ff9fafcf3a38c95c5840000a5fe04d346cfbf6b84d77b214"
       }
     },
     {
@@ -183,7 +197,7 @@
         "kind": "lineage",
         "schema_version": "lineage-receipt-1.0",
         "receipt_id": "run-record-md",
-        "receipt_digest": "e214fa4ed3f9232e60ae77ed8d4962f4f5733a4c30549937ddbc15938869fad7"
+        "receipt_digest": "3e18311f67312f60ff9fafcf3a38c95c5840000a5fe04d346cfbf6b84d77b214"
       }
     },
     {
@@ -196,6 +210,11 @@
         "receipt_id": "verify-kgate",
         "receipt_digest": "ef6f025a6093fc56dc8f019a9dbcc8c92ec8de2b38dba5b0178b2851c435307a"
       }
+    },
+    {
+      "decision_id": "d9",
+      "basis_kind": "decision",
+      "basis_id": "d5"
     }
   ],
   "forks": [],
@@ -280,6 +299,12 @@
       "decision_id": "d6",
       "to_state": "active",
       "sequence": 12
+    },
+    {
+      "event_id": "evt-4f035cd2da61867062c2f99c836451ab",
+      "decision_id": "d9",
+      "to_state": "active",
+      "sequence": 13
     }
   ],
   "corrections": [],

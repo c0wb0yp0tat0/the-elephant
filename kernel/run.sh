@@ -49,6 +49,7 @@ $K --action register-artifact --artifact-id "entropy-chart" --artifact-kind "com
 # --- byte-pinned strategy, stack, rig, and verification artifacts ---
 for spec in \
   "strategy-md:STRATEGY.md" "stack-md:STACK.md" "rig-md:RIG.md" "plan-md:PLAN.md" \
+  "track-b-doc:TRACK-B-KVNLOO.md" \
   "answer-md:ANSWER.md" "readme-md:README.md" "navigation-md:NAVIGATION.md" \
   "index-html:index.html" "run-record-md:run-record.md" "capture-md:capture.md" \
   "worker-artifact:workers/worker-1/artifact.md" "worker-summary:workers/worker-1/summary.md" \
@@ -108,6 +109,9 @@ $K --action add-claim --claim-id "S8" --claim-type "question" --locator "STRATEG
 $K --action add-claim --claim-id "S9" --claim-type "decision" --locator "run-record.md" --stance supports \
   --text "All 40 mechanisms fired on the real strategy/stack work with observable evidence; none optional, none absent." \
   --artifact-id "run-record-md"
+$K --action add-claim --claim-id "S10" --claim-type "decision" --locator "TRACK-B-KVNLOO.md" --stance supports \
+  --text "Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter; no parallel plugin; the fresh repo adds the failure-origin/provenance substrate." \
+  --artifact-id "track-b-doc"
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id "S5" --target-claim-id "S1" --relation "depends_on"
@@ -118,6 +122,7 @@ $K --action link-claims --claim-id "S6" --target-claim-id "S5" --relation "depen
 $K --action link-claims --claim-id "S7" --target-claim-id "S6" --relation "depends_on"
 $K --action link-claims --claim-id "S8" --target-claim-id "S7" --relation "depends_on"
 $K --action link-claims --claim-id "S9" --target-claim-id "S7" --relation "depends_on"
+$K --action link-claims --claim-id "S10" --target-claim-id "S6" --relation "depends_on"
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id "d0" --title "Explore the rig-grounded strategy" \
@@ -158,6 +163,10 @@ $K --action record-decision --decision-id "d6" --basis-decision-id "d5" \
   --title "Write the comment only after the receipts, on the pair's word" \
   --rationale "The comment is a readout of the strategy and verification, not a substitute." \
   --status "active" --verdict "positive"
+$K --action record-decision --decision-id "d9" --basis-decision-id "d5" \
+  --title "Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter" \
+  --rationale "xngg1021's kudos names this repo; 47 tests and 0 validate warnings on this host; no parallel plugin; the fresh repo adds the substrate." \
+  --status "active" --verdict "positive"
 
 # --- export + validate ---
 $K --action export-ceg --output "$DIR/elephant-ceg.json"
@@ -169,7 +178,7 @@ $K --action validate-decisions > "$DIR/elephant-decisions-validation.json"
 python3 - "$ROOT" "$DIR" <<'PY'
 import hashlib, json, pathlib, sys, datetime
 root, kdir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-files = ["STRATEGY.md","STACK.md","RIG.md","PLAN.md","ANSWER.md","README.md","NAVIGATION.md",
+files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","PLAN.md","ANSWER.md","README.md","NAVIGATION.md",
          "index.html","run-record.md","capture.md","validation.txt","render_site.py",
          "workers/worker-1/artifact.md","workers/worker-1/summary.md",
          "analysis/spine-and-governance.md","analysis/red-team.md",

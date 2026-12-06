@@ -11,7 +11,7 @@
 | K-recency full envelope | `sh RUN.sh` (staged gate kit) | `f4b47c106a75d534…` RECEIPT MATCH: CONFIRMED; verdict **FAIL** | `verification/k-recency-gate.log` |
 | WASI positive control | `wasmedge hello.wasm`, `node node-wasi-runner.mjs hello.wasm` | `wasi-ok` both | `verification/wasi-hello.log` |
 | WASI case table | `python3 xcheck.py --cases` (WasmEdge), `--runtime ./wasirun-node` | `7/7`, `0` failures, CASE-TABLE-PASS both | `verification/wasi-wasmedge.log`, `verification/wasi-node.log` |
-| Plugin route | `f7373501` + `floor-141876` + `against-main-plus-memv3-fix`, `pytest tests -q` | **47 passed** | `verification/plugin-tests.log` |
+| Plugin route | `f7373501` + `floor-141876` + `against-main-plus-memv3-fix`, `pytest tests -q` | **47 passed** (`5422589029`) | `verification/plugin-tests.log` |
 | Plugin validation | `hermes plugins validate memory-chain --json` | `ok: true`, `warnings: []` | `verification/plugin-validate.json` |
 | E8 safety floor | `leak-battery.py` at `57fcfc22` + E8 patch | **0/8 leaks** (all cells `leak=False`); envelope literal is leak-expecting, so it prints UNEXPECTED on the fixed state | `verification/e8-battery-receipts.json` |
 | E8 head tests | `pytest tests/tools/test_memory_tool.py -q` | **82 passed** | same work block |
@@ -25,17 +25,18 @@ Patched store identity: `34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec192
 | Record | What it shows | Where |
 |---|---|---|
 | Fleet battery `47182381640` (2026-12-03) | 7 seats ALL PASS with matching instrument/roundtrip/read-api receipts; avrea-windows red pre-kit on Python `3.15.2` | `verification/fleet-battery-20261203.md` |
-| 8-seat WASI bench `47522831924` + WSL re-measure `47525137721` (2026-12-05) | `7/8` kitted, `6/8` scorer PASS; github-windows no-verdict; avrea-windows not run; WSL KITTED with the Windows-stratum WASI gap | `verification/wasi-bench-20261205.md` |
+| WASI bench `47522831924` + WSL re-measure `47525137721` (2026-12-05) | 8-seat matrix: `7/8` kitted, `6/8` scorer PASS; github-windows no-verdict; avrea-windows not run; WSL KITTED with the Windows-stratum WASI gap. Planning count (operator, 2026-12-06): **9 seats — 8 plus the rig**; the rig's own check is `wasi-ok` + case table `7/7` under WasmEdge and Node. | `verification/wasi-bench-20261205.md` |
 | `whole-lab-verify-20261204` | E8 `0/8`, `82` tests, B1 cross-implementation `78f097a2…`, 3-lane blind red team, kernel lineage/CEG/decision receipts, tool-layer proof | `mechanism-of-mechanisms/runs/whole-lab-verify-20261204/` |
 | `mechanism-of-mechanisms` ACES record | C1–C43: local-model memory-chain viability, per-class thresholds, adversarial confabulation stress, honest re-verification | `mechanism-of-mechanisms/docs/mission-flow/LIVING-HOME-REPO-BRIDGE/SMALL-MODEL-MEMORY-ACES.md` |
 | `portable-instrument-kit` EVIDENCE | 9 machines, 3 runtimes, `27` seat-runs, zero failures | `portable-instrument-kit/EVIDENCE.md` |
+| `kvnloo/hermes-memory-chain` `port/v0.1` @ `5422589029` | Pure-stdlib `chain_core.py` + thin `hermes_adapter.py`; core-seam patch series; the reference adapter folded into Track B | `TRACK-B-KVNLOO.md` |
 | `enforcement-evidence` (2026-11-29) | UER table: solar `K=-0.222`, llama `K=0.000` with over-policing, blind pass `8/8`; severity is a second axis | `enforcement-evidence/README.md` |
 | `hermes-compression-eval` | 3 scrubbed fixtures, 33 hermetic tests, six-dimension compression rubric | `hermes-compression-eval/README.md` |
 | `k-recency-gate-kit` | `13,200`-row sweep; fixed `K=10` gate **FAIL**; the fixed-K line is retired | `k-recency-gate-kit/README.md` |
 
 ## What the rig actually is
 
-- **Seats:** pve1 (x86-64), uConsole R-01 (riscv64), PocketCHIP (armv7l), avrea ×4 (x64/arm64/macOS/Windows), github-ubuntu, github-windows, WSL2 `DESKTOP-8R44VEP`.
+- **Seats:** the WASI bench is **9 — 8 plus the rig** (pve1). The wider fleet also includes uConsole R-01 (riscv64), PocketCHIP (armv7l), avrea ×4 (x64/arm64/macOS/Windows), github-ubuntu, github-windows, and WSL2 `DESKTOP-8R44VEP`.
 - **Runtimes:** CPython 3.8+, WasmEdge, wasm3, Node built-in WASI. The WASI module is one artifact; only the interpreter differs.
 - **Instruments:** read-restore envelope + 4-arm, K-recency gate, enforcement-evidence/UER, compression-eval, leak battery, disclosure cells, stale-mutant falsifier, pin framework, seat kit, WASI scorer/xcheck.
 - **Methods:** 40 mechanisms / 8 families (canonical `mechanism-of-mechanisms`), ACES loop to the knee, pre-registration, cold checkout, blind red-team, independent reader, kernel lineage/CEG/decision ledgers.

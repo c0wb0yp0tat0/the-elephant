@@ -7,10 +7,11 @@
 1. [index.html](index.html) — the rendered hub.
 2. [STRATEGY.md](STRATEGY.md) — the strategy, tracks, success criteria, phases, owners, open rows.
 3. [STACK.md](STACK.md) — DP1–DP5 lower-triangular cut, components, repo layout, interfaces, data model, verification stack.
-4. [RIG.md](RIG.md) — the evidence inventory: instruments run, historical records, honest limits.
-5. [PLAN.md](PLAN.md) — execution order and immediate next actions.
-6. [run-record.md](run-record.md) — the canonical 40/8 run + the 40/40 composition check.
-7. [kernel/](kernel/) — the real academic-research-kernel ledger: [CEG](kernel/elephant-ceg.json), [decision ledger](kernel/elephant-decisions.json), [validations](kernel/elephant-ceg-validation.json), [SHA-bound receipts](kernel/receipts.json), [run script](kernel/run.sh).
+4. [TRACK-B-KVNLOO.md](TRACK-B-KVNLOO.md) — the fold decision and DP-by-DP mapping onto kvnloo's `port/v0.1`.
+5. [RIG.md](RIG.md) — the evidence inventory: instruments run, historical records, honest limits.
+6. [PLAN.md](PLAN.md) — execution order and immediate next actions.
+7. [run-record.md](run-record.md) — the canonical 40/8 run + the 40/40 composition check.
+8. [kernel/](kernel/) — the real academic-research-kernel ledger: [CEG](kernel/elephant-ceg.json), [decision ledger](kernel/elephant-decisions.json), [validations](kernel/elephant-ceg-validation.json), [SHA-bound receipts](kernel/receipts.json), [run script](kernel/run.sh).
 
 ## The evidence pack
 

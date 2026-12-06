@@ -20,6 +20,7 @@
 ### DP1 — RootLock / storage
 
 - Append-only journal with a single root writer lock (`MEMORY.md.lock` pattern), `fsync + os.replace` atomic writes, directory fsync, and generation CAS. No cross-file lock-ordering deadlocks.
+- Seed: `chain_core.py` `Host.lock` / `read_raw` / `anchor_path` / `doc_path` and `hermes_adapter._held_view` / `_doc_view` (anchor lock held across read + inventory; doc writes through the host's atomic path). See `TRACK-B-KVNLOO.md`.
 - Indexed retrieval: `SQLite WAL + FTS5` is the leading candidate (benchmark before committing); the `§`-delimited flat file remains the interchange format, not the query engine.
 - Content-addressed entries: `sha256` per entry/doc, `@doc:topic [sha256:12hex]` pointers so compaction stubs and readers can detect drift.
 - Fail-closed writes: `MemoryStore(..., threat_scanner=UNSCANNED_NOOP)` is an explicit opt-in for tests/benches; an unregistered scanner returns a clear error on `_mutate` instead of silently persisting unscanned text (`7428983637` §II.A).
@@ -28,6 +29,7 @@
 
 - Keyed state transitions with origin authority: user-only invariant plane (read-only to background review and autonomous turns), keyed mutable working-state plane, and append-only provenance.
 - Tombstones are first-class records, not deleted text. A revoked fact cannot be re-inserted by `background_review.py` or a stale compaction summary (`#116788`).
+- Seed: `chain_core.anchor_gate` refuses writes to unreferenced/orphaned docs — a proto-tombstone. Real tombstones and revocation are fresh-repo work (`TRACK-B-KVNLOO.md`).
 - Failure-origin record: `guard/host/tool`, failure signature, fix, owner, provenance, timestamps, content hash. Cross-card wall ledger (`#115–#116`) links occurrences across sessions/cards.
 
 ### DP3 — PureStub / retrieval
@@ -35,12 +37,14 @@
 - Budgeted reads: per-call char cap/pagination for chain docs; no whole-file loads into context.
 - Compaction stubs name the doc and the exact re-read call (`memory(action="read", doc="<name>")`), with content-hash drift detection.
 - Retrieval API returns plain dicts/strings: `search(query, budget)`, `read(name, cursor, budget)`, `lookup_failure(signature)`, `resolve(origin)`.
+- Seed: `chain_core.read_doc` / `read_anchor` / `sanitize` / `transform_stub` / `orphans`. Indexed search, failure-origin records, and budgets are fresh-repo work (`TRACK-B-KVNLOO.md`).
 
 ### DP4 — CompactionHook / pre-action guard
 
 - `pre_tool_call` enforcement: at failure time, look up prior occurrences before rerouting or escalating. Post-hoc reflection alone is explicitly rejected (`#41963`).
 - Compaction hook writes provenance-bearing stubs; `on_compaction_stub` normalizes `target`/`action` so the taught call form actually triggers (`7428983637` §II.B.1).
 - Telemetry denominator closed: plugin-handled reads and anchor-gate refusals are recorded before early returns (`7428983637` §II.B.4).
+- Seed: `chain_core.transform_stub` + `veto`, `hermes_adapter.on_compaction_stub` / `on_pre_tool_call`, and the core-seam telemetry/host-service patches. The failure-time lookup is fresh-repo work (`TRACK-B-KVNLOO.md`).
 
 ### DP5 — ThinGlue / adapters
 
@@ -49,6 +53,7 @@
 - `adapters/mcp/`: MCP server exposing the same core.
 - `adapters/wasi/`: the scorer/classifier module + `deploy.sh`; the seat declares kernel/arch, verifies module and kit hashes on itself, prints `SEAT_RECEIPT`. No file locking/subprocess under WASI — the read path and classifier only.
 - `adapters/ci/`: cold-checkout runner and fleet matrix.
+- Seed: `hermes_adapter.py` + `plugin.yaml` + `core-seam/against-main-plus-memv3-fix/`. CLI/MCP/WASI/CI adapters are fresh-repo work (`TRACK-B-KVNLOO.md`).
 
 ## Proposed repo layout
 
@@ -88,7 +93,7 @@ failure-as-memory/            # working name; operator's call
 - **Cold checkout:** fresh sparse checkout at the exact head; no repo layout or history; host services stubbed at the seam; the same tests run.
 - **Adversarial arm:** the stale mutant must return `FINDING` (`stale_reads: 50`, `phantom_reads: 0`, exit 1). If it returns ALL PASS, the instrument is broken — HARNESS-FAULT.
 - **Cross-runtime:** CPython, WasmEdge, wasm3, Node built-in WASI; same module bytes; case table `7/7`; `126`-row transcript agreement `1.0`; `RUNTIME-INVARIANT`.
-- **Fleet matrix:** 8 seats + WSL; per-seat `kit_sha256` + `SEAT_RECEIPT`; gaps named (github-windows, avrea-windows, WSL `wasirun-node`), never pooled.
+- **Fleet matrix:** 9 seats (8 plus the rig); per-seat `kit_sha256` + `SEAT_RECEIPT`; gaps named (github-windows, avrea-windows, WSL `wasirun-node`), never pooled.
 - **Independent review:** blind label pass, independent judge (`90%` agreement or UNSCORED), 3-lane red-team rotation; round-2 re-score on receipts.
 - **Kernel:** lineage receipts (`valid_dag`/`fully_verified`), CEG valid, decision ledger valid with negative results; the kernel is the carriage, not the evidence.
 - **40/8:** all 40 mechanisms fire with observable evidence; MIS-FIRES self-accounted; the loop stops at its knee.

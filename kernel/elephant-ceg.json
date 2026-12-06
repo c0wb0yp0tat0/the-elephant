@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-8b534a14c3d864e5",
-  "graph_digest": "8b534a14c3d864e5d667bf0410b1175f1a1c858132e742645cc1b3124e8e4c39",
+  "graph_id": "ceg-3254cacb57f27010",
+  "graph_digest": "3254cacb57f27010d763bd032c7cfe7817386b3cc32b23bdbe1ae9486299ef78",
   "claims": [
     {
       "id": "S1",
@@ -11,6 +11,17 @@
       "claim_digest": "2bd0d1db478da91e187320e26ed5fa9cf5f89d88054d5753a9062f812f6b3646",
       "metadata": {
         "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "S10",
+      "text": "Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter; no parallel plugin; the fresh repo adds the failure-origin/provenance substrate.",
+      "normalized_text": "Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter; no parallel plugin; the fresh repo adds the failure-origin/provenance substrate.",
+      "claim_type": "generic_claim",
+      "claim_digest": "3cc100bdb5817091e7162e2a7a38ca37538b7fcd0ef4f433fa55b46efa89e50c",
+      "metadata": {
+        "claim_type": "decision",
         "status": "supported"
       }
     },
@@ -115,6 +126,16 @@
       }
     },
     {
+      "id": "ev-b7ddd5f3380bafa2ec52",
+      "anchor_type": "evidence_receipt",
+      "locator": "TRACK-B-KVNLOO.md",
+      "metadata": {
+        "artifact_id": "track-b-doc",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
       "id": "ev-31aaac22e98d310dec57",
       "anchor_type": "evidence_receipt",
       "locator": "matrix",
@@ -195,6 +216,17 @@
         "edge_provenance_tier": "caller_asserted_binding",
         "bound_at_ingest": false,
         "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-b7ddd5f3380bafa2ec52",
+      "claim_id": "S10",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
       }
     },
     {
@@ -287,6 +319,11 @@
     }
   ],
   "claim_relations": [
+    {
+      "source_claim_id": "S10",
+      "target_claim_id": "S6",
+      "relation_type": "depends_on"
+    },
     {
       "source_claim_id": "S5",
       "target_claim_id": "S1",

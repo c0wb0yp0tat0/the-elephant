@@ -29,8 +29,8 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-ceg.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;claim-evidence-graph-1.0&quot;,
-  &quot;graph_id&quot;: &quot;ceg-8b534a14c3d864e5&quot;,
-  &quot;graph_digest&quot;: &quot;8b534a14c3d864e5d667bf0410b1175f1a1c858132e742645cc1b3124e8e4c39&quot;,
+  &quot;graph_id&quot;: &quot;ceg-3254cacb57f27010&quot;,
+  &quot;graph_digest&quot;: &quot;3254cacb57f27010d763bd032c7cfe7817386b3cc32b23bdbe1ae9486299ef78&quot;,
   &quot;claims&quot;: [
     {
       &quot;id&quot;: &quot;S1&quot;,
@@ -40,6 +40,17 @@ img { max-width:100%; }
       &quot;claim_digest&quot;: &quot;2bd0d1db478da91e187320e26ed5fa9cf5f89d88054d5753a9062f812f6b3646&quot;,
       &quot;metadata&quot;: {
         &quot;claim_type&quot;: &quot;empirical&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;S10&quot;,
+      &quot;text&quot;: &quot;Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter; no parallel plugin; the fresh repo adds the failure-origin/provenance substrate.&quot;,
+      &quot;normalized_text&quot;: &quot;Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter; no parallel plugin; the fresh repo adds the failure-origin/provenance substrate.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;3cc100bdb5817091e7162e2a7a38ca37538b7fcd0ef4f433fa55b46efa89e50c&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;decision&quot;,
         &quot;status&quot;: &quot;supported&quot;
       }
     },
@@ -144,6 +155,16 @@ img { max-width:100%; }
       }
     },
     {
+      &quot;id&quot;: &quot;ev-b7ddd5f3380bafa2ec52&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;TRACK-B-KVNLOO.md&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;track-b-doc&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
       &quot;id&quot;: &quot;ev-31aaac22e98d310dec57&quot;,
       &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
       &quot;locator&quot;: &quot;matrix&quot;,
@@ -224,6 +245,17 @@ img { max-width:100%; }
         &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
         &quot;bound_at_ingest&quot;: false,
         &quot;verification_scope&quot;: &quot;bibliographic_or_evidence_receipt_unverified&quot;
+      }
+    },
+    {
+      &quot;evidence_id&quot;: &quot;ev-b7ddd5f3380bafa2ec52&quot;,
+      &quot;claim_id&quot;: &quot;S10&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
       }
     },
     {
@@ -316,6 +348,11 @@ img { max-width:100%; }
     }
   ],
   &quot;claim_relations&quot;: [
+    {
+      &quot;source_claim_id&quot;: &quot;S10&quot;,
+      &quot;target_claim_id&quot;: &quot;S6&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
     {
       &quot;source_claim_id&quot;: &quot;S5&quot;,
       &quot;target_claim_id&quot;: &quot;S1&quot;,
