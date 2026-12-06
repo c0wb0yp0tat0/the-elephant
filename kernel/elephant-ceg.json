@@ -1,25 +1,36 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-ca1e4f86e015bfa1",
-  "graph_digest": "ca1e4f86e015bfa1190cee269e31de70e1e981f84765e237d27350a20aa149c9",
+  "graph_id": "ceg-3ba44caf8109918c",
+  "graph_digest": "3ba44caf8109918c7a51036245fe6646cad2fb8523f73274995a4bf43eef318f",
   "claims": [
     {
       "id": "C1",
-      "text": "Q1: no new cherry-pick offers; the existing #54572 offer stands as-is; the numbers are the answer.",
-      "normalized_text": "Q1: no new cherry-pick offers; the existing #54572 offer stands as-is; the numbers are the answer.",
+      "text": "Ownership: drop the illusion of relying on upstream maintainers and take full ownership of our own stack.",
+      "normalized_text": "Ownership: drop the illusion of relying on upstream maintainers and take full ownership of our own stack.",
       "claim_type": "generic_claim",
-      "claim_digest": "0e171e2e764111517f51bfe19401d95396b9f6f0235bdc5b89a85fec8487ec34",
+      "claim_digest": "c543b0954fa6bae230456d110f3de75915931262fc505deb61ed72fa95935346",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"
       }
     },
     {
-      "id": "C2",
-      "text": "Q2: plugin-first fully; git am patch stack at a pin; pure-stdlib standalone repos with thin adapters; the can't-do list as boundary.",
-      "normalized_text": "Q2: plugin-first fully; git am patch stack at a pin; pure-stdlib standalone repos with thin adapters; the can't-do list as boundary.",
+      "id": "C10",
+      "text": "All 40 mechanisms fired with observable evidence; none optional, none absent.",
+      "normalized_text": "All 40 mechanisms fired with observable evidence; none optional, none absent.",
       "claim_type": "generic_claim",
-      "claim_digest": "be3e7200ede910bc19563197e7de6054ebefab3a8435e0a9c489d8124cdfa576",
+      "claim_digest": "1988ebf0b49d3ac6b0f0b2cb784e323760cfd368603af4f254826cfebf13109b",
+      "metadata": {
+        "claim_type": "decision",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Q1: no new cherry-pick offers; 9/9 non-catalog code PRs self-merged with zero approvals; the chain-reaction cascades are the proof.",
+      "normalized_text": "Q1: no new cherry-pick offers; 9/9 non-catalog code PRs self-merged with zero approvals; the chain-reaction cascades are the proof.",
+      "claim_type": "generic_claim",
+      "claim_digest": "80bcdc868ec43df119e242f6cec508f18a95afda60dbbb45c7e4fe1df9396331",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"
@@ -27,10 +38,10 @@
     },
     {
       "id": "C3",
-      "text": "Q3: no more energy on triage mislabels; absentee governance is not fixable from outside; verification comments stand as receipts.",
-      "normalized_text": "Q3: no more energy on triage mislabels; absentee governance is not fixable from outside; verification comments stand as receipts.",
+      "text": "Q2: plugin-first 100%; courtesy queue; git am at a pin; pure-stdlib standalone repos with thin adapters.",
+      "normalized_text": "Q2: plugin-first 100%; courtesy queue; git am at a pin; pure-stdlib standalone repos with thin adapters.",
       "claim_type": "generic_claim",
-      "claim_digest": "5748678766a142c888932540446d5d0f2873e9f848d59d67daee1af95332f883",
+      "claim_digest": "fb8d1293f553dfdc2fbff641414742f08fe2fc051bb4f8369e5ba04accd1e75f",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"
@@ -38,28 +49,50 @@
     },
     {
       "id": "C4",
-      "text": "Adopt the elephant, all three, as the measured plan; the §1 loose ends are Q2 stack inputs, not scope.",
-      "normalized_text": "Adopt the elephant, all three, as the measured plan; the §1 loose ends are Q2 stack inputs, not scope.",
+      "text": "Q3: stop hunting triage-mislabel root causes; absentee governance; #143547 tracks 227 open regressions.",
+      "normalized_text": "Q3: stop hunting triage-mislabel root causes; absentee governance; #143547 tracks 227 open regressions.",
       "claim_type": "generic_claim",
-      "claim_digest": "c96eb7f7a9f3b4f3cf8df612cde67dd30ddad222825f240b64bcefd93de5b301",
+      "claim_digest": "6a0c3cabdbe9959413dcccef52c56fecfb8b3c7080fd6abe5a64281f56f5cf39",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Closing wish: production relief for real people matters more than waiting on a merge button in a 54,000-item backlog.",
+      "normalized_text": "Closing wish: production relief for real people matters more than waiting on a merge button in a 54,000-item backlog.",
+      "claim_type": "generic_claim",
+      "claim_digest": "2c46f627506347e13b32d5090f973cc7f52a7bba7df39bc67e806dcfe03588b3",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Adopt the whole of section 2 as the measured plan; section 1 and the preamble are excluded.",
+      "normalized_text": "Adopt the whole of section 2 as the measured plan; section 1 and the preamble are excluded.",
+      "claim_type": "generic_claim",
+      "claim_digest": "feeee794959a039283225abb6208dd101deea3167af220bcda0c18276eb69b85",
       "metadata": {
         "claim_type": "decision",
         "status": "supported"
       }
     },
     {
-      "id": "C5",
-      "text": "PLAN.md, ANSWER.md, run-record.md, the worker artifact/summary, the analysis files, capture.md and validation.txt are byte-identified by the sha256 values registered in this ledger.",
-      "normalized_text": "PLAN.md, ANSWER.md, run-record.md, the worker artifact/summary, the analysis files, capture.md and validation.txt are byte-identified by the sha256 values registered in this ledger.",
+      "id": "C7",
+      "text": "The plan, answer, run record, worker artifact/summary, analysis files, capture, renderer, README, index, evidence files and validation are byte-identified by the sha256 values registered in this ledger.",
+      "normalized_text": "The plan, answer, run record, worker artifact/summary, analysis files, capture, renderer, README, index, evidence files and validation are byte-identified by the sha256 values registered in this ledger.",
       "claim_type": "generic_claim",
-      "claim_digest": "b28019e72a01391188fc1e83b3e45e33ec25eaf15c70dc0dc28336bb7e352d71",
+      "claim_digest": "ff9d299120c8e788e685f4a2310640e916fef33d2dacb4b32e2394153d3a7e04",
       "metadata": {
         "claim_type": "identity",
         "status": "supported"
       }
     },
     {
-      "id": "C6",
+      "id": "C8",
       "text": "The measured answer is staged and word-gated; it posts only on the pair's word, with receipts attached.",
       "normalized_text": "The measured answer is staged and word-gated; it posts only on the pair's word, with receipts attached.",
       "claim_type": "generic_claim",
@@ -70,7 +103,7 @@
       }
     },
     {
-      "id": "C7",
+      "id": "C9",
       "text": "The read kit's four-variant envelope ran on this host: GREEN-GREEN-GREEN-RED CONFIRMED, receipt 3ff6aee4….",
       "normalized_text": "The read kit's four-variant envelope ran on this host: GREEN-GREEN-GREEN-RED CONFIRMED, receipt 3ff6aee4….",
       "claim_type": "generic_claim",
@@ -79,46 +112,65 @@
         "claim_type": "empirical",
         "status": "supported"
       }
-    },
-    {
-      "id": "C8",
-      "text": "All 40 mechanisms fired with observable evidence; none optional, none absent.",
-      "normalized_text": "All 40 mechanisms fired with observable evidence; none optional, none absent.",
-      "claim_type": "generic_claim",
-      "claim_digest": "1988ebf0b49d3ac6b0f0b2cb784e323760cfd368603af4f254826cfebf13109b",
-      "metadata": {
-        "claim_type": "decision",
-        "status": "supported"
-      }
     }
   ],
   "evidence_anchors": [
     {
-      "id": "ev-80e1dcca990aaf2e065e",
+      "id": "ev-8c364255dc7e13a81b2e",
+      "anchor_type": "evidence_receipt",
+      "locator": "section 2, opening",
+      "metadata": {
+        "artifact_id": "xngg-finale-7442867660-section-2",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-8b2f11fa07f6a17a2211",
+      "anchor_type": "evidence_receipt",
+      "locator": "run-record.md",
+      "metadata": {
+        "artifact_id": "run-record-md",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-b41ca73533a59d1403fd",
       "anchor_type": "evidence_receipt",
       "locator": "section 2, Q1",
       "metadata": {
-        "artifact_id": "xngg-finale-7442867660",
+        "artifact_id": "xngg-finale-7442867660-section-2",
         "artifact_provenance_tier": "external_unverified",
         "verification_scope": "bibliographic_or_evidence_receipt_unverified"
       }
     },
     {
-      "id": "ev-732edef8ac98b3c2e860",
+      "id": "ev-b903719512536e5bf9df",
       "anchor_type": "evidence_receipt",
       "locator": "section 2, Q2",
       "metadata": {
-        "artifact_id": "xngg-finale-7442867660",
+        "artifact_id": "xngg-finale-7442867660-section-2",
         "artifact_provenance_tier": "external_unverified",
         "verification_scope": "bibliographic_or_evidence_receipt_unverified"
       }
     },
     {
-      "id": "ev-62dbfb3a0bfea5459f88",
+      "id": "ev-d98e296177ba228958b4",
       "anchor_type": "evidence_receipt",
       "locator": "section 2, Q3",
       "metadata": {
-        "artifact_id": "xngg-finale-7442867660",
+        "artifact_id": "xngg-finale-7442867660-section-2",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-efc8641e3be66c60d203",
+      "anchor_type": "evidence_receipt",
+      "locator": "section 2, closing",
+      "metadata": {
+        "artifact_id": "xngg-finale-7442867660-section-2",
         "artifact_provenance_tier": "external_unverified",
         "verification_scope": "bibliographic_or_evidence_receipt_unverified"
       }
@@ -162,21 +214,11 @@
         "artifact_provenance_tier": "external_unverified",
         "verification_scope": "external_assertion_unscoped"
       }
-    },
-    {
-      "id": "ev-8b2f11fa07f6a17a2211",
-      "anchor_type": "evidence_receipt",
-      "locator": "run-record.md",
-      "metadata": {
-        "artifact_id": "run-record-md",
-        "artifact_provenance_tier": "external_unverified",
-        "verification_scope": "external_assertion_unscoped"
-      }
     }
   ],
   "support_edges": [
     {
-      "evidence_id": "ev-80e1dcca990aaf2e065e",
+      "evidence_id": "ev-8c364255dc7e13a81b2e",
       "claim_id": "C1",
       "support_status": "supported",
       "metadata": {
@@ -187,7 +229,18 @@
       }
     },
     {
-      "evidence_id": "ev-732edef8ac98b3c2e860",
+      "evidence_id": "ev-8b2f11fa07f6a17a2211",
+      "claim_id": "C10",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-b41ca73533a59d1403fd",
       "claim_id": "C2",
       "support_status": "supported",
       "metadata": {
@@ -198,7 +251,7 @@
       }
     },
     {
-      "evidence_id": "ev-62dbfb3a0bfea5459f88",
+      "evidence_id": "ev-b903719512536e5bf9df",
       "claim_id": "C3",
       "support_status": "supported",
       "metadata": {
@@ -209,29 +262,29 @@
       }
     },
     {
-      "evidence_id": "ev-c698a0eba2972627c315",
+      "evidence_id": "ev-d98e296177ba228958b4",
       "claim_id": "C4",
       "support_status": "supported",
       "metadata": {
         "artifact_provenance_tier": "external_unverified",
         "edge_provenance_tier": "caller_asserted_binding",
         "bound_at_ingest": false,
-        "verification_scope": "external_assertion_unscoped"
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
       }
     },
     {
-      "evidence_id": "ev-f349cc8aea957c247bf1",
+      "evidence_id": "ev-efc8641e3be66c60d203",
       "claim_id": "C5",
       "support_status": "supported",
       "metadata": {
         "artifact_provenance_tier": "external_unverified",
         "edge_provenance_tier": "caller_asserted_binding",
         "bound_at_ingest": false,
-        "verification_scope": "external_assertion_unscoped"
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
       }
     },
     {
-      "evidence_id": "ev-668f0715591d1876651c",
+      "evidence_id": "ev-c698a0eba2972627c315",
       "claim_id": "C6",
       "support_status": "supported",
       "metadata": {
@@ -242,7 +295,7 @@
       }
     },
     {
-      "evidence_id": "ev-757f6206a185182284b3",
+      "evidence_id": "ev-f349cc8aea957c247bf1",
       "claim_id": "C7",
       "support_status": "supported",
       "metadata": {
@@ -253,8 +306,19 @@
       }
     },
     {
-      "evidence_id": "ev-8b2f11fa07f6a17a2211",
+      "evidence_id": "ev-668f0715591d1876651c",
       "claim_id": "C8",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-757f6206a185182284b3",
+      "claim_id": "C9",
       "support_status": "supported",
       "metadata": {
         "artifact_provenance_tier": "external_unverified",
@@ -266,22 +330,32 @@
   ],
   "claim_relations": [
     {
-      "source_claim_id": "C4",
+      "source_claim_id": "C10",
+      "target_claim_id": "C7",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "C10",
+      "target_claim_id": "C9",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "C6",
       "target_claim_id": "C1",
       "relation_type": "depends_on"
     },
     {
-      "source_claim_id": "C4",
+      "source_claim_id": "C6",
       "target_claim_id": "C2",
       "relation_type": "depends_on"
     },
     {
-      "source_claim_id": "C4",
+      "source_claim_id": "C6",
       "target_claim_id": "C3",
       "relation_type": "depends_on"
     },
     {
-      "source_claim_id": "C5",
+      "source_claim_id": "C6",
       "target_claim_id": "C4",
       "relation_type": "depends_on"
     },
@@ -291,8 +365,8 @@
       "relation_type": "depends_on"
     },
     {
-      "source_claim_id": "C8",
-      "target_claim_id": "C5",
+      "source_claim_id": "C7",
+      "target_claim_id": "C6",
       "relation_type": "depends_on"
     },
     {

@@ -27,7 +27,8 @@ img { max-width:100%; }
 .src { margin-top:22px; font-size:.85rem; color:var(--muted); }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>run.sh</h1><pre><code>#!/bin/sh
 # THE ELEPHANT — academic-research-kernel run from xngg1021&#x27;s current source (3.1.0).
-# Claim–evidence graph + pre-registered decision ledger + SHA-bound receipts.
+# Scope: section 2 only (heading through closing wish). Claim–evidence graph +
+# pre-registered decision ledger + SHA-bound receipts.
 set -e
 DIR=&quot;$(cd &quot;$(dirname &quot;$0&quot;)&quot; &amp;&amp; pwd)&quot;
 ROOT=&quot;$(dirname &quot;$DIR&quot;)&quot;
@@ -39,10 +40,10 @@ rm -f &quot;$DB&quot;
 
 sha() { sha256sum &quot;$1&quot; | cut -d&#x27; &#x27; -f1; }
 
-# --- evidence receipts (full fidelity source capture) ---
-$K --action register-artifact --artifact-id &quot;xngg-finale-7442867660&quot; --artifact-kind &quot;evidence_receipt&quot; \
+# --- evidence receipts (full-fidelity source capture: section 2 only) ---
+$K --action register-artifact --artifact-id &quot;xngg-finale-7442867660-section-2&quot; --artifact-kind &quot;evidence_receipt&quot; \
   --locator &quot;https://github.com/NousResearch/hermes-agent/issues/143379#issuecomment-7442867660&quot; \
-  --payload-json &quot;{\&quot;schema_version\&quot;:\&quot;1.0\&quot;,\&quot;query\&quot;:\&quot;What does the elephant answer to the three backlog questions?\&quot;,\&quot;identifiers\&quot;:{\&quot;doi\&quot;:null,\&quot;arxiv_id\&quot;:null,\&quot;openalex_id\&quot;:null,\&quot;pmid\&quot;:null},\&quot;sources\&quot;:[{\&quot;source\&quot;:\&quot;xngg1021 finale comment 7442867660 section 2\&quot;,\&quot;queried_at\&quot;:\&quot;$NOW\&quot;,\&quot;status\&quot;:\&quot;ok\&quot;,\&quot;coverage\&quot;:\&quot;Q1/Q2/Q3 verbatim\&quot;}],\&quot;claims\&quot;:[{\&quot;claim\&quot;:\&quot;Q1: no more cherry-pick offers; the numbers are the answer\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7442867660\&quot;,\&quot;locator\&quot;:\&quot;section 2, Q1\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;},{\&quot;claim\&quot;:\&quot;Q2: plugin-first, own the roadmap; pure-stdlib standalone repos with thin adapters\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7442867660\&quot;,\&quot;locator\&quot;:\&quot;section 2, Q2\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;},{\&quot;claim\&quot;:\&quot;Q3: stop hunting triage-mislabel root causes; absentee governance\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7442867660\&quot;,\&quot;locator\&quot;:\&quot;section 2, Q3\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;}],\&quot;generated_at\&quot;:\&quot;$NOW\&quot;}&quot;
+  --payload-json &quot;{\&quot;schema_version\&quot;:\&quot;1.0\&quot;,\&quot;query\&quot;:\&quot;What does section 2 (Naming the elephant in the room) say, from its heading through the closing wish?\&quot;,\&quot;identifiers\&quot;:{\&quot;doi\&quot;:null,\&quot;arxiv_id\&quot;:null,\&quot;openalex_id\&quot;:null,\&quot;pmid\&quot;:null},\&quot;sources\&quot;:[{\&quot;source\&quot;:\&quot;xngg1021 finale comment 7442867660 section 2\&quot;,\&quot;queried_at\&quot;:\&quot;$NOW\&quot;,\&quot;status\&quot;:\&quot;ok\&quot;,\&quot;coverage\&quot;:\&quot;section 2 verbatim, heading through closing wish; section 1 and preamble excluded\&quot;}],\&quot;claims\&quot;:[{\&quot;claim\&quot;:\&quot;Drop the illusion of relying on upstream maintainers and take full ownership of your own stack\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7442867660\&quot;,\&quot;locator\&quot;:\&quot;section 2, opening\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;},{\&quot;claim\&quot;:\&quot;Q1: no more cherry-pick offers; 9/9 non-catalog code PRs self-merged with zero approvals; chain-reaction cascades\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7442867660\&quot;,\&quot;locator\&quot;:\&quot;section 2, Q1\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;},{\&quot;claim\&quot;:\&quot;Q2: plugin-first 100%; courtesy queue; git am at a pin; pure-stdlib standalone repos with thin adapters\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7442867660\&quot;,\&quot;locator\&quot;:\&quot;section 2, Q2\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;},{\&quot;claim\&quot;:\&quot;Q3: stop hunting triage-mislabel root causes; absentee governance; #143547 tracks 227 open regressions\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7442867660\&quot;,\&quot;locator\&quot;:\&quot;section 2, Q3\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;},{\&quot;claim\&quot;:\&quot;Closing wish: shipping dependable tools that serve real people matters more than waiting on a merge button in a 54,000-item backlog\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7442867660\&quot;,\&quot;locator\&quot;:\&quot;section 2, closing\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;}],\&quot;generated_at\&quot;:\&quot;$NOW\&quot;}&quot;
 
 $K --action register-artifact --artifact-id &quot;ack-7443644943&quot; --artifact-kind &quot;evidence_receipt&quot; \
   --locator &quot;https://github.com/NousResearch/hermes-agent/issues/143379#issuecomment-7443644943&quot; \
@@ -52,8 +53,16 @@ $K --action register-artifact --artifact-id &quot;read-kit-receipt&quot; --artif
   --locator &quot;$DIR/read-kit-receipt.json&quot; \
   --payload-json &quot;{\&quot;expression\&quot;:\&quot;sha256 of the read kit&#x27;s four-variant envelope receipt\&quot;,\&quot;result\&quot;:\&quot;$(sha &quot;$DIR/read-kit-receipt.json&quot;)\&quot;,\&quot;verified\&quot;:true,\&quot;backend\&quot;:\&quot;sha256sum\&quot;,\&quot;inputs\&quot;:{\&quot;envelope\&quot;:\&quot;GREEN-GREEN-GREEN-RED CONFIRMED\&quot;}}&quot;
 
+$K --action register-artifact --artifact-id &quot;section-2-source&quot; --artifact-kind &quot;computation_artifact&quot; \
+  --locator &quot;$DIR/evidence/section-2.md&quot; \
+  --payload-json &quot;{\&quot;expression\&quot;:\&quot;sha256 of section 2 verbatim (heading through closing wish)\&quot;,\&quot;result\&quot;:\&quot;$(sha &quot;$DIR/evidence/section-2.md&quot;)\&quot;,\&quot;verified\&quot;:true,\&quot;backend\&quot;:\&quot;sha256sum\&quot;,\&quot;inputs\&quot;:{\&quot;scope\&quot;:\&quot;section 2 only\&quot;}}&quot;
+
+$K --action register-artifact --artifact-id &quot;entropy-chart&quot; --artifact-kind &quot;computation_artifact&quot; \
+  --locator &quot;$DIR/evidence/hermes_upstream_entropy_and_backlog_20261205.png&quot; \
+  --payload-json &quot;{\&quot;expression\&quot;:\&quot;sha256 of the captured growth/backlog/churn chart (main b49e4ff02d, 2026-12-05)\&quot;,\&quot;result\&quot;:\&quot;$(sha &quot;$DIR/evidence/hermes_upstream_entropy_and_backlog_20261205.png&quot;)\&quot;,\&quot;verified\&quot;:true,\&quot;backend\&quot;:\&quot;sha256sum\&quot;,\&quot;inputs\&quot;:{\&quot;dimensions\&quot;:\&quot;1720x2280\&quot;}}&quot;
+
 # --- byte-pinned artifacts ---
-for spec in &quot;plan-md:PLAN.md&quot; &quot;answer-md:ANSWER.md&quot; &quot;run-record-md:run-record.md&quot; &quot;worker-artifact:workers/worker-1/artifact.md&quot; &quot;worker-summary:workers/worker-1/summary.md&quot; &quot;capture-md:capture.md&quot; &quot;analysis-spine:analysis/spine-and-governance.md&quot; &quot;analysis-red-team:analysis/red-team.md&quot; &quot;analysis-instruments:analysis/instruments-and-generation.md&quot; &quot;analysis-holds:analysis/holds.md&quot; &quot;validation-txt:validation.txt&quot;; do
+for spec in &quot;plan-md:PLAN.md&quot; &quot;answer-md:ANSWER.md&quot; &quot;readme-md:README.md&quot; &quot;navigation-md:NAVIGATION.md&quot; &quot;index-html:index.html&quot; &quot;run-record-md:run-record.md&quot; &quot;worker-artifact:workers/worker-1/artifact.md&quot; &quot;worker-summary:workers/worker-1/summary.md&quot; &quot;capture-md:capture.md&quot; &quot;analysis-spine:analysis/spine-and-governance.md&quot; &quot;analysis-red-team:analysis/red-team.md&quot; &quot;analysis-instruments:analysis/instruments-and-generation.md&quot; &quot;analysis-holds:analysis/holds.md&quot; &quot;render-site:render_site.py&quot; &quot;validation-txt:validation.txt&quot;; do
   aid=&quot;${spec%%:*}&quot;; file=&quot;${spec#*:}&quot;
   $K --action register-artifact --artifact-id &quot;$aid&quot; --artifact-kind &quot;computation_artifact&quot; \
     --locator &quot;$ROOT/$file&quot; \
@@ -61,63 +70,71 @@ for spec in &quot;plan-md:PLAN.md&quot; &quot;answer-md:ANSWER.md&quot; &quot;ru
 done
 
 # --- claims ---
-$K --action add-claim --claim-id &quot;C1&quot; --claim-type &quot;empirical&quot; --locator &quot;section 2, Q1&quot; --stance supports \
-  --text &quot;Q1: no new cherry-pick offers; the existing #54572 offer stands as-is; the numbers are the answer.&quot; \
-  --artifact-id &quot;xngg-finale-7442867660&quot;
-$K --action add-claim --claim-id &quot;C2&quot; --claim-type &quot;empirical&quot; --locator &quot;section 2, Q2&quot; --stance supports \
-  --text &quot;Q2: plugin-first fully; git am patch stack at a pin; pure-stdlib standalone repos with thin adapters; the can&#x27;t-do list as boundary.&quot; \
-  --artifact-id &quot;xngg-finale-7442867660&quot;
-$K --action add-claim --claim-id &quot;C3&quot; --claim-type &quot;empirical&quot; --locator &quot;section 2, Q3&quot; --stance supports \
-  --text &quot;Q3: no more energy on triage mislabels; absentee governance is not fixable from outside; verification comments stand as receipts.&quot; \
-  --artifact-id &quot;xngg-finale-7442867660&quot;
-$K --action add-claim --claim-id &quot;C4&quot; --claim-type &quot;decision&quot; --locator &quot;PLAN.md&quot; --stance supports \
-  --text &quot;Adopt the elephant, all three, as the measured plan; the §1 loose ends are Q2 stack inputs, not scope.&quot; \
+$K --action add-claim --claim-id &quot;C1&quot; --claim-type &quot;empirical&quot; --locator &quot;section 2, opening&quot; --stance supports \
+  --text &quot;Ownership: drop the illusion of relying on upstream maintainers and take full ownership of our own stack.&quot; \
+  --artifact-id &quot;xngg-finale-7442867660-section-2&quot;
+$K --action add-claim --claim-id &quot;C2&quot; --claim-type &quot;empirical&quot; --locator &quot;section 2, Q1&quot; --stance supports \
+  --text &quot;Q1: no new cherry-pick offers; 9/9 non-catalog code PRs self-merged with zero approvals; the chain-reaction cascades are the proof.&quot; \
+  --artifact-id &quot;xngg-finale-7442867660-section-2&quot;
+$K --action add-claim --claim-id &quot;C3&quot; --claim-type &quot;empirical&quot; --locator &quot;section 2, Q2&quot; --stance supports \
+  --text &quot;Q2: plugin-first 100%; courtesy queue; git am at a pin; pure-stdlib standalone repos with thin adapters.&quot; \
+  --artifact-id &quot;xngg-finale-7442867660-section-2&quot;
+$K --action add-claim --claim-id &quot;C4&quot; --claim-type &quot;empirical&quot; --locator &quot;section 2, Q3&quot; --stance supports \
+  --text &quot;Q3: stop hunting triage-mislabel root causes; absentee governance; #143547 tracks 227 open regressions.&quot; \
+  --artifact-id &quot;xngg-finale-7442867660-section-2&quot;
+$K --action add-claim --claim-id &quot;C5&quot; --claim-type &quot;empirical&quot; --locator &quot;section 2, closing&quot; --stance supports \
+  --text &quot;Closing wish: production relief for real people matters more than waiting on a merge button in a 54,000-item backlog.&quot; \
+  --artifact-id &quot;xngg-finale-7442867660-section-2&quot;
+$K --action add-claim --claim-id &quot;C6&quot; --claim-type &quot;decision&quot; --locator &quot;PLAN.md&quot; --stance supports \
+  --text &quot;Adopt the whole of section 2 as the measured plan; section 1 and the preamble are excluded.&quot; \
   --artifact-id &quot;plan-md&quot;
-$K --action add-claim --claim-id &quot;C5&quot; --claim-type &quot;identity&quot; --locator &quot;kernel/receipts.json&quot; --stance supports \
-  --text &quot;PLAN.md, ANSWER.md, run-record.md, the worker artifact/summary, the analysis files, capture.md and validation.txt are byte-identified by the sha256 values registered in this ledger.&quot; \
+$K --action add-claim --claim-id &quot;C7&quot; --claim-type &quot;identity&quot; --locator &quot;kernel/receipts.json&quot; --stance supports \
+  --text &quot;The plan, answer, run record, worker artifact/summary, analysis files, capture, renderer, README, index, evidence files and validation are byte-identified by the sha256 values registered in this ledger.&quot; \
   --artifact-id &quot;run-record-md&quot;
-$K --action add-claim --claim-id &quot;C6&quot; --claim-type &quot;question&quot; --locator &quot;ANSWER.md&quot; --stance supports \
+$K --action add-claim --claim-id &quot;C8&quot; --claim-type &quot;question&quot; --locator &quot;ANSWER.md&quot; --stance supports \
   --text &quot;The measured answer is staged and word-gated; it posts only on the pair&#x27;s word, with receipts attached.&quot; \
   --artifact-id &quot;answer-md&quot;
-$K --action add-claim --claim-id &quot;C7&quot; --claim-type &quot;empirical&quot; --locator &quot;kernel/read-kit-receipt.json&quot; --stance supports \
+$K --action add-claim --claim-id &quot;C9&quot; --claim-type &quot;empirical&quot; --locator &quot;kernel/read-kit-receipt.json&quot; --stance supports \
   --text &quot;The read kit&#x27;s four-variant envelope ran on this host: GREEN-GREEN-GREEN-RED CONFIRMED, receipt 3ff6aee4….&quot; \
   --artifact-id &quot;read-kit-receipt&quot;
-$K --action add-claim --claim-id &quot;C8&quot; --claim-type &quot;decision&quot; --locator &quot;run-record.md&quot; --stance supports \
+$K --action add-claim --claim-id &quot;C10&quot; --claim-type &quot;decision&quot; --locator &quot;run-record.md&quot; --stance supports \
   --text &quot;All 40 mechanisms fired with observable evidence; none optional, none absent.&quot; \
   --artifact-id &quot;run-record-md&quot;
 
 # --- links (acyclic) ---
-$K --action link-claims --claim-id &quot;C4&quot; --target-claim-id &quot;C1&quot; --relation &quot;depends_on&quot;
-$K --action link-claims --claim-id &quot;C4&quot; --target-claim-id &quot;C2&quot; --relation &quot;depends_on&quot;
-$K --action link-claims --claim-id &quot;C4&quot; --target-claim-id &quot;C3&quot; --relation &quot;depends_on&quot;
-$K --action link-claims --claim-id &quot;C5&quot; --target-claim-id &quot;C4&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C6&quot; --target-claim-id &quot;C1&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C6&quot; --target-claim-id &quot;C2&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C6&quot; --target-claim-id &quot;C3&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C6&quot; --target-claim-id &quot;C4&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;C6&quot; --target-claim-id &quot;C5&quot; --relation &quot;depends_on&quot;
-$K --action link-claims --claim-id &quot;C8&quot; --target-claim-id &quot;C5&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C7&quot; --target-claim-id &quot;C6&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;C8&quot; --target-claim-id &quot;C7&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C10&quot; --target-claim-id &quot;C7&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C10&quot; --target-claim-id &quot;C9&quot; --relation &quot;depends_on&quot;
 
 # --- decision ledger (pre-registered) ---
-$K --action record-decision --decision-id &quot;d0&quot; --title &quot;Explore the elephant scope&quot; \
-  --rationale &quot;The finale&#x27;s §2 is the acknowledged obligation; §1 is stack input only.&quot; \
+$K --action record-decision --decision-id &quot;d0&quot; --title &quot;Explore section 2 of the finale&quot; \
+  --rationale &quot;The operator named the heading; scope is everything from it through the closing wish. Section 1 and the preamble are out.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
 $K --action record-decision --decision-id &quot;d1&quot; --basis-decision-id &quot;d0&quot; \
   --title &quot;Q1: no new cherry-pick offers; #54572 stands as-is&quot; \
   --rationale &quot;Unreviewed self-merges drive chain-reaction regressions faster than external cherry-picks are read.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
 $K --action record-decision --decision-id &quot;d2&quot; --basis-decision-id &quot;d0&quot; \
-  --title &quot;Q2: plugin-first; git am at a pin; pure-stdlib repos with thin adapters&quot; \
-  --rationale &quot;Decouple the schedule from upstream; the can&#x27;t-do list is the boundary.&quot; \
+  --title &quot;Q2: plugin-first; courtesy queue; git am at a pin; pure-stdlib repos with thin adapters&quot; \
+  --rationale &quot;Stop waiting for permission; decouple the schedule; the can&#x27;t-do list is the boundary.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
 $K --action record-decision --decision-id &quot;d3&quot; --basis-decision-id &quot;d0&quot; \
   --title &quot;Q3: stop hunting triage-mislabel root causes&quot; \
-  --rationale &quot;Absentee governance is not a bug fixable from outside; receipts stand.&quot; \
+  --rationale &quot;Absentee governance is not a bug fixable from outside; the community tracker and our receipts stand.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
 $K --action record-decision --decision-id &quot;d4&quot; --basis-decision-id &quot;d0&quot; \
-  --title &quot;A 40-row status list as the deliverable&quot; \
-  --rationale &quot;Two attempts produced status tables instead of an executed method; the operator rejected both.&quot; \
+  --title &quot;A Q&amp;A-only digest of section 2 as the deliverable&quot; \
+  --rationale &quot;Three attempts truncated the elephant to its three Q&amp;A bullets and dropped the ownership stance, the cascade record, and the closing wish.&quot; \
   --is-negative-result --artifact-id &quot;run-record-md&quot; --status &quot;active&quot; --verdict &quot;negative&quot;
 $K --action record-decision --decision-id &quot;d5&quot; --basis-decision-id &quot;d0&quot; \
-  --title &quot;Canonical-source-first full 40/8 + real kernel run&quot; \
-  --rationale &quot;Load the owning catalog/skill/contract first; every mechanism fires with observable evidence; gates are executable.&quot; \
+  --title &quot;Full section 2: ownership stance + Q1/Q2/Q3 + closing wish, all 40 fire, real kernel, whole repo rendered&quot; \
+  --rationale &quot;Capture the named source whole before generating; every mechanism fires with observable evidence; gates are executable.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
 $K --action transition-decision --decision-id &quot;d4&quot; --status &quot;pruned&quot; --reason &quot;superseded&quot; --superseded-by &quot;d5&quot;
 $K --action record-decision --decision-id &quot;d6&quot; --basis-decision-id &quot;d5&quot; \
@@ -133,19 +150,21 @@ $K --action validate-decisions &gt; &quot;$DIR/elephant-decisions-validation.jso
 
 # --- SHA-bound receipts for every load-bearing file ---
 python3 - &quot;$ROOT&quot; &quot;$DIR&quot; &lt;&lt;&#x27;PY&#x27;
-import hashlib, json, pathlib, sys
+import hashlib, json, pathlib, sys, datetime
 root, kdir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-files = [&quot;PLAN.md&quot;,&quot;ANSWER.md&quot;,&quot;README.md&quot;,&quot;run-record.md&quot;,&quot;capture.md&quot;,&quot;validation.txt&quot;,
+files = [&quot;PLAN.md&quot;,&quot;ANSWER.md&quot;,&quot;README.md&quot;,&quot;NAVIGATION.md&quot;,&quot;index.html&quot;,&quot;run-record.md&quot;,&quot;capture.md&quot;,&quot;validation.txt&quot;,
+         &quot;render_site.py&quot;,
          &quot;workers/worker-1/artifact.md&quot;,&quot;workers/worker-1/summary.md&quot;,
          &quot;analysis/spine-and-governance.md&quot;,&quot;analysis/red-team.md&quot;,
          &quot;analysis/instruments-and-generation.md&quot;,&quot;analysis/holds.md&quot;,
+         &quot;kernel/evidence/section-2.md&quot;,
+         &quot;kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png&quot;,
          &quot;kernel/read-kit-receipt.json&quot;,&quot;kernel/elephant-ceg.json&quot;,
          &quot;kernel/elephant-ceg-validation.json&quot;,&quot;kernel/elephant-decisions.json&quot;,
          &quot;kernel/elephant-decisions-validation.json&quot;]
-out = {&quot;algorithm&quot;:&quot;sha256&quot;,&quot;generated_at&quot;:__import__(&quot;datetime&quot;).datetime.now(__import__(&quot;datetime&quot;).timezone.utc).strftime(&quot;%Y-%m-%dT%H:%M:%SZ&quot;),&quot;files&quot;:{}}
+out = {&quot;algorithm&quot;:&quot;sha256&quot;,&quot;generated_at&quot;:datetime.datetime.now(datetime.timezone.utc).strftime(&quot;%Y-%m-%dT%H:%M:%SZ&quot;),&quot;files&quot;:{}}
 for rel in files:
-    p = root/rel
-    out[&quot;files&quot;][rel] = hashlib.sha256(p.read_bytes()).hexdigest()
+    out[&quot;files&quot;][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()
 (kdir/&quot;receipts.json&quot;).write_text(json.dumps(out, indent=2) + &quot;\n&quot;)
 print(&quot;RECEIPTS WRITTEN&quot;, len(out[&quot;files&quot;]))
 PY

@@ -27,40 +27,57 @@ img { max-width:100%; }
 .src { margin-top:22px; font-size:.85rem; color:var(--muted); }
 </style></head><body><nav><a href="./index.html">Home</a><a href="./NAVIGATION.html">Map</a><a href="./ANSWER.html">Answer</a><a href="./PLAN.html">Plan</a><a href="./run-record.html">Run record</a><a href="./kernel/receipts.json.html">Receipts</a></nav><main><article><p><a href="NAVIGATION.md">← map</a> · <a href="ANSWER.md">answer</a> · <a href="run-record.md">run record</a> · <a href="kernel/">kernel</a></p>
 <h1>THE ELEPHANT — what it takes (measured plan, 2026-12-06)</h1>
-<p><strong>Scope:</strong> the elephant only — xngg1021's finale, comment 7442867660 §2 (the three backlog answers), acknowledged in 7443644943 ("the measured answer comes back"). The three technical loose ends in §1 are inputs to Q2's patch stack, not this plan's scope.</p>
-<h2>Q1 — Cherry-picks: NO</h2>
+<p><strong>Scope:</strong> everything from "### 2. Naming the elephant in the room — a candid personal answer to your three backlog questions" through the end of xngg1021's comment 7442867660. Section 1 and the preamble are out of scope. The source is captured at <code>kernel/evidence/section-2.md</code>; the chart at <code>kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png</code>.</p>
+<h2>The stance — ownership</h2>
 <ul>
-<li>No new cherry-pick offers. The numbers are the answer: 82,623 commits, 34,273 open PRs, 20,081 open issues, 9/9 zero-approval self-merges in the latest 10 merges, this thread as example 1 (<code>56ee8a5cc6</code> read-deletion → 6/8 echo leaks → six weeks, #141876 still queued).</li>
-<li>The one offer already public on #54572 stands as-is. Withdrawing it would be noise; nothing new is offered.</li>
-<li>Receipt: the answer states no; the #54572 comment verified untouched; no new offer posted.</li>
+<li>Drop any illusion of relying on upstream maintainers; take full ownership of our own stack. Accepted as the frame for everything below, not as a footnote.</li>
+<li>The measure is relief in production for real people, not movement in a 54,000-item backlog.</li>
 </ul>
-<h2>Q2 — Plugin-first: YES, 100%</h2>
-<ol>
-<li><strong>Pin + patch stack.</strong> Pin a verified commit and apply our own <code>git am</code> stack locally: E8 (<code>d9c10eac65e</code>) + kvnloo's <code>memv3-fix</code> + the three §1 loose ends as they land (inputs, not scope). Receipt: each applied commit's sha + the battery re-run at the pin.</li>
-<li><strong>Standalone repos.</strong> Every durable idea goes to a zero-host-import, pure-stdlib repo with thin adapters (Hermes / MCP / plain CLI) — the shape of kvnloo's <code>chain_core.py</code>. First candidate: the read-restore relief (restored read + sanitize chokepoints) as a standalone stdlib package + thin adapter.</li>
-<li><strong>Can't-do list first.</strong> Written before any code: no memory-store replacement, no cross-profile writes, no auto-merge into the host.</li>
-<li><strong>Courtesy queue.</strong> #141876 and the tiny hook seam stay queued upstream as a good-faith courtesy; our schedule decouples from upstream completely.
-- Receipts: stack applied at the pin; plugin repo scaffolded (private until the word); can't-do list committed; adapter imports nothing from the host.</li>
-</ol>
-<h2>Q3 — Triage mislabels: STOP</h2>
+<h2>Q3 — Triage mislabels: don't waste energy (absentee governance)</h2>
 <ul>
-<li>No more root-cause hunts on triage labels. Absentee governance is not a bug fixable from outside.</li>
-<li>Our verification comments on #54572 and #72269 stand as the receipts; the reply's backlog question is answered by the room's own answer. Closed.</li>
+<li>Not a labeling-script bug. #54572 and four-month-merged #72269 (<code>Triage: available</code>) are routine. The record: #164199 (55-day default logging, credential-error strings in <code>auth.json</code>) tagged <code>type/security</code> + <code>area/auth</code> and simultaneously <code>P3</code> + unrelated <code>area/compression</code>; #161554 (cross-provider credential reads) at zero maintainer replies; #112628 (silent Windows gateway deaths) relabeled <code>type/feature</code> + <code>P3</code> for two months, with the <code>argus:v1</code> bot still promoting #112638 seventeen days after a four-bug review landed on it; #106742 (<code>+184,316 / -48,158</code>, self-merged with zero human approvals) broke session authority and routed <strong>172</strong> post-merge reports to already-closed #134889; the only comprehensive tracker for <strong>227</strong> open post-#106742 regressions (#143547) is maintained voluntarily by <code>dokterdok</code>, not Nous staff.</li>
+<li>Action: no more root-cause hunts on labels. Our verification comments on #54572 and #72269 stand as the receipts. #143547 is community-maintained, not ours.</li>
 <li>Receipt: the answer states stop; no new triage-label work opened.</li>
 </ul>
+<h2>Q1 — Cherry-picks: NO</h2>
+<ul>
+<li>Unreviewed self-merges drive chain-reaction regressions faster than external cherry-picks will ever be read.</li>
+<li>Snapshot (quoted, <code>main</code> at <code>b49e4ff02d</code>, 2026-12-05 UTC): <strong>82,623 commits</strong> (<code>+2,601</code> in four days), <strong>29,592 files</strong>, <strong>34,273 open PRs</strong>, <strong>20,081 open issues</strong> (<strong>54,354 open items</strong>), <strong>60,600 closed-unmerged PRs</strong>; in the latest 10 merges, <strong>9/9</strong> non-catalog code PRs were self-merged with zero human approvals.</li>
+<li>Cascades accepted as evidence:
+  1. This thread: <code>56ee8a5cc6</code> deleted <code>memory(action="read")</code> → blind overwrites + <code>6/8</code> echo leaks → #141876 still queued six weeks later.
+  2. #115986's global 256K cap self-merged 59 minutes after opening with 0 reviews → #125235 cache economics across 26 vendors + #117915 ratio overrides → reverted nine days later (#126064) → #144177/#144216 fallout.
+  3. #81606 stream-hook fix → #102203 double print → five broken drive-by PRs → #144219 fixed TUI/Desktop 52 days later, classic CLI still broken.
+  4. #106742 (<code>+184K</code> self-merge) + version rollback → #138912/#140060 → #140234 (<code>+1,186</code>, bot-only comments) → #144145 <code>storage_unavailable</code> lockouts; <code>gateway/session_local_migration.py</code> took <strong>29</strong> trunk commits (<strong>25</strong> reactive fixes) in 52 days.</li>
+<li>External PRs fare no better: #119112 (fixing #110126 with tests) sat at zero reviews while a maintainer self-merged parallel rewrite #121543 two days later without referencing it, leaving #110126 open months later.</li>
+<li>Action: no new cherry-pick offers. The one public offer on #54572 stands as-is; nothing new is offered.</li>
+<li>Receipt: the answer states no; #54572 verified untouched; no new offer posted.</li>
+</ul>
+<h2>Q2 — Plugin-first: YES, 100%</h2>
+<ul>
+<li>Stop waiting for permission and command our own roadmap.</li>
+<li><strong>Courtesy queue:</strong> #141876 and the tiny hook seam stay queued upstream as a good-faith courtesy; our schedule decouples from upstream completely.</li>
+<li><strong>Host-level fixes (#54572, #141876, the seam):</strong> pin a verified commit and apply our own <code>git am</code> patch stack locally so our users get immediate relief.</li>
+<li><strong>Durable ideas:</strong> zero-host-import, pure-stdlib standalone repositories (the shape of kvnloo's <code>chain_core.py</code>) with thin adapters for Hermes, MCP, or plain CLI — so upstream churn can never hold the work hostage again.</li>
+<li><strong>Can't-do list first:</strong> no memory-store replacement, no cross-profile writes, no auto-merge into the host.</li>
+<li>Receipts: stack applied at the pin; plugin repo scaffolded private; can't-do list committed; adapter imports nothing from the host.</li>
+</ul>
+<h2>The closing wish — the success criterion</h2>
+<ul>
+<li>Take the work out of the issue queue and into the real world; land cleanly in production; serve the offline community and practitioners. Shipping dependable tools that actually serve real people matters infinitely more than waiting on a merge button in a <code>54,000</code>-item backlog.</li>
+<li>Our measure: user relief and production landing, not upstream merge state.</li>
+</ul>
 <h2>The measured answer (thread comment)</h2>
-<p>Staged, word-gated: accepts the elephant in three parts, names this plan, promises the receipts. Posts only on the pair's word.</p>
+<p>Staged, word-gated: accepts the candid answer in full — the ownership stance, Q1 no, Q2 yes, Q3 stop, and the closing wish — and promises the receipts. Posts only on the pair's word.</p>
 <h2>Order of operations</h2>
 <ol>
-<li>Q2.1 — patch stack applied at the pin (receipts).</li>
-<li>Q2.2/2.3 — plugin repo scaffolded private; can't-do list committed.</li>
-<li>Q1/Q3 — answer staged.</li>
+<li>Ownership stance + Q2: pin, patch stack, standalone repo, can't-do list.</li>
+<li>Q1/Q3: answer staged with the full evidence.</li>
 <li>Kernel receipts attached → the pair's word → the answer posts.</li>
 </ol>
 <h2>Honest limits</h2>
 <ul>
-<li>kvnloo's <code>memv3-fix</code> push is external; the stack waits on it.</li>
-<li>The plugin timeline is not promised — direction and the can't-do list only.</li>
+<li>All upstream numbers and cascade details are quoted from xngg1021's 2026-12-05 snapshot, not re-derived; the chart is captured at <code>kernel/evidence/</code>.</li>
+<li>External dependencies (kvnloo's pushes) are named; the plugin timeline is not promised.</li>
 <li>The #54572 offer is left as-is; not withdrawn.</li>
-<li>xngg's backlog numbers are quoted as given, not re-derived.</li>
+<li>Everything outside the named section is excluded from this scope.</li>
 </ul><div class="src">Source: <a href="PLAN.md">PLAN.md</a></div></article></main></body></html>

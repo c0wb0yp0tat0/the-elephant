@@ -4,17 +4,18 @@
 
 ## Harvest (full fidelity)
 
-- xngg1021's finale, comment 7442867660 §2 — captured verbatim in the kernel evidence receipt `xngg-finale-7442867660` (query, source, locators, claims, generated_at). No paraphrase is treated as the source.
+- xngg1021's finale, comment 7442867660, **section 2 only** — from "### 2. Naming the elephant in the room" through the closing wish — captured verbatim at `kernel/evidence/section-2.md` and registered as the evidence receipt `xngg-finale-7442867660-section-2`. Section 1 and the preamble are excluded.
+- The growth/backlog/churn chart (`main b49e4ff02d`, 2026-12-05) captured at `kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png` (sha256 `23475084fa49…`).
 - Our acknowledgment, comment 7443644943 — captured in evidence receipt `ack-7443644943`.
-- The read kit's receipt — captured as `kernel/read-kit-receipt.json` (sha256 `3ff6aee4…`).
+- The read kit's receipt — `kernel/read-kit-receipt.json` (sha256 `3ff6aee4…`).
 
 ## Refine
 
-- `PLAN.md` — the obligations refined into Q1/Q2/Q3 with receipts and honest limits. §1 appears only as Q2 stack inputs.
+- `PLAN.md` — the full section 2 refined into the ownership stance, Q1 no, Q2 yes, Q3 stop, and the closing wish as the success criterion, each with receipts and honest limits.
 
 ## Full-Fidelity Distill
 
-- `ANSWER.md` and `workers/worker-1/artifact.md` — the three answers distilled without dropping the numbers, the courtesy queue, or the can't-do boundary.
+- `ANSWER.md` and `workers/worker-1/artifact.md` — the measured answer distilled without dropping the ownership frame, the cascade record, the absentee-governance evidence, or the closing wish.
 
 ## Fold
 
@@ -22,8 +23,8 @@
 
 ## Retokenize-on-Save
 
-- `README.md` is the index: scope, method, files, gate. It is regenerated whenever the file set changes so a cold reader can orient without the source thread.
+- `README.md` and `index.html` are the human index: scope, stance, three answers, closing wish, gate status. Regenerated whenever the file set changes so a cold reader can orient without the source thread.
 
 ## Reconciliation
 
-- Every artifact is byte-pinned in `kernel/receipts.json` and registered as a computation artifact in the kernel ledger; the CEG's identity claim (C5) binds them. Index and source reconcile by hash, not by assertion.
+- Every artifact is byte-pinned in `kernel/receipts.json` and registered as a computation artifact in the kernel ledger; the CEG's identity claim binds them. Index and source reconcile by hash, not by assertion.
