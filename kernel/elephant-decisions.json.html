@@ -29,11 +29,12 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-decisions.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;decision-ledger-1.0&quot;,
-  &quot;ledger_id&quot;: &quot;dl-693c97ad95a387c7&quot;,
-  &quot;ledger_digest&quot;: &quot;693c97ad95a387c7b89529095e392423f0a777cd09314a2bc82192f7ef844370&quot;,
-  &quot;verification_digest&quot;: &quot;b388b1d7498611c8a313f3ae34e50a3abd94fea0c0e2b20c2418f83976197e96&quot;,
+  &quot;ledger_id&quot;: &quot;dl-340f8e0a0f43e936&quot;,
+  &quot;ledger_digest&quot;: &quot;340f8e0a0f43e9362ceaeba773b4909d2639f58c3794f48833c43eca0f8474c7&quot;,
+  &quot;verification_digest&quot;: &quot;584e3c3df2c22b62ecacc346d7e3191a8a909287dd20f7ca9ccc7cb30b98bf1f&quot;,
   &quot;verification_manifest&quot;: {
-    &quot;run-record-md&quot;: &quot;3e18311f67312f60ff9fafcf3a38c95c5840000a5fe04d346cfbf6b84d77b214&quot;,
+    &quot;verify-compression-tests&quot;: &quot;5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f&quot;,
+    &quot;run-record-md&quot;: &quot;4595d7d4464691eb20cfd20b80af6f71808abd14a19b6630f91930766afbe985&quot;,
     &quot;verify-kgate&quot;: &quot;ef6f025a6093fc56dc8f019a9dbcc8c92ec8de2b38dba5b0178b2851c435307a&quot;
   },
   &quot;decisions&quot;: [
@@ -89,6 +90,35 @@ img { max-width:100%; }
       &quot;decision_digest&quot;: &quot;aa2dfc3dbf7b1db6809a21b302197bb59897b0e11817bb047ff9e003423f2992&quot;,
       &quot;metadata&quot;: {
         &quot;rationale&quot;: &quot;FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 rows; informs, does not decide; SQLite WAL + FTS5 remains the candidate.&quot;,
+        &quot;initial_verdict&quot;: &quot;positive&quot;,
+        &quot;verdict&quot;: &quot;positive&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;d12&quot;,
+      &quot;title&quot;: &quot;Untracked fixtures as public-safe evidence&quot;,
+      &quot;normalized_title&quot;: &quot;Untracked fixtures as public-safe evidence&quot;,
+      &quot;decision_type&quot;: &quot;negative_result&quot;,
+      &quot;entry_kind&quot;: &quot;negative_result&quot;,
+      &quot;decision_action&quot;: null,
+      &quot;decision_digest&quot;: &quot;23a8b79bab9aa04f9797383672a32e6a22dfe2f6b0c1195a8ee514659f3ce08a&quot;,
+      &quot;metadata&quot;: {
+        &quot;rationale&quot;: &quot;The untracked high-density fixture contains a maintainer-handle PII hit; it is excluded until scrubbed.&quot;,
+        &quot;initial_verdict&quot;: &quot;negative&quot;,
+        &quot;verdict&quot;: &quot;negative&quot;,
+        &quot;artifact_id&quot;: &quot;verify-compression-tests&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;d13&quot;,
+      &quot;title&quot;: &quot;Toolchain findings logged and bounded&quot;,
+      &quot;normalized_title&quot;: &quot;Toolchain findings logged and bounded&quot;,
+      &quot;decision_type&quot;: &quot;explore&quot;,
+      &quot;entry_kind&quot;: &quot;decision&quot;,
+      &quot;decision_action&quot;: &quot;explore&quot;,
+      &quot;decision_digest&quot;: &quot;6b848c05ba9c0defa1c29f83c00fa6c27539144f4b093b89d672c2785a9eaa31&quot;,
+      &quot;metadata&quot;: {
+        &quot;rationale&quot;: &quot;Kernel 352 passed with research extras; compression tracked 33/33; mechanism whole-lab PASS; local-state gaps named, not hidden.&quot;,
         &quot;initial_verdict&quot;: &quot;positive&quot;,
         &quot;verdict&quot;: &quot;positive&quot;
       }
@@ -226,6 +256,22 @@ img { max-width:100%; }
       &quot;basis_id&quot;: &quot;d5&quot;
     },
     {
+      &quot;decision_id&quot;: &quot;d12&quot;,
+      &quot;basis_kind&quot;: &quot;decision&quot;,
+      &quot;basis_id&quot;: &quot;d0&quot;,
+      &quot;receipt_ref&quot;: {
+        &quot;kind&quot;: &quot;lineage&quot;,
+        &quot;schema_version&quot;: &quot;lineage-receipt-1.0&quot;,
+        &quot;receipt_id&quot;: &quot;verify-compression-tests&quot;,
+        &quot;receipt_digest&quot;: &quot;5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f&quot;
+      }
+    },
+    {
+      &quot;decision_id&quot;: &quot;d13&quot;,
+      &quot;basis_kind&quot;: &quot;decision&quot;,
+      &quot;basis_id&quot;: &quot;d5&quot;
+    },
+    {
       &quot;decision_id&quot;: &quot;d2&quot;,
       &quot;basis_kind&quot;: &quot;decision&quot;,
       &quot;basis_id&quot;: &quot;d0&quot;
@@ -243,7 +289,7 @@ img { max-width:100%; }
         &quot;kind&quot;: &quot;lineage&quot;,
         &quot;schema_version&quot;: &quot;lineage-receipt-1.0&quot;,
         &quot;receipt_id&quot;: &quot;run-record-md&quot;,
-        &quot;receipt_digest&quot;: &quot;3e18311f67312f60ff9fafcf3a38c95c5840000a5fe04d346cfbf6b84d77b214&quot;
+        &quot;receipt_digest&quot;: &quot;4595d7d4464691eb20cfd20b80af6f71808abd14a19b6630f91930766afbe985&quot;
       }
     },
     {
@@ -264,7 +310,7 @@ img { max-width:100%; }
         &quot;kind&quot;: &quot;lineage&quot;,
         &quot;schema_version&quot;: &quot;lineage-receipt-1.0&quot;,
         &quot;receipt_id&quot;: &quot;run-record-md&quot;,
-        &quot;receipt_digest&quot;: &quot;3e18311f67312f60ff9fafcf3a38c95c5840000a5fe04d346cfbf6b84d77b214&quot;
+        &quot;receipt_digest&quot;: &quot;4595d7d4464691eb20cfd20b80af6f71808abd14a19b6630f91930766afbe985&quot;
       }
     },
     {
@@ -384,6 +430,27 @@ img { max-width:100%; }
       &quot;decision_id&quot;: &quot;d11&quot;,
       &quot;to_state&quot;: &quot;active&quot;,
       &quot;sequence&quot;: 15
+    },
+    {
+      &quot;event_id&quot;: &quot;evt-7574c7dc98941e8b21a02ce83d36e69c&quot;,
+      &quot;decision_id&quot;: &quot;d12&quot;,
+      &quot;to_state&quot;: &quot;active&quot;,
+      &quot;sequence&quot;: 16
+    },
+    {
+      &quot;event_id&quot;: &quot;evt-f217219b467e1af5de0b3e9155b097b8&quot;,
+      &quot;decision_id&quot;: &quot;d12&quot;,
+      &quot;to_state&quot;: &quot;pruned&quot;,
+      &quot;sequence&quot;: 17,
+      &quot;from_state&quot;: &quot;active&quot;,
+      &quot;reason&quot;: &quot;superseded&quot;,
+      &quot;alternative_ref&quot;: &quot;d5&quot;
+    },
+    {
+      &quot;event_id&quot;: &quot;evt-040b8b3f6b391a13285409f74787abf6&quot;,
+      &quot;decision_id&quot;: &quot;d13&quot;,
+      &quot;to_state&quot;: &quot;active&quot;,
+      &quot;sequence&quot;: 18
     }
   ],
   &quot;corrections&quot;: [],

@@ -155,7 +155,7 @@ img { max-width:100%; }
 <ul>
 <li>Final repo name, license, and governance.</li>
 <li>Indexed store choice (<code>SQLite WAL + FTS5</code> is the leading candidate; benchmark before committing).</li>
-<li><code>46</code>-session replay corpus availability and scrubbing; <code>hermes-compression-eval</code> ships 3 fixtures.</li>
+<li><code>46</code>-session replay corpus availability and scrubbing; <code>hermes-compression-eval</code> ships 3 tracked fixtures. The untracked high-density fixture contains a maintainer-handle PII hit and is excluded until scrubbed.</li>
 <li><code>hermes plugins install</code> path and CI activation.</li>
 <li>Atomic-write callback extraction from the host store engine.</li>
 <li>Windows WASI runtime path (github-windows, WSL <code>wasirun-node</code>) and avrea-windows Python <code>3.15.2</code> provisioning.</li>

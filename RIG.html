@@ -107,6 +107,24 @@ img { max-width:100%; }
 <td><code>verification/kernel-doctor.json</code></td>
 </tr>
 <tr>
+<td>Kernel test suite</td>
+<td><code>uv run --extra research --with pytest python -m pytest tests -q</code></td>
+<td><strong>352 passed</strong></td>
+<td><code>verification/kernel-tests.log</code></td>
+</tr>
+<tr>
+<td>Compression-eval tracked suite</td>
+<td><code>pytest tests -q</code> with untracked fixtures set aside</td>
+<td><strong>33 passed</strong>; untracked <code>fixture-high-density-real.json</code> has a PII hit and is excluded until scrubbed</td>
+<td><code>verification/compression-eval-tests.log</code></td>
+</tr>
+<tr>
+<td>Mechanism validators</td>
+<td><code>validate_run.py runs/whole-lab-verify-20261204</code></td>
+<td><strong>PASS</strong>; repo-wide <code>validate_repository.py</code> flags <code>background-review-72269-20261205</code> missing worker files (local run state)</td>
+<td><code>verification/mechanism-whole-lab-validate.log</code>, <code>verification/mechanism-validate-repository.log</code></td>
+</tr>
+<tr>
 <td>DP1–DP3 probe</td>
 <td><code>python3 -m pytest proto -q</code></td>
 <td><strong>5 passed</strong>; <code>chain_core</code> imported as a dependency from <code>memory-chain/</code>; tombstones, FTS5 failure index, budgeted reads, stubs</td>
@@ -198,6 +216,8 @@ img { max-width:100%; }
 <li>The WASI bench's github-windows and WSL <code>wasirun-node</code> rows are real runtime-path gaps; avrea-windows is a provisioning failure. None is converted to a green.</li>
 <li>The <code>46</code>-session replay corpus is kvnloo's field set (46 sessions / 59 summaries), not staged locally; <code>hermes-compression-eval</code> ships 3 fixtures. The metric is next-turn re-read/action recovery, not summary overlap.</li>
 <li>Plugin install via <code>hermes plugins install</code> and CI activation remain untested; doc writes still use the host store engine in the adapter.</li>
-<li>The kernel is the carriage, not the evidence. Its schemas are learned by contact; the receipts are the spine.</li>
+<li>The kernel is the carriage, not the evidence. Its schemas are learned by contact; the receipts are the spine. Its test suite needs the <code>[research]</code> extras: <code>352 passed</code> with them; without them, two pdf-readiness tests fail on the missing optional dependency, not on code.</li>
+<li>Compression-eval's tracked suite is <code>33/33</code>; the untracked <code>fixture-high-density-real.json</code> contains a maintainer-handle PII hit and is excluded until scrubbed. Untracked fixtures are not evidence.</li>
+<li><code>mechanism-of-mechanisms</code> passes <code>validate_run.py</code> for <code>whole-lab-verify-20261204</code>. The repo-wide validator flags <code>background-review-72269-20261205</code> for missing worker artifacts — a local run in progress, not a clean-repo failure.</li>
 <li>No public surface has been touched by this strategy run. The 2026-12-05 assembled reply is already posted (<code>7441120986</code>); the measured answer to the finale remains staged and word-gated. The comment is downstream.</li>
 </ul></article></main></body></html>

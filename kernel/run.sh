@@ -75,6 +75,10 @@ for spec in \
   "verify-pin34:verification/pin-34-reverify.json" \
   "verify-fleet:verification/fleet-battery-20261203.md" \
   "verify-wasi-bench:verification/wasi-bench-20261205.md" \
+  "verify-kernel-tests:verification/kernel-tests.log" \
+  "verify-compression-tests:verification/compression-eval-tests.log" \
+  "verify-mech-whole:verification/mechanism-whole-lab-validate.log" \
+  "verify-mech-repo:verification/mechanism-validate-repository.log" \
   "evidence-1204:evidence/xngg-1204-strategy.md" \
   "evidence-1205:evidence/xngg-1205-stack.md" \
   "evidence-axiomatic:evidence/xngg-axiomatic.md" \
@@ -123,6 +127,15 @@ $K --action add-claim --claim-id "S11" --claim-type "empirical" --locator "verif
 $K --action add-claim --claim-id "S12" --claim-type "empirical" --locator "verification/index-benchmark.json" --stance supports \
   --text "Indexed-store probe: FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 synthetic rows; informs, does not decide." \
   --artifact-id "verify-index-bench"
+$K --action add-claim --claim-id "S13" --claim-type "empirical" --locator "verification/kernel-tests.log" --stance supports \
+  --text "Kernel suite: 352 passed with the research extras; without them two pdf-readiness tests fail on the missing optional dependency." \
+  --artifact-id "verify-kernel-tests"
+$K --action add-claim --claim-id "S14" --claim-type "empirical" --locator "verification/compression-eval-tests.log" --stance supports \
+  --text "Compression-eval tracked suite: 33 passed; the untracked high-density fixture has a maintainer-handle PII hit and is excluded until scrubbed." \
+  --artifact-id "verify-compression-tests"
+$K --action add-claim --claim-id "S15" --claim-type "empirical" --locator "verification/mechanism-whole-lab-validate.log" --stance supports \
+  --text "Mechanism whole-lab run validator PASS; the repo-wide validator flags background-review-72269-20261205 missing worker files (local run state, not a clean-repo failure)." \
+  --artifact-id "verify-mech-whole"
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id "S5" --target-claim-id "S1" --relation "depends_on"
@@ -136,6 +149,9 @@ $K --action link-claims --claim-id "S9" --target-claim-id "S7" --relation "depen
 $K --action link-claims --claim-id "S10" --target-claim-id "S6" --relation "depends_on"
 $K --action link-claims --claim-id "S11" --target-claim-id "S10" --relation "depends_on"
 $K --action link-claims --claim-id "S12" --target-claim-id "S11" --relation "depends_on"
+$K --action link-claims --claim-id "S13" --target-claim-id "S4" --relation "depends_on"
+$K --action link-claims --claim-id "S14" --target-claim-id "S4" --relation "depends_on"
+$K --action link-claims --claim-id "S15" --target-claim-id "S4" --relation "depends_on"
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id "d0" --title "Explore the rig-grounded strategy" \
@@ -188,6 +204,15 @@ $K --action record-decision --decision-id "d11" --basis-decision-id "d5" \
   --title "Indexed-store probe: FTS5 leads on the synthetic benchmark" \
   --rationale "FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 rows; informs, does not decide; SQLite WAL + FTS5 remains the candidate." \
   --status "active" --verdict "positive"
+$K --action record-decision --decision-id "d12" --basis-decision-id "d0" \
+  --title "Untracked fixtures as public-safe evidence" \
+  --rationale "The untracked high-density fixture contains a maintainer-handle PII hit; it is excluded until scrubbed." \
+  --is-negative-result --artifact-id "verify-compression-tests" --status "active" --verdict "negative"
+$K --action transition-decision --decision-id "d12" --status "pruned" --reason "superseded" --superseded-by "d5"
+$K --action record-decision --decision-id "d13" --basis-decision-id "d5" \
+  --title "Toolchain findings logged and bounded" \
+  --rationale "Kernel 352 passed with research extras; compression tracked 33/33; mechanism whole-lab PASS; local-state gaps named, not hidden." \
+  --status "active" --verdict "positive"
 
 # --- export + validate ---
 $K --action export-ceg --output "$DIR/elephant-ceg.json"
@@ -219,6 +244,9 @@ files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","PLAN.md","ANSWER
          "verification/kernel-doctor.json","verification/pin-34-reverify.json",
          "verification/fleet-battery-20261203.md","verification/wasi-bench-20261205.md",
          "verification/proto-tests.log",
+         "verification/kernel-tests.log","verification/compression-eval-tests.log",
+         "verification/mechanism-whole-lab-validate.log",
+         "verification/mechanism-validate-repository.log",
          "proto/README.md","proto/fams/authority.py","proto/fams/index.py",
          "proto/fams/retrieval.py","proto/test_proto.py",
          "proto/bench_index.py","verification/index-benchmark.json"]

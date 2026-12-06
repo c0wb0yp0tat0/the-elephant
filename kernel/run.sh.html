@@ -104,6 +104,10 @@ for spec in \
   &quot;verify-pin34:verification/pin-34-reverify.json&quot; \
   &quot;verify-fleet:verification/fleet-battery-20261203.md&quot; \
   &quot;verify-wasi-bench:verification/wasi-bench-20261205.md&quot; \
+  &quot;verify-kernel-tests:verification/kernel-tests.log&quot; \
+  &quot;verify-compression-tests:verification/compression-eval-tests.log&quot; \
+  &quot;verify-mech-whole:verification/mechanism-whole-lab-validate.log&quot; \
+  &quot;verify-mech-repo:verification/mechanism-validate-repository.log&quot; \
   &quot;evidence-1204:evidence/xngg-1204-strategy.md&quot; \
   &quot;evidence-1205:evidence/xngg-1205-stack.md&quot; \
   &quot;evidence-axiomatic:evidence/xngg-axiomatic.md&quot; \
@@ -152,6 +156,15 @@ $K --action add-claim --claim-id &quot;S11&quot; --claim-type &quot;empirical&qu
 $K --action add-claim --claim-id &quot;S12&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/index-benchmark.json&quot; --stance supports \
   --text &quot;Indexed-store probe: FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 synthetic rows; informs, does not decide.&quot; \
   --artifact-id &quot;verify-index-bench&quot;
+$K --action add-claim --claim-id &quot;S13&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/kernel-tests.log&quot; --stance supports \
+  --text &quot;Kernel suite: 352 passed with the research extras; without them two pdf-readiness tests fail on the missing optional dependency.&quot; \
+  --artifact-id &quot;verify-kernel-tests&quot;
+$K --action add-claim --claim-id &quot;S14&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/compression-eval-tests.log&quot; --stance supports \
+  --text &quot;Compression-eval tracked suite: 33 passed; the untracked high-density fixture has a maintainer-handle PII hit and is excluded until scrubbed.&quot; \
+  --artifact-id &quot;verify-compression-tests&quot;
+$K --action add-claim --claim-id &quot;S15&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/mechanism-whole-lab-validate.log&quot; --stance supports \
+  --text &quot;Mechanism whole-lab run validator PASS; the repo-wide validator flags background-review-72269-20261205 missing worker files (local run state, not a clean-repo failure).&quot; \
+  --artifact-id &quot;verify-mech-whole&quot;
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id &quot;S5&quot; --target-claim-id &quot;S1&quot; --relation &quot;depends_on&quot;
@@ -165,6 +178,9 @@ $K --action link-claims --claim-id &quot;S9&quot; --target-claim-id &quot;S7&quo
 $K --action link-claims --claim-id &quot;S10&quot; --target-claim-id &quot;S6&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S11&quot; --target-claim-id &quot;S10&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S12&quot; --target-claim-id &quot;S11&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;S13&quot; --target-claim-id &quot;S4&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;S14&quot; --target-claim-id &quot;S4&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;S15&quot; --target-claim-id &quot;S4&quot; --relation &quot;depends_on&quot;
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id &quot;d0&quot; --title &quot;Explore the rig-grounded strategy&quot; \
@@ -217,6 +233,15 @@ $K --action record-decision --decision-id &quot;d11&quot; --basis-decision-id &q
   --title &quot;Indexed-store probe: FTS5 leads on the synthetic benchmark&quot; \
   --rationale &quot;FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 rows; informs, does not decide; SQLite WAL + FTS5 remains the candidate.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
+$K --action record-decision --decision-id &quot;d12&quot; --basis-decision-id &quot;d0&quot; \
+  --title &quot;Untracked fixtures as public-safe evidence&quot; \
+  --rationale &quot;The untracked high-density fixture contains a maintainer-handle PII hit; it is excluded until scrubbed.&quot; \
+  --is-negative-result --artifact-id &quot;verify-compression-tests&quot; --status &quot;active&quot; --verdict &quot;negative&quot;
+$K --action transition-decision --decision-id &quot;d12&quot; --status &quot;pruned&quot; --reason &quot;superseded&quot; --superseded-by &quot;d5&quot;
+$K --action record-decision --decision-id &quot;d13&quot; --basis-decision-id &quot;d5&quot; \
+  --title &quot;Toolchain findings logged and bounded&quot; \
+  --rationale &quot;Kernel 352 passed with research extras; compression tracked 33/33; mechanism whole-lab PASS; local-state gaps named, not hidden.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
 
 # --- export + validate ---
 $K --action export-ceg --output &quot;$DIR/elephant-ceg.json&quot;
@@ -248,6 +273,9 @@ files = [&quot;STRATEGY.md&quot;,&quot;STACK.md&quot;,&quot;RIG.md&quot;,&quot;T
          &quot;verification/kernel-doctor.json&quot;,&quot;verification/pin-34-reverify.json&quot;,
          &quot;verification/fleet-battery-20261203.md&quot;,&quot;verification/wasi-bench-20261205.md&quot;,
          &quot;verification/proto-tests.log&quot;,
+         &quot;verification/kernel-tests.log&quot;,&quot;verification/compression-eval-tests.log&quot;,
+         &quot;verification/mechanism-whole-lab-validate.log&quot;,
+         &quot;verification/mechanism-validate-repository.log&quot;,
          &quot;proto/README.md&quot;,&quot;proto/fams/authority.py&quot;,&quot;proto/fams/index.py&quot;,
          &quot;proto/fams/retrieval.py&quot;,&quot;proto/test_proto.py&quot;,
          &quot;proto/bench_index.py&quot;,&quot;verification/index-benchmark.json&quot;]

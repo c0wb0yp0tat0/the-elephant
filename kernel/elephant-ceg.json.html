@@ -29,8 +29,8 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-ceg.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;claim-evidence-graph-1.0&quot;,
-  &quot;graph_id&quot;: &quot;ceg-faae3223ee3b5b98&quot;,
-  &quot;graph_digest&quot;: &quot;faae3223ee3b5b986d046e4812d1aaaece9f75e6bf36783ecdf21476f7cd9690&quot;,
+  &quot;graph_id&quot;: &quot;ceg-42e9a16cd3c49237&quot;,
+  &quot;graph_digest&quot;: &quot;42e9a16cd3c49237e5d5ca21466325dc601f5c998342bd3cd521ddd7c7bf89fd&quot;,
   &quot;claims&quot;: [
     {
       &quot;id&quot;: &quot;S1&quot;,
@@ -71,6 +71,39 @@ img { max-width:100%; }
       &quot;normalized_text&quot;: &quot;Indexed-store probe: FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 synthetic rows; informs, does not decide.&quot;,
       &quot;claim_type&quot;: &quot;generic_claim&quot;,
       &quot;claim_digest&quot;: &quot;a55e70613ed90cdec091b53d921c9da2fb41d9337d212a9ad9c47f87bdd1774a&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;empirical&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;S13&quot;,
+      &quot;text&quot;: &quot;Kernel suite: 352 passed with the research extras; without them two pdf-readiness tests fail on the missing optional dependency.&quot;,
+      &quot;normalized_text&quot;: &quot;Kernel suite: 352 passed with the research extras; without them two pdf-readiness tests fail on the missing optional dependency.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;bdfe898b91457f051dc72a0b9c2765c7dcc60ede06d1a885bc3bdc285d533e92&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;empirical&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;S14&quot;,
+      &quot;text&quot;: &quot;Compression-eval tracked suite: 33 passed; the untracked high-density fixture has a maintainer-handle PII hit and is excluded until scrubbed.&quot;,
+      &quot;normalized_text&quot;: &quot;Compression-eval tracked suite: 33 passed; the untracked high-density fixture has a maintainer-handle PII hit and is excluded until scrubbed.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;5269e275adbb7ead219eb1820ac5d23b9ef24113487e15da808d0110a94b8f80&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;empirical&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;S15&quot;,
+      &quot;text&quot;: &quot;Mechanism whole-lab run validator PASS; the repo-wide validator flags background-review-72269-20261205 missing worker files (local run state, not a clean-repo failure).&quot;,
+      &quot;normalized_text&quot;: &quot;Mechanism whole-lab run validator PASS; the repo-wide validator flags background-review-72269-20261205 missing worker files (local run state, not a clean-repo failure).&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;170de07500edb6d8ca7a00110b8e8e9aa7ec7e4d1ea05cbecd62a19b1d190c9e&quot;,
       &quot;metadata&quot;: {
         &quot;claim_type&quot;: &quot;empirical&quot;,
         &quot;status&quot;: &quot;supported&quot;
@@ -207,6 +240,36 @@ img { max-width:100%; }
       }
     },
     {
+      &quot;id&quot;: &quot;ev-555ff09c639f91b015f7&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;verification/kernel-tests.log&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;verify-kernel-tests&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;ev-f3ae4c1b5fb1a086be90&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;verification/compression-eval-tests.log&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;verify-compression-tests&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;ev-a57857d362b05b2c7a2c&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;verification/mechanism-whole-lab-validate.log&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;verify-mech-whole&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
       &quot;id&quot;: &quot;ev-31aaac22e98d310dec57&quot;,
       &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
       &quot;locator&quot;: &quot;matrix&quot;,
@@ -323,6 +386,39 @@ img { max-width:100%; }
       }
     },
     {
+      &quot;evidence_id&quot;: &quot;ev-555ff09c639f91b015f7&quot;,
+      &quot;claim_id&quot;: &quot;S13&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;evidence_id&quot;: &quot;ev-f3ae4c1b5fb1a086be90&quot;,
+      &quot;claim_id&quot;: &quot;S14&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;evidence_id&quot;: &quot;ev-a57857d362b05b2c7a2c&quot;,
+      &quot;claim_id&quot;: &quot;S15&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
       &quot;evidence_id&quot;: &quot;ev-31aaac22e98d310dec57&quot;,
       &quot;claim_id&quot;: &quot;S2&quot;,
       &quot;support_status&quot;: &quot;supported&quot;,
@@ -425,6 +521,21 @@ img { max-width:100%; }
     {
       &quot;source_claim_id&quot;: &quot;S12&quot;,
       &quot;target_claim_id&quot;: &quot;S11&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;S13&quot;,
+      &quot;target_claim_id&quot;: &quot;S4&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;S14&quot;,
+      &quot;target_claim_id&quot;: &quot;S4&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;S15&quot;,
+      &quot;target_claim_id&quot;: &quot;S4&quot;,
       &quot;relation_type&quot;: &quot;depends_on&quot;
     },
     {

@@ -87,7 +87,7 @@
 
 - Final repo name, license, and governance.
 - Indexed store choice (`SQLite WAL + FTS5` is the leading candidate; benchmark before committing).
-- `46`-session replay corpus availability and scrubbing; `hermes-compression-eval` ships 3 fixtures.
+- `46`-session replay corpus availability and scrubbing; `hermes-compression-eval` ships 3 tracked fixtures. The untracked high-density fixture contains a maintainer-handle PII hit and is excluded until scrubbed.
 - `hermes plugins install` path and CI activation.
 - Atomic-write callback extraction from the host store engine.
 - Windows WASI runtime path (github-windows, WSL `wasirun-node`) and avrea-windows Python `3.15.2` provisioning.

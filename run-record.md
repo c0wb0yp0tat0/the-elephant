@@ -59,14 +59,14 @@ One report (this record) at the cadence boundary; one adopted change (real-work-
 | 14 | Rollback-Note Debt Ledger | FIRED | analysis/spine-and-governance.md §14 (dependencies named per withdrawal) |
 | 15 | Schema-Primed Dispatch | FIRED | workers/worker-1/ holds the artifact + summary; heavy work stays on disk |
 | 16 | Specialized Orchestrator | FIRED | This record's orchestration note (parent coordinates; no nested delegation) |
-| 17 | Stack Composition Check | FIRED | This table + validation.txt + renderer link-check + cold-reader result |
+| 17 | Stack Composition Check | FIRED | This table + validation.txt + renderer link-check + cold-reader result + toolchain logs (kernel 352, compression 33, mechanism whole-lab PASS) |
 | 18 | SRC Check S/T | FIRED | This record's SRC check (no dormant/absent cells; rollback exactness; validator) |
 | 19 | Consolidated Cadenced Event | FIRED | This record's consolidated cadence (one report, one change) |
 | 20 | 3-Prong Envelope | FIRED | analysis/instruments-and-generation.md §20 (four tracks, assumed/counter/blind) |
 | 21 | Run-Level Feedback | FIRED | analysis/instruments-and-generation.md §21 (attempts 1–7) + kernel negative decisions |
 | 22 | Multi-Arm Cold-Held Synthesis | FIRED | analysis/instruments-and-generation.md §22 (core/plugin/substrate frames, outlier retained) |
 | 23 | Unaligned Discovery Probe | FIRED | analysis/instruments-and-generation.md §23 (cold reader, verbatim result) |
-| 24 | Capture Pipeline | FIRED | capture.md + evidence/ + verification/ (source→artifact lineage) |
+| 24 | Capture Pipeline | FIRED | capture.md + evidence/ + verification/ (source→artifact lineage, incl. toolchain findings) |
 | 25 | Mode-Frame Multi-Arm | FIRED | analysis/instruments-and-generation.md §25 (Axiomatic/harness/adversarial frames) |
 | 26 | Poka-Yoke | FIRED | analysis/holds.md §26 (AST import rule, fail-closed, pre-registration, stale mutant) |
 | 27 | Transactive Memory | FIRED | analysis/holds.md §27 (routing table incl. seam, plugin, kernel, contour, bench) + TRACK-B-KVNLOO.md |
