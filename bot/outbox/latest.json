@@ -2,19 +2,21 @@
   "baseline": false,
   "changes": [
     {
-      "number": 164947,
-      "state": "open",
-      "title": "voice-live: long spoken requests lose their beginning when delegated",
-      "type": "new"
+      "from": 0,
+      "number": 164919,
+      "preview": "## Reproduced on `origin/main` \u2014 the report is accurate, and the cost is ~400\u00d7 the bounded path\n\nI built a lineage corpus through the real store API and measured the exact request Desktop sends. Short version: **the unbounded lineage read i",
+      "to": 1,
+      "type": "comments",
+      "user": "jwatson1283"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-06T08:35:06Z",
+  "generated_at": "2026-12-06T09:08:53Z",
   "item_count": 60,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "17 passed, 1 skipped in 0.25s"
+      "signal": "17 passed, 1 skipped in 0.10s"
     },
     "read-restore": {
       "exit": null,
@@ -26,6 +28,6 @@
     }
   },
   "search_count": 3,
-  "sha256": "01f5b411a85c4c5512462e77e1aa4872ebd72b42b4b28e91c936d9332f76b4b3",
+  "sha256": "5e32f81e6174251d0df70b78a869b168e55fecb43ac7d375126ef8642cfa4782",
   "tracked_count": 10
 }
