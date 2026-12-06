@@ -1,0 +1,237 @@
+{
+  "protocol": "claim-evidence-graph-1.0",
+  "graph_id": "ceg-d66b620f5594ef14",
+  "graph_digest": "d66b620f5594ef148aa7f3bc6da1add383513ab593961fcf516312af766f3157",
+  "claims": [
+    {
+      "id": "C1",
+      "text": "The upstream queue is apocalyptic: 82,623 commits, 29,592 files, 34,273 open PRs, 20,081 open issues, 60,600 closed-unmerged PRs, 9/9 self-merges with zero reviews",
+      "normalized_text": "The upstream queue is apocalyptic: 82,623 commits, 29,592 files, 34,273 open PRs, 20,081 open issues, 60,600 closed-unmerged PRs, 9/9 self-merges with zero reviews",
+      "claim_type": "generic_claim",
+      "claim_digest": "864dace5dac103954a46132f65f43e228f0649d58b4e3d4b374435efe70ca0a7",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C2",
+      "text": "A triage bot stamped the RFC 'Triage: available, estimated effort 2.0h' on 2026-12-06",
+      "normalized_text": "A triage bot stamped the RFC 'Triage: available, estimated effort 2.0h' on 2026-12-06",
+      "claim_type": "generic_claim",
+      "claim_digest": "5f9ecd27c5a52bec5d6d2c4ea549db9ba743c29f645b3f9b1e484a32b6be408c",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C3",
+      "text": "The read-restore is real: the instruments read their own contour, live",
+      "normalized_text": "The read-restore is real: the instruments read their own contour, live",
+      "claim_type": "generic_claim",
+      "claim_digest": "46924fe2595b5c29b894b250bda46aff33ce19fd1eebb86c84fa042331572fda",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C4",
+      "text": "The rig is real: a fleet, a lab, a WASI bench, receipts on every seat",
+      "normalized_text": "The rig is real: a fleet, a lab, a WASI bench, receipts on every seat",
+      "claim_type": "generic_claim",
+      "claim_digest": "b049526d134fd3abfaa08f4852d5abf32694e8f12eb803f7ae164b6f3b99c56a",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C5",
+      "text": "The kernel is real: claim-evidence graphs, decision ledgers, SHA-bound receipts, 40/8 composition firing 40/40",
+      "normalized_text": "The kernel is real: claim-evidence graphs, decision ledgers, SHA-bound receipts, 40/8 composition firing 40/40",
+      "claim_type": "generic_claim",
+      "claim_digest": "b2dadc369f438f02af585e717c7e4712b0ba63ec4b9bf6a48fd5bad08bd7c3e4",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C6",
+      "text": "The elephant has a home, a strategy, and a machine: pin verified commits, apply our own patch stack, standalone pure-stdlib repos with thin adapters, issues become plugins with credit to the author",
+      "normalized_text": "The elephant has a home, a strategy, and a machine: pin verified commits, apply our own patch stack, standalone pure-stdlib repos with thin adapters, issues become plugins with credit to the author",
+      "claim_type": "generic_claim",
+      "claim_digest": "3d7984b5f620c2f6cd5ffdf49faa91ebb9a5b22aa910def17fab91d60bfb4556",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C7",
+      "text": "The batch pipeline is live and kernel-checked: CEG valid, decisions valid, 40/40 fired",
+      "normalized_text": "The batch pipeline is live and kernel-checked: CEG valid, decisions valid, 40/40 fired",
+      "claim_type": "generic_claim",
+      "claim_digest": "0f6323c327191cbaecfa1ca474553aac386b0cca68eb14c5f84799416983c4fd",
+      "metadata": {
+        "claim_type": "fact",
+        "status": "supported"
+      }
+    }
+  ],
+  "evidence_anchors": [
+    {
+      "id": "ev-f02fe3d7e541b2953523",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/repos/the-elephant/../drop/rfc143379-20261125-reply-stage/RFC-REPLY-ABSENCE-20261206.md",
+      "metadata": {
+        "artifact_id": "xngg-queue-numbers",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-cdae4b20faca998658e8",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/repos/the-elephant/../drop/rfc143379-20261125-reply-stage/RFC-REPLY-ABSENCE-20261206.md",
+      "metadata": {
+        "artifact_id": "triage-stamp-20261206",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-6fd7137d6f91b729478b",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/repos/the-elephant/../drop/rfc143379-20261125-reply-stage/RFC-REPLY-ABSENCE-20261206.md",
+      "metadata": {
+        "artifact_id": "read-restore-receipt",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-f1479c3dd60fc6cbb00b",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/repos/the-elephant/../drop/rfc143379-20261125-reply-stage/RFC-REPLY-ABSENCE-20261206.md",
+      "metadata": {
+        "artifact_id": "fleet-battery-receipt",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-868b80e9722a9cdf7ff5",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/repos/the-elephant/../drop/rfc143379-20261125-reply-stage/RFC-REPLY-ABSENCE-20261206.md",
+      "metadata": {
+        "artifact_id": "run-record-40-8",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-127bad22619e5ad4c449",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/repos/the-elephant/../drop/rfc143379-20261125-reply-stage/RFC-REPLY-ABSENCE-20261206.md",
+      "metadata": {
+        "artifact_id": "xngg-finale-section-2",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-bfa245cd1c17e7cdbff4",
+      "anchor_type": "evidence_receipt",
+      "locator": "/root/workspace/repos/the-elephant/../drop/rfc143379-20261125-reply-stage/RFC-REPLY-ABSENCE-20261206.md",
+      "metadata": {
+        "artifact_id": "batch-pipeline-receipt",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    }
+  ],
+  "support_edges": [
+    {
+      "evidence_id": "ev-f02fe3d7e541b2953523",
+      "claim_id": "C1",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-cdae4b20faca998658e8",
+      "claim_id": "C2",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-6fd7137d6f91b729478b",
+      "claim_id": "C3",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-f1479c3dd60fc6cbb00b",
+      "claim_id": "C4",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-868b80e9722a9cdf7ff5",
+      "claim_id": "C5",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-127bad22619e5ad4c449",
+      "claim_id": "C6",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-bfa245cd1c17e7cdbff4",
+      "claim_id": "C7",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    }
+  ],
+  "claim_relations": [],
+  "uncertainties": []
+}

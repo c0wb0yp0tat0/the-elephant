@@ -1,0 +1,17 @@
+{
+  "artifact": "RFC-REPLY-ABSENCE-20261206.md",
+  "sha256": "f21e929cdf0b9cd1",
+  "processed_at": "2026-12-06T18:00:00Z",
+  "kernel": {
+    "ceg_valid": true,
+    "decisions_valid": true,
+    "claims": 7,
+    "decisions": 3,
+    "events": 0
+  },
+  "mechanisms": {
+    "fired": 40,
+    "required": 40
+  },
+  "verdict": "PASS \u2014 high-caliber integrity gate cleared"
+}
