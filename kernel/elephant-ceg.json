@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-c5ea36a89c574129",
-  "graph_digest": "c5ea36a89c5741291b4d5cd88bd53b21b5763f6fbd37029826fced3c5439e838",
+  "graph_id": "ceg-faae3223ee3b5b98",
+  "graph_digest": "faae3223ee3b5b986d046e4812d1aaaece9f75e6bf36783ecdf21476f7cd9690",
   "claims": [
     {
       "id": "S1",
@@ -31,6 +31,17 @@
       "normalized_text": "DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; 5/5 tests pass for tombstones, FTS5 failure index, budgeted reads, and stubs.",
       "claim_type": "generic_claim",
       "claim_digest": "02730f9a043e361b488acb5d7b10b8033c329e2b40c5999bd8b9b5c8016875b7",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "S12",
+      "text": "Indexed-store probe: FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 synthetic rows; informs, does not decide.",
+      "normalized_text": "Indexed-store probe: FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 synthetic rows; informs, does not decide.",
+      "claim_type": "generic_claim",
+      "claim_digest": "a55e70613ed90cdec091b53d921c9da2fb41d9337d212a9ad9c47f87bdd1774a",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"
@@ -157,6 +168,16 @@
       }
     },
     {
+      "id": "ev-8e45c646590c1120271a",
+      "anchor_type": "evidence_receipt",
+      "locator": "verification/index-benchmark.json",
+      "metadata": {
+        "artifact_id": "verify-index-bench",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
       "id": "ev-31aaac22e98d310dec57",
       "anchor_type": "evidence_receipt",
       "locator": "matrix",
@@ -253,6 +274,17 @@
     {
       "evidence_id": "ev-cb16506861d763d1e1c7",
       "claim_id": "S11",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-8e45c646590c1120271a",
+      "claim_id": "S12",
       "support_status": "supported",
       "metadata": {
         "artifact_provenance_tier": "external_unverified",
@@ -359,6 +391,11 @@
     {
       "source_claim_id": "S11",
       "target_claim_id": "S10",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "S12",
+      "target_claim_id": "S11",
       "relation_type": "depends_on"
     },
     {

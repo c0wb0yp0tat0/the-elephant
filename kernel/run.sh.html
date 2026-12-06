@@ -87,7 +87,9 @@ for spec in \
   &quot;render-site:render_site.py&quot; &quot;validation-txt:validation.txt&quot; \
   &quot;proto-readme:proto/README.md&quot; &quot;proto-authority:proto/fams/authority.py&quot; \
   &quot;proto-index:proto/fams/index.py&quot; &quot;proto-retrieval:proto/fams/retrieval.py&quot; \
-  &quot;proto-test:proto/test_proto.py&quot; &quot;verify-proto-tests:verification/proto-tests.log&quot; \
+  &quot;proto-test:proto/test_proto.py&quot; &quot;proto-bench:proto/bench_index.py&quot; \
+  &quot;verify-proto-tests:verification/proto-tests.log&quot; \
+  &quot;verify-index-bench:verification/index-benchmark.json&quot; \
   &quot;verify-plugin-tests:verification/plugin-tests.log&quot; \
   &quot;verify-plugin-validate:verification/plugin-validate.json&quot; \
   &quot;verify-e8-battery:verification/e8-battery-receipts.json&quot; \
@@ -147,6 +149,9 @@ $K --action add-claim --claim-id &quot;S10&quot; --claim-type &quot;decision&quo
 $K --action add-claim --claim-id &quot;S11&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/proto-tests.log&quot; --stance supports \
   --text &quot;DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; 5/5 tests pass for tombstones, FTS5 failure index, budgeted reads, and stubs.&quot; \
   --artifact-id &quot;verify-proto-tests&quot;
+$K --action add-claim --claim-id &quot;S12&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/index-benchmark.json&quot; --stance supports \
+  --text &quot;Indexed-store probe: FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 synthetic rows; informs, does not decide.&quot; \
+  --artifact-id &quot;verify-index-bench&quot;
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id &quot;S5&quot; --target-claim-id &quot;S1&quot; --relation &quot;depends_on&quot;
@@ -159,6 +164,7 @@ $K --action link-claims --claim-id &quot;S8&quot; --target-claim-id &quot;S7&quo
 $K --action link-claims --claim-id &quot;S9&quot; --target-claim-id &quot;S7&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S10&quot; --target-claim-id &quot;S6&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S11&quot; --target-claim-id &quot;S10&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;S12&quot; --target-claim-id &quot;S11&quot; --relation &quot;depends_on&quot;
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id &quot;d0&quot; --title &quot;Explore the rig-grounded strategy&quot; \
@@ -207,6 +213,10 @@ $K --action record-decision --decision-id &quot;d10&quot; --basis-decision-id &q
   --title &quot;DP1-DP3 dependency probe passed&quot; \
   --rationale &quot;chain_core imported from memory-chain/; 5/5 tests for tombstones, FTS5 failure index, budgeted reads, and stubs.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
+$K --action record-decision --decision-id &quot;d11&quot; --basis-decision-id &quot;d5&quot; \
+  --title &quot;Indexed-store probe: FTS5 leads on the synthetic benchmark&quot; \
+  --rationale &quot;FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 rows; informs, does not decide; SQLite WAL + FTS5 remains the candidate.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
 
 # --- export + validate ---
 $K --action export-ceg --output &quot;$DIR/elephant-ceg.json&quot;
@@ -239,7 +249,8 @@ files = [&quot;STRATEGY.md&quot;,&quot;STACK.md&quot;,&quot;RIG.md&quot;,&quot;T
          &quot;verification/fleet-battery-20261203.md&quot;,&quot;verification/wasi-bench-20261205.md&quot;,
          &quot;verification/proto-tests.log&quot;,
          &quot;proto/README.md&quot;,&quot;proto/fams/authority.py&quot;,&quot;proto/fams/index.py&quot;,
-         &quot;proto/fams/retrieval.py&quot;,&quot;proto/test_proto.py&quot;]
+         &quot;proto/fams/retrieval.py&quot;,&quot;proto/test_proto.py&quot;,
+         &quot;proto/bench_index.py&quot;,&quot;verification/index-benchmark.json&quot;]
 out = {&quot;algorithm&quot;:&quot;sha256&quot;,&quot;generated_at&quot;:datetime.datetime.now(datetime.timezone.utc).strftime(&quot;%Y-%m-%dT%H:%M:%SZ&quot;),&quot;files&quot;:{}}
 for rel in files:
     out[&quot;files&quot;][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()

@@ -1,7 +1,7 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-e779f8b390cf0d2b",
-  "ledger_digest": "e779f8b390cf0d2b1a9067beeafe612eb7b3a355b0d6f72df6ffee754421c73f",
+  "ledger_id": "dl-693c97ad95a387c7",
+  "ledger_digest": "693c97ad95a387c7b89529095e392423f0a777cd09314a2bc82192f7ef844370",
   "verification_digest": "b388b1d7498611c8a313f3ae34e50a3abd94fea0c0e2b20c2418f83976197e96",
   "verification_manifest": {
     "run-record-md": "3e18311f67312f60ff9fafcf3a38c95c5840000a5fe04d346cfbf6b84d77b214",
@@ -46,6 +46,20 @@
       "decision_digest": "69c24406c3ffbee4517c72f3f8999fe59b8a57749c70f0f9995de801beaff244",
       "metadata": {
         "rationale": "chain_core imported from memory-chain/; 5/5 tests for tombstones, FTS5 failure index, budgeted reads, and stubs.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d11",
+      "title": "Indexed-store probe: FTS5 leads on the synthetic benchmark",
+      "normalized_title": "Indexed-store probe: FTS5 leads on the synthetic benchmark",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "aa2dfc3dbf7b1db6809a21b302197bb59897b0e11817bb047ff9e003423f2992",
+      "metadata": {
+        "rationale": "FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 rows; informs, does not decide; SQLite WAL + FTS5 remains the candidate.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
@@ -174,6 +188,11 @@
     },
     {
       "decision_id": "d10",
+      "basis_kind": "decision",
+      "basis_id": "d5"
+    },
+    {
+      "decision_id": "d11",
       "basis_kind": "decision",
       "basis_id": "d5"
     },
@@ -330,6 +349,12 @@
       "decision_id": "d10",
       "to_state": "active",
       "sequence": 14
+    },
+    {
+      "event_id": "evt-4014b9cfc64fc68c0448a9265146d276",
+      "decision_id": "d11",
+      "to_state": "active",
+      "sequence": 15
     }
   ],
   "corrections": [],

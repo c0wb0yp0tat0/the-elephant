@@ -18,6 +18,7 @@
 | Pin framework | `1d3048d82d`, 4 suites | **34/34** (12 acceptance + 5 frame + 2 cross-session + 15 matrix) | `verification/pin-34-reverify.json` |
 | Kernel | `academic-research-kernel doctor` | `ok`; `24` MCP tools; `26` schemas; core verification ready | `verification/kernel-doctor.json` |
 | DP1–DP3 probe | `python3 -m pytest proto -q` | **5 passed**; `chain_core` imported as a dependency from `memory-chain/`; tombstones, FTS5 failure index, budgeted reads, stubs | `verification/proto-tests.log` |
+| Indexed-store probe | `python3 proto/bench_index.py` (5,000 rows, 200 queries) | FTS5 p50 `0.036 ms` / p95 `0.0492 ms` vs flat p50 `0.3215 ms` / p95 `0.3468 ms` (~8× at p50); synthetic, informs not decides | `verification/index-benchmark.json` |
 
 Patched store identity: `34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec1926d69a7461` (`57fcfc22` + E8), matching the canonical E8 receipt (`verification/e8-fix-receipts-canonical.json`).
 

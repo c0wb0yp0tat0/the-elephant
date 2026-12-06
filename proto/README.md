@@ -22,6 +22,14 @@ exists to surface.
 The probe does not claim the Python core runs under WASI. The WASI claim is
 for the classifier/decision-rule module; this probe tests the core cold.
 
+## Indexed-store probe (2026-12-06)
+
+`python3 proto/bench_index.py` → `verification/index-benchmark.json`.
+5,000 synthetic rows, 200 queries, limit 10: FTS5 p50 `0.036 ms` / p95
+`0.0492 ms`; flat substring p50 `0.3215 ms` / p95 `0.3468 ms`. FTS5 is ~8×
+faster at p50 in this synthetic in-memory probe. It informs, it does not decide,
+the indexed-store choice.
+
 ## Run
 
 `KVNLOO_PLUGIN=/path/to/hermes-memory-chain/memory-chain python3 -m pytest proto -q`

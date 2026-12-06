@@ -46,6 +46,12 @@ failed on that path and the rerun passed. That is the kind of detail the probe
 exists to surface.</p>
 <p>The probe does not claim the Python core runs under WASI. The WASI claim is
 for the classifier/decision-rule module; this probe tests the core cold.</p>
+<h2>Indexed-store probe (2026-12-06)</h2>
+<p><code>python3 proto/bench_index.py</code> → <code>verification/index-benchmark.json</code>.
+5,000 synthetic rows, 200 queries, limit 10: FTS5 p50 <code>0.036 ms</code> / p95
+<code>0.0492 ms</code>; flat substring p50 <code>0.3215 ms</code> / p95 <code>0.3468 ms</code>. FTS5 is ~8×
+faster at p50 in this synthetic in-memory probe. It informs, it does not decide,
+the indexed-store choice.</p>
 <h2>Run</h2>
 <p><code>KVNLOO_PLUGIN=/path/to/hermes-memory-chain/memory-chain python3 -m pytest proto -q</code>
 (default path: <code>/root/workspace/repos/hermes-memory-chain/memory-chain</code>).</p></article></main></body></html>

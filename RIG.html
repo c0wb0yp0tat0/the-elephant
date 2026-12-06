@@ -112,6 +112,12 @@ img { max-width:100%; }
 <td><strong>5 passed</strong>; <code>chain_core</code> imported as a dependency from <code>memory-chain/</code>; tombstones, FTS5 failure index, budgeted reads, stubs</td>
 <td><code>verification/proto-tests.log</code></td>
 </tr>
+<tr>
+<td>Indexed-store probe</td>
+<td><code>python3 proto/bench_index.py</code> (5,000 rows, 200 queries)</td>
+<td>FTS5 p50 <code>0.036 ms</code> / p95 <code>0.0492 ms</code> vs flat p50 <code>0.3215 ms</code> / p95 <code>0.3468 ms</code> (~8× at p50); synthetic, informs not decides</td>
+<td><code>verification/index-benchmark.json</code></td>
+</tr>
 </tbody>
 </table>
 <p>Patched store identity: <code>34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec1926d69a7461</code> (<code>57fcfc22</code> + E8), matching the canonical E8 receipt (<code>verification/e8-fix-receipts-canonical.json</code>).</p>

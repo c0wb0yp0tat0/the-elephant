@@ -21,7 +21,7 @@
 
 - Append-only journal with a single root writer lock (`MEMORY.md.lock` pattern), `fsync + os.replace` atomic writes, directory fsync, and generation CAS. No cross-file lock-ordering deadlocks.
 - Seed: `chain_core.py` `Host.lock` / `read_raw` / `anchor_path` / `doc_path` and `hermes_adapter._held_view` / `_doc_view` (anchor lock held across read + inventory; doc writes through the host's atomic path). See `TRACK-B-KVNLOO.md`. The DP1–DP3 probe imports it from the plugin's `memory-chain/` subdir and passes 5/5 (`proto/`, `verification/proto-tests.log`).
-- Indexed retrieval: `SQLite WAL + FTS5` is the leading candidate (benchmark before committing); the `§`-delimited flat file remains the interchange format, not the query engine.
+- Indexed retrieval: `SQLite WAL + FTS5` is the leading candidate (benchmark before committing); the `§`-delimited flat file remains the interchange format, not the query engine. Probe (`proto/bench_index.py`, 5,000 synthetic rows, 200 queries, limit 10): FTS5 p50 `0.036 ms` / p95 `0.0492 ms` vs flat substring p50 `0.3215 ms` / p95 `0.3468 ms` (~8× at p50). Synthetic in-memory evidence only — it informs, it does not decide (`verification/index-benchmark.json`).
 - Content-addressed entries: `sha256` per entry/doc, `@doc:topic [sha256:12hex]` pointers so compaction stubs and readers can detect drift.
 - Fail-closed writes: `MemoryStore(..., threat_scanner=UNSCANNED_NOOP)` is an explicit opt-in for tests/benches; an unregistered scanner returns a clear error on `_mutate` instead of silently persisting unscanned text (`7428983637` §II.A).
 
