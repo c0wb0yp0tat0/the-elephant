@@ -2,27 +2,44 @@
   "baseline": false,
   "changes": [
     {
+      "from": [
+        "P3",
+        "area/profiles",
+        "comp/agent",
+        "comp/gateway",
+        "platform/telegram",
+        "tool/memory",
+        "type/security"
+      ],
       "number": 165047,
-      "state": "open",
-      "title": "[Feature]: Authenticated attachment admission and consent-controlled document processing",
-      "type": "new"
+      "to": [
+        "P3",
+        "area/profiles",
+        "comp/agent",
+        "comp/gateway",
+        "comp/plugins",
+        "platform/telegram",
+        "tool/memory",
+        "type/security"
+      ],
+      "type": "labels"
     },
     {
-      "action": "opened",
-      "event": "issue",
+      "from": 0,
       "number": 165047,
-      "title": "[Feature]: Authenticated attachment admission and consent-controlled document processing",
-      "type": "activity",
-      "user": "Namsaraev"
+      "preview": "Reviewed by execution against `origin/main` (2026-12-06). `git archive origin/main` materialized to a scratch tree; the **real** `TelegramAdapter._cache_inbound_document`, `_cache_observed_media` and `_cache_replied_media` imported from tha",
+      "to": 1,
+      "type": "comments",
+      "user": "jwatson1283"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-06T14:35:14Z",
+  "generated_at": "2026-12-06T15:35:14Z",
   "item_count": 61,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "17 passed, 1 skipped in 0.12s"
+      "signal": "17 passed, 1 skipped in 0.11s"
     },
     "read-restore": {
       "exit": null,
@@ -34,6 +51,6 @@
     }
   },
   "search_count": 4,
-  "sha256": "ad78e1756faaeaee88b08256f216d3ef68d62b5d3ffa94796d0bc48892870379",
+  "sha256": "af7fac291b5b86628335c26a2d1e6f6e931d1b4930cc4d248fff6b02a949fd94",
   "tracked_count": 10
 }
