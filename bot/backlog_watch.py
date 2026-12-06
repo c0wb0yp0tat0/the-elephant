@@ -341,7 +341,7 @@ def main() -> int:
         # rolling search results must not create new/left_scope churn. Only
         # genuinely new items (created after the baseline) are added above.
 
-    receipts = verify() if args.verify else {}
+    receipts = verify() if (baseline or changes) and args.verify else {}
     digest = {
         "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "item_count": len(current_items),
