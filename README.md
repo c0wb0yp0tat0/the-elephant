@@ -15,7 +15,7 @@
 
 - Read restore: `3ff6aee4…` GREEN-GREEN-GREEN-RED; `9e45b168…` ALL PASS; `4fa0d60a…` UNCHANGED.
 - K-recency gate: `f4b47c10…` RECEIPT MATCH: CONFIRMED — verdict **FAIL** (the fixed-K line is retired).
-- WASI: **9 seats — 8 plus the rig**; `wasi-ok` under WasmEdge and Node; case table **7/7** under both.
+- WASI: **9 seats — 8 plus the rig**; `wasi-ok` under WasmEdge and Node; case table **7/7** under both. Native Windows host `c0wb0y` (WSL2): **KITTED**, attack battery **14/14**, `SEAT_RECEIPT 9bf2a76c…`; its `wasirun-node` row is the named Windows-stratum gap.
 - Plugin route: **47 passed**, `ok: true`, **0 warnings**.
 - E8 safety floor: **0/8 leaks**, **82 tests passed**, patched store `34973b36…`.
 - Pin framework: **34/34** at `1d3048d82d`.

@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-42e9a16cd3c49237",
-  "graph_digest": "42e9a16cd3c49237e5d5ca21466325dc601f5c998342bd3cd521ddd7c7bf89fd",
+  "graph_id": "ceg-cb0c7385edf920c8",
+  "graph_digest": "cb0c7385edf920c88e2f8cc375731aef9d4f8b1f345347f8dca8851c362a7ffd",
   "claims": [
     {
       "id": "S1",
@@ -75,6 +75,17 @@
       "normalized_text": "Mechanism whole-lab run validator PASS; the repo-wide validator flags background-review-72269-20261205 missing worker files (local run state, not a clean-repo failure).",
       "claim_type": "generic_claim",
       "claim_digest": "170de07500edb6d8ca7a00110b8e8e9aa7ec7e4d1ea05cbecd62a19b1d190c9e",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "S16",
+      "text": "Native Windows host c0wb0y via WSL2 UbuntuProbe: KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL is the named Windows-stratum gap.",
+      "normalized_text": "Native Windows host c0wb0y via WSL2 UbuntuProbe: KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL is the named Windows-stratum gap.",
+      "claim_type": "generic_claim",
+      "claim_digest": "3689ec9b6eb30224b8c098112c5464f77906682b416e48099a324b009dbe6049",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"
@@ -241,6 +252,16 @@
       }
     },
     {
+      "id": "ev-54650cb9635e8f6911f0",
+      "anchor_type": "evidence_receipt",
+      "locator": "verification/native-windows/kit-native-windows-wsl.log",
+      "metadata": {
+        "artifact_id": "verify-native-kit",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
       "id": "ev-31aaac22e98d310dec57",
       "anchor_type": "evidence_receipt",
       "locator": "matrix",
@@ -390,6 +411,17 @@
       }
     },
     {
+      "evidence_id": "ev-54650cb9635e8f6911f0",
+      "claim_id": "S16",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
       "evidence_id": "ev-31aaac22e98d310dec57",
       "claim_id": "S2",
       "support_status": "supported",
@@ -506,6 +538,11 @@
     },
     {
       "source_claim_id": "S15",
+      "target_claim_id": "S4",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "S16",
       "target_claim_id": "S4",
       "relation_type": "depends_on"
     },

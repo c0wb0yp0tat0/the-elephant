@@ -1,7 +1,7 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-340f8e0a0f43e936",
-  "ledger_digest": "340f8e0a0f43e9362ceaeba773b4909d2639f58c3794f48833c43eca0f8474c7",
+  "ledger_id": "dl-3e87331f4a13c11c",
+  "ledger_digest": "3e87331f4a13c11c2488aa0df4426d7fe30d7ce78726476f2684f8f2d67c3b5b",
   "verification_digest": "584e3c3df2c22b62ecacc346d7e3191a8a909287dd20f7ca9ccc7cb30b98bf1f",
   "verification_manifest": {
     "verify-compression-tests": "5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f",
@@ -90,6 +90,20 @@
       "decision_digest": "6b848c05ba9c0defa1c29f83c00fa6c27539144f4b093b89d672c2785a9eaa31",
       "metadata": {
         "rationale": "Kernel 352 passed with research extras; compression tracked 33/33; mechanism whole-lab PASS; local-state gaps named, not hidden.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d14",
+      "title": "Native Windows seat verified via WSL2 on c0wb0y",
+      "normalized_title": "Native Windows seat verified via WSL2 on c0wb0y",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "f9d3ee74b31f4dc6d18bdf1e7c08029ec414b4d647e44a3021ee607e550608a1",
+      "metadata": {
+        "rationale": "KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL stays a named gap.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
@@ -239,6 +253,11 @@
     },
     {
       "decision_id": "d13",
+      "basis_kind": "decision",
+      "basis_id": "d5"
+    },
+    {
+      "decision_id": "d14",
       "basis_kind": "decision",
       "basis_id": "d5"
     },
@@ -422,6 +441,12 @@
       "decision_id": "d13",
       "to_state": "active",
       "sequence": 18
+    },
+    {
+      "event_id": "evt-dca70581d5f269c5e38b5a6705259474",
+      "decision_id": "d14",
+      "to_state": "active",
+      "sequence": 19
     }
   ],
   "corrections": [],

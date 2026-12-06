@@ -79,6 +79,10 @@ for spec in \
   "verify-compression-tests:verification/compression-eval-tests.log" \
   "verify-mech-whole:verification/mechanism-whole-lab-validate.log" \
   "verify-mech-repo:verification/mechanism-validate-repository.log" \
+  "verify-native-kit:verification/native-windows/kit-native-windows-wsl.log" \
+  "verify-native-battery:verification/native-windows/attack-battery.log" \
+  "verify-native-run:verification/native-windows/run.json" \
+  "verify-native-log:verification/native-windows/run-47618115020.log" \
   "evidence-1204:evidence/xngg-1204-strategy.md" \
   "evidence-1205:evidence/xngg-1205-stack.md" \
   "evidence-axiomatic:evidence/xngg-axiomatic.md" \
@@ -136,6 +140,9 @@ $K --action add-claim --claim-id "S14" --claim-type "empirical" --locator "verif
 $K --action add-claim --claim-id "S15" --claim-type "empirical" --locator "verification/mechanism-whole-lab-validate.log" --stance supports \
   --text "Mechanism whole-lab run validator PASS; the repo-wide validator flags background-review-72269-20261205 missing worker files (local run state, not a clean-repo failure)." \
   --artifact-id "verify-mech-whole"
+$K --action add-claim --claim-id "S16" --claim-type "empirical" --locator "verification/native-windows/kit-native-windows-wsl.log" --stance supports \
+  --text "Native Windows host c0wb0y via WSL2 UbuntuProbe: KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL is the named Windows-stratum gap." \
+  --artifact-id "verify-native-kit"
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id "S5" --target-claim-id "S1" --relation "depends_on"
@@ -152,6 +159,7 @@ $K --action link-claims --claim-id "S12" --target-claim-id "S11" --relation "dep
 $K --action link-claims --claim-id "S13" --target-claim-id "S4" --relation "depends_on"
 $K --action link-claims --claim-id "S14" --target-claim-id "S4" --relation "depends_on"
 $K --action link-claims --claim-id "S15" --target-claim-id "S4" --relation "depends_on"
+$K --action link-claims --claim-id "S16" --target-claim-id "S4" --relation "depends_on"
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id "d0" --title "Explore the rig-grounded strategy" \
@@ -213,6 +221,10 @@ $K --action record-decision --decision-id "d13" --basis-decision-id "d5" \
   --title "Toolchain findings logged and bounded" \
   --rationale "Kernel 352 passed with research extras; compression tracked 33/33; mechanism whole-lab PASS; local-state gaps named, not hidden." \
   --status "active" --verdict "positive"
+$K --action record-decision --decision-id "d14" --basis-decision-id "d5" \
+  --title "Native Windows seat verified via WSL2 on c0wb0y" \
+  --rationale "KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL stays a named gap." \
+  --status "active" --verdict "positive"
 
 # --- export + validate ---
 $K --action export-ceg --output "$DIR/elephant-ceg.json"
@@ -247,6 +259,10 @@ files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","PLAN.md","ANSWER
          "verification/kernel-tests.log","verification/compression-eval-tests.log",
          "verification/mechanism-whole-lab-validate.log",
          "verification/mechanism-validate-repository.log",
+         "verification/native-windows/kit-native-windows-wsl.log",
+         "verification/native-windows/attack-battery.log",
+         "verification/native-windows/run.json",
+         "verification/native-windows/run-47618115020.log",
          "proto/README.md","proto/fams/authority.py","proto/fams/index.py",
          "proto/fams/retrieval.py","proto/test_proto.py",
          "proto/bench_index.py","verification/index-benchmark.json"]
