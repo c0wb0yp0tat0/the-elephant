@@ -27,7 +27,7 @@ python3 bot/backlog_watch.py --dispatch-bench
 
 ## State and outputs
 
-- State: `~/.hermes/state/backlog-watch.json` locally; `bot/state.json` in CI (committed only on change).
+- State: `~/.hermes/state/backlog-watch.json` locally; in CI, `bot/state.json` is restored/saved with `actions/cache` (unique key per run, prefix restore) so tick-by-tick etag/seen-event updates never hit git. The committed `bot/state.json` is the seed; digests and receipts commit only on change.
 - Digest: `bot/outbox/latest.json` + `latest.md`.
 - Receipts: `bot/receipts/` (instrument logs, kernel CEG/decision exports).
 - Ledger: `bot/ledger.db` (gitignored; exports are the durable record).
