@@ -29,8 +29,8 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-ceg.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;claim-evidence-graph-1.0&quot;,
-  &quot;graph_id&quot;: &quot;ceg-3254cacb57f27010&quot;,
-  &quot;graph_digest&quot;: &quot;3254cacb57f27010d763bd032c7cfe7817386b3cc32b23bdbe1ae9486299ef78&quot;,
+  &quot;graph_id&quot;: &quot;ceg-c5ea36a89c574129&quot;,
+  &quot;graph_digest&quot;: &quot;c5ea36a89c5741291b4d5cd88bd53b21b5763f6fbd37029826fced3c5439e838&quot;,
   &quot;claims&quot;: [
     {
       &quot;id&quot;: &quot;S1&quot;,
@@ -51,6 +51,17 @@ img { max-width:100%; }
       &quot;claim_digest&quot;: &quot;3cc100bdb5817091e7162e2a7a38ca37538b7fcd0ef4f433fa55b46efa89e50c&quot;,
       &quot;metadata&quot;: {
         &quot;claim_type&quot;: &quot;decision&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;S11&quot;,
+      &quot;text&quot;: &quot;DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; 5/5 tests pass for tombstones, FTS5 failure index, budgeted reads, and stubs.&quot;,
+      &quot;normalized_text&quot;: &quot;DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; 5/5 tests pass for tombstones, FTS5 failure index, budgeted reads, and stubs.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;02730f9a043e361b488acb5d7b10b8033c329e2b40c5999bd8b9b5c8016875b7&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;empirical&quot;,
         &quot;status&quot;: &quot;supported&quot;
       }
     },
@@ -165,6 +176,16 @@ img { max-width:100%; }
       }
     },
     {
+      &quot;id&quot;: &quot;ev-cb16506861d763d1e1c7&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;verification/proto-tests.log&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;verify-proto-tests&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
       &quot;id&quot;: &quot;ev-31aaac22e98d310dec57&quot;,
       &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
       &quot;locator&quot;: &quot;matrix&quot;,
@@ -250,6 +271,17 @@ img { max-width:100%; }
     {
       &quot;evidence_id&quot;: &quot;ev-b7ddd5f3380bafa2ec52&quot;,
       &quot;claim_id&quot;: &quot;S10&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;evidence_id&quot;: &quot;ev-cb16506861d763d1e1c7&quot;,
+      &quot;claim_id&quot;: &quot;S11&quot;,
       &quot;support_status&quot;: &quot;supported&quot;,
       &quot;metadata&quot;: {
         &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
@@ -351,6 +383,11 @@ img { max-width:100%; }
     {
       &quot;source_claim_id&quot;: &quot;S10&quot;,
       &quot;target_claim_id&quot;: &quot;S6&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;S11&quot;,
+      &quot;target_claim_id&quot;: &quot;S10&quot;,
       &quot;relation_type&quot;: &quot;depends_on&quot;
     },
     {

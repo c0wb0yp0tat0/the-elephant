@@ -1,7 +1,7 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-399adb6e8f81c1e6",
-  "ledger_digest": "399adb6e8f81c1e68eb5f3eea3d588a6f68821f2cf2af6976d0983679548b4dd",
+  "ledger_id": "dl-e779f8b390cf0d2b",
+  "ledger_digest": "e779f8b390cf0d2b1a9067beeafe612eb7b3a355b0d6f72df6ffee754421c73f",
   "verification_digest": "b388b1d7498611c8a313f3ae34e50a3abd94fea0c0e2b20c2418f83976197e96",
   "verification_manifest": {
     "run-record-md": "3e18311f67312f60ff9fafcf3a38c95c5840000a5fe04d346cfbf6b84d77b214",
@@ -32,6 +32,20 @@
       "decision_digest": "d0dbbe4f4857a6d356f95623484dfa04b744896b7690d43e304ffa5286446fc1",
       "metadata": {
         "rationale": "#141876 + #121 + #118 keep the core ask small; local pin + git am until merge.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d10",
+      "title": "DP1-DP3 dependency probe passed",
+      "normalized_title": "DP1-DP3 dependency probe passed",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "69c24406c3ffbee4517c72f3f8999fe59b8a57749c70f0f9995de801beaff244",
+      "metadata": {
+        "rationale": "chain_core imported from memory-chain/; 5/5 tests for tombstones, FTS5 failure index, budgeted reads, and stubs.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
@@ -157,6 +171,11 @@
       "decision_id": "d1",
       "basis_kind": "decision",
       "basis_id": "d0"
+    },
+    {
+      "decision_id": "d10",
+      "basis_kind": "decision",
+      "basis_id": "d5"
     },
     {
       "decision_id": "d2",
@@ -305,6 +324,12 @@
       "decision_id": "d9",
       "to_state": "active",
       "sequence": 13
+    },
+    {
+      "event_id": "evt-89ed1f69dd2fe1fbfbf6d6b823452f32",
+      "decision_id": "d10",
+      "to_state": "active",
+      "sequence": 14
     }
   ],
   "corrections": [],

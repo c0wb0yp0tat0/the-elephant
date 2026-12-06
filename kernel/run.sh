@@ -56,6 +56,9 @@ for spec in \
   "analysis-spine:analysis/spine-and-governance.md" "analysis-red-team:analysis/red-team.md" \
   "analysis-instruments:analysis/instruments-and-generation.md" "analysis-holds:analysis/holds.md" \
   "render-site:render_site.py" "validation-txt:validation.txt" \
+  "proto-readme:proto/README.md" "proto-authority:proto/fams/authority.py" \
+  "proto-index:proto/fams/index.py" "proto-retrieval:proto/fams/retrieval.py" \
+  "proto-test:proto/test_proto.py" "verify-proto-tests:verification/proto-tests.log" \
   "verify-plugin-tests:verification/plugin-tests.log" \
   "verify-plugin-validate:verification/plugin-validate.json" \
   "verify-e8-battery:verification/e8-battery-receipts.json" \
@@ -112,6 +115,9 @@ $K --action add-claim --claim-id "S9" --claim-type "decision" --locator "run-rec
 $K --action add-claim --claim-id "S10" --claim-type "decision" --locator "TRACK-B-KVNLOO.md" --stance supports \
   --text "Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter; no parallel plugin; the fresh repo adds the failure-origin/provenance substrate." \
   --artifact-id "track-b-doc"
+$K --action add-claim --claim-id "S11" --claim-type "empirical" --locator "verification/proto-tests.log" --stance supports \
+  --text "DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; 5/5 tests pass for tombstones, FTS5 failure index, budgeted reads, and stubs." \
+  --artifact-id "verify-proto-tests"
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id "S5" --target-claim-id "S1" --relation "depends_on"
@@ -123,6 +129,7 @@ $K --action link-claims --claim-id "S7" --target-claim-id "S6" --relation "depen
 $K --action link-claims --claim-id "S8" --target-claim-id "S7" --relation "depends_on"
 $K --action link-claims --claim-id "S9" --target-claim-id "S7" --relation "depends_on"
 $K --action link-claims --claim-id "S10" --target-claim-id "S6" --relation "depends_on"
+$K --action link-claims --claim-id "S11" --target-claim-id "S10" --relation "depends_on"
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id "d0" --title "Explore the rig-grounded strategy" \
@@ -167,6 +174,10 @@ $K --action record-decision --decision-id "d9" --basis-decision-id "d5" \
   --title "Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter" \
   --rationale "xngg1021's kudos names this repo; 47 tests and 0 validate warnings on this host; no parallel plugin; the fresh repo adds the substrate." \
   --status "active" --verdict "positive"
+$K --action record-decision --decision-id "d10" --basis-decision-id "d5" \
+  --title "DP1-DP3 dependency probe passed" \
+  --rationale "chain_core imported from memory-chain/; 5/5 tests for tombstones, FTS5 failure index, budgeted reads, and stubs." \
+  --status "active" --verdict "positive"
 
 # --- export + validate ---
 $K --action export-ceg --output "$DIR/elephant-ceg.json"
@@ -196,7 +207,10 @@ files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","PLAN.md","ANSWER
          "verification/k-recency-gate.log","verification/wasi-wasmedge.log",
          "verification/wasi-node.log","verification/wasi-hello.log",
          "verification/kernel-doctor.json","verification/pin-34-reverify.json",
-         "verification/fleet-battery-20261203.md","verification/wasi-bench-20261205.md"]
+         "verification/fleet-battery-20261203.md","verification/wasi-bench-20261205.md",
+         "verification/proto-tests.log",
+         "proto/README.md","proto/fams/authority.py","proto/fams/index.py",
+         "proto/fams/retrieval.py","proto/test_proto.py"]
 out = {"algorithm":"sha256","generated_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"files":{}}
 for rel in files:
     out["files"][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()

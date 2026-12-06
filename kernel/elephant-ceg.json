@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-3254cacb57f27010",
-  "graph_digest": "3254cacb57f27010d763bd032c7cfe7817386b3cc32b23bdbe1ae9486299ef78",
+  "graph_id": "ceg-c5ea36a89c574129",
+  "graph_digest": "c5ea36a89c5741291b4d5cd88bd53b21b5763f6fbd37029826fced3c5439e838",
   "claims": [
     {
       "id": "S1",
@@ -22,6 +22,17 @@
       "claim_digest": "3cc100bdb5817091e7162e2a7a38ca37538b7fcd0ef4f433fa55b46efa89e50c",
       "metadata": {
         "claim_type": "decision",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "S11",
+      "text": "DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; 5/5 tests pass for tombstones, FTS5 failure index, budgeted reads, and stubs.",
+      "normalized_text": "DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; 5/5 tests pass for tombstones, FTS5 failure index, budgeted reads, and stubs.",
+      "claim_type": "generic_claim",
+      "claim_digest": "02730f9a043e361b488acb5d7b10b8033c329e2b40c5999bd8b9b5c8016875b7",
+      "metadata": {
+        "claim_type": "empirical",
         "status": "supported"
       }
     },
@@ -136,6 +147,16 @@
       }
     },
     {
+      "id": "ev-cb16506861d763d1e1c7",
+      "anchor_type": "evidence_receipt",
+      "locator": "verification/proto-tests.log",
+      "metadata": {
+        "artifact_id": "verify-proto-tests",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
       "id": "ev-31aaac22e98d310dec57",
       "anchor_type": "evidence_receipt",
       "locator": "matrix",
@@ -221,6 +242,17 @@
     {
       "evidence_id": "ev-b7ddd5f3380bafa2ec52",
       "claim_id": "S10",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-cb16506861d763d1e1c7",
+      "claim_id": "S11",
       "support_status": "supported",
       "metadata": {
         "artifact_provenance_tier": "external_unverified",
@@ -322,6 +354,11 @@
     {
       "source_claim_id": "S10",
       "target_claim_id": "S6",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "S11",
+      "target_claim_id": "S10",
       "relation_type": "depends_on"
     },
     {

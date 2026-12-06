@@ -29,8 +29,8 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-decisions.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;decision-ledger-1.0&quot;,
-  &quot;ledger_id&quot;: &quot;dl-399adb6e8f81c1e6&quot;,
-  &quot;ledger_digest&quot;: &quot;399adb6e8f81c1e68eb5f3eea3d588a6f68821f2cf2af6976d0983679548b4dd&quot;,
+  &quot;ledger_id&quot;: &quot;dl-e779f8b390cf0d2b&quot;,
+  &quot;ledger_digest&quot;: &quot;e779f8b390cf0d2b1a9067beeafe612eb7b3a355b0d6f72df6ffee754421c73f&quot;,
   &quot;verification_digest&quot;: &quot;b388b1d7498611c8a313f3ae34e50a3abd94fea0c0e2b20c2418f83976197e96&quot;,
   &quot;verification_manifest&quot;: {
     &quot;run-record-md&quot;: &quot;3e18311f67312f60ff9fafcf3a38c95c5840000a5fe04d346cfbf6b84d77b214&quot;,
@@ -61,6 +61,20 @@ img { max-width:100%; }
       &quot;decision_digest&quot;: &quot;d0dbbe4f4857a6d356f95623484dfa04b744896b7690d43e304ffa5286446fc1&quot;,
       &quot;metadata&quot;: {
         &quot;rationale&quot;: &quot;#141876 + #121 + #118 keep the core ask small; local pin + git am until merge.&quot;,
+        &quot;initial_verdict&quot;: &quot;positive&quot;,
+        &quot;verdict&quot;: &quot;positive&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;d10&quot;,
+      &quot;title&quot;: &quot;DP1-DP3 dependency probe passed&quot;,
+      &quot;normalized_title&quot;: &quot;DP1-DP3 dependency probe passed&quot;,
+      &quot;decision_type&quot;: &quot;explore&quot;,
+      &quot;entry_kind&quot;: &quot;decision&quot;,
+      &quot;decision_action&quot;: &quot;explore&quot;,
+      &quot;decision_digest&quot;: &quot;69c24406c3ffbee4517c72f3f8999fe59b8a57749c70f0f9995de801beaff244&quot;,
+      &quot;metadata&quot;: {
+        &quot;rationale&quot;: &quot;chain_core imported from memory-chain/; 5/5 tests for tombstones, FTS5 failure index, budgeted reads, and stubs.&quot;,
         &quot;initial_verdict&quot;: &quot;positive&quot;,
         &quot;verdict&quot;: &quot;positive&quot;
       }
@@ -186,6 +200,11 @@ img { max-width:100%; }
       &quot;decision_id&quot;: &quot;d1&quot;,
       &quot;basis_kind&quot;: &quot;decision&quot;,
       &quot;basis_id&quot;: &quot;d0&quot;
+    },
+    {
+      &quot;decision_id&quot;: &quot;d10&quot;,
+      &quot;basis_kind&quot;: &quot;decision&quot;,
+      &quot;basis_id&quot;: &quot;d5&quot;
     },
     {
       &quot;decision_id&quot;: &quot;d2&quot;,
@@ -334,6 +353,12 @@ img { max-width:100%; }
       &quot;decision_id&quot;: &quot;d9&quot;,
       &quot;to_state&quot;: &quot;active&quot;,
       &quot;sequence&quot;: 13
+    },
+    {
+      &quot;event_id&quot;: &quot;evt-89ed1f69dd2fe1fbfbf6d6b823452f32&quot;,
+      &quot;decision_id&quot;: &quot;d10&quot;,
+      &quot;to_state&quot;: &quot;active&quot;,
+      &quot;sequence&quot;: 14
     }
   ],
   &quot;corrections&quot;: [],

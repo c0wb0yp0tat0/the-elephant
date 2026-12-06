@@ -106,6 +106,12 @@ img { max-width:100%; }
 <td><code>ok</code>; <code>24</code> MCP tools; <code>26</code> schemas; core verification ready</td>
 <td><code>verification/kernel-doctor.json</code></td>
 </tr>
+<tr>
+<td>DP1–DP3 probe</td>
+<td><code>python3 -m pytest proto -q</code></td>
+<td><strong>5 passed</strong>; <code>chain_core</code> imported as a dependency from <code>memory-chain/</code>; tombstones, FTS5 failure index, budgeted reads, stubs</td>
+<td><code>verification/proto-tests.log</code></td>
+</tr>
 </tbody>
 </table>
 <p>Patched store identity: <code>34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec1926d69a7461</code> (<code>57fcfc22</code> + E8), matching the canonical E8 receipt (<code>verification/e8-fix-receipts-canonical.json</code>).</p>

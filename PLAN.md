@@ -38,6 +38,6 @@
 ## Immediate next actions (real work)
 
 1. Obtain kvnloo's frozen `46`-session / `59`-summary replay set (or his runner) and pre-register the next-turn recovery metric. Local sessions are not a substitute.
-2. Draft the DP1–DP3 schema + `Host` interface in a scratch branch; run the cold and WASI tests before any adapter.
+2. Draft the DP1–DP3 schema + `Host` interface in a scratch branch; run the cold and WASI tests before any adapter. **Probe done:** `proto/` passes `5/5` with `chain_core` imported as a dependency from `memory-chain/` (`verification/proto-tests.log`). Next: expand the schema and benchmark the indexed store.
 3. Pre-register the fleet/WASI bench for the new core; keep the Windows gaps as named rows.
 4. Only then write the comment.

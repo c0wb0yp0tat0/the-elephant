@@ -17,6 +17,7 @@
 | E8 head tests | `pytest tests/tools/test_memory_tool.py -q` | **82 passed** | same work block |
 | Pin framework | `1d3048d82d`, 4 suites | **34/34** (12 acceptance + 5 frame + 2 cross-session + 15 matrix) | `verification/pin-34-reverify.json` |
 | Kernel | `academic-research-kernel doctor` | `ok`; `24` MCP tools; `26` schemas; core verification ready | `verification/kernel-doctor.json` |
+| DP1–DP3 probe | `python3 -m pytest proto -q` | **5 passed**; `chain_core` imported as a dependency from `memory-chain/`; tombstones, FTS5 failure index, budgeted reads, stubs | `verification/proto-tests.log` |
 
 Patched store identity: `34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec1926d69a7461` (`57fcfc22` + E8), matching the canonical E8 receipt (`verification/e8-fix-receipts-canonical.json`).
 

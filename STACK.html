@@ -92,7 +92,7 @@ img { max-width:100%; }
 <h3>DP1 — RootLock / storage</h3>
 <ul>
 <li>Append-only journal with a single root writer lock (<code>MEMORY.md.lock</code> pattern), <code>fsync + os.replace</code> atomic writes, directory fsync, and generation CAS. No cross-file lock-ordering deadlocks.</li>
-<li>Seed: <code>chain_core.py</code> <code>Host.lock</code> / <code>read_raw</code> / <code>anchor_path</code> / <code>doc_path</code> and <code>hermes_adapter._held_view</code> / <code>_doc_view</code> (anchor lock held across read + inventory; doc writes through the host's atomic path). See <code>TRACK-B-KVNLOO.md</code>.</li>
+<li>Seed: <code>chain_core.py</code> <code>Host.lock</code> / <code>read_raw</code> / <code>anchor_path</code> / <code>doc_path</code> and <code>hermes_adapter._held_view</code> / <code>_doc_view</code> (anchor lock held across read + inventory; doc writes through the host's atomic path). See <code>TRACK-B-KVNLOO.md</code>. The DP1–DP3 probe imports it from the plugin's <code>memory-chain/</code> subdir and passes 5/5 (<code>proto/</code>, <code>verification/proto-tests.log</code>).</li>
 <li>Indexed retrieval: <code>SQLite WAL + FTS5</code> is the leading candidate (benchmark before committing); the <code>§</code>-delimited flat file remains the interchange format, not the query engine.</li>
 <li>Content-addressed entries: <code>sha256</code> per entry/doc, <code>@doc:topic [sha256:12hex]</code> pointers so compaction stubs and readers can detect drift.</li>
 <li>Fail-closed writes: <code>MemoryStore(..., threat_scanner=UNSCANNED_NOOP)</code> is an explicit opt-in for tests/benches; an unregistered scanner returns a clear error on <code>_mutate</code> instead of silently persisting unscanned text (<code>7428983637</code> §II.A).</li>

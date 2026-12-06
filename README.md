@@ -31,6 +31,7 @@ The RFC closes on the RFC. The `3oltan-seo` pilot is separate. This repo is the 
 - [STRATEGY.md](STRATEGY.md) — the strategy, tracks, success criteria, phases
 - [STACK.md](STACK.md) — DP1–DP5, repo layout, interfaces, data model, verification stack
 - [TRACK-B-KVNLOO.md](TRACK-B-KVNLOO.md) — the fold decision and DP-by-DP mapping onto kvnloo's `port/v0.1`
+- [proto/](proto/) — the DP1–DP3 dependency probe (5/5 tests)
 - [RIG.md](RIG.md) — the evidence inventory and honest limits
 - [PLAN.md](PLAN.md) — execution order and immediate next actions
 - [ANSWER.md](ANSWER.md) — the staged comment (downstream, word-gated)
