@@ -36,5 +36,5 @@ python3 bot/backlog_watch.py --dispatch-bench
 
 - First run prints the baseline and creates the private issue.
 - Second run is silent.
-- A forced state change produces exactly one change report.
+- A forced state change produces exactly one change report; `--replay-events FILE` replays a saved event list through the same path for deterministic tests.
 - Upstream is never written.

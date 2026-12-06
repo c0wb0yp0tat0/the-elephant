@@ -172,7 +172,7 @@ img { max-width:100%; }
 </tr>
 <tr>
 <td>Backlog watchdog (this repo)</td>
-<td>Baseline: <strong>59 items</strong>, <code>0</code> changes; second run: <strong>silent in 3.6s</strong> (ETag <code>304</code>, no rate-limit cost); forced event replay: <strong>1 change in 4.5s</strong> with actor and event. Private issue <code>#1</code> assigned to the operator; upstream read-only.</td>
+<td>Baseline: <strong>59 items</strong>, <code>0</code> changes; second run <strong>silent in 2.3s</strong> (ETag <code>304</code>, no rate-limit cost); forced event replay <strong>1 change</strong>, then silent on repeat. First CI run exposed search-scope churn (55 phantom new/left-scope items) and a <code>/root</code> permission bug in the proto test; both fixed. Private issue <code>#1</code> assigned to the operator; upstream read-only.</td>
 <td><code>bot/</code>, <code>bot/outbox/latest.md</code>, <code>bot/receipts/</code></td>
 </tr>
 <tr>

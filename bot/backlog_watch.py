@@ -25,8 +25,8 @@ import time
 UPSTREAM = "NousResearch/hermes-agent"
 TRACKED = [143379, 141876, 54572, 72269, 116673, 118, 115, 116, 139606, 121543]
 SEARCHES = [
-    "repo:NousResearch/hermes-agent is:open label:tool/memory updated:>={since}",
-    "repo:NousResearch/hermes-agent is:open label:area/compression updated:>={since}",
+    "repo:NousResearch/hermes-agent is:open label:tool/memory",
+    "repo:NousResearch/hermes-agent is:open label:area/compression",
 ]
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STATE = Path.home() / ".hermes" / "state" / "backlog-watch.json"
@@ -266,23 +266,35 @@ def main() -> int:
     ap.add_argument("--record", action="store_true")
     ap.add_argument("--no-issue", action="store_true")
     ap.add_argument("--dispatch-bench", action="store_true")
+    ap.add_argument("--replay-events", type=Path, help="test hook: read events from a JSON file instead of the API")
     args = ap.parse_args()
 
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).date().isoformat()
-    search_nums = set()
-    for query in SEARCHES:
-        search_nums.update(search_numbers(query.format(since=since)))
-    scope = set(TRACKED) | search_nums
-
     state = load_state(args.state)
     previous_items = state.get("items", {})
     baseline = args.baseline or not previous_items
+    baseline_at = state.get("baseline_at")
+    if baseline or not baseline_at:
+        baseline_at = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+        state["baseline_at"] = baseline_at
+    watch_numbers = set(state.get("watch_numbers", [])) | set(TRACKED)
+    if baseline:
+        queries = [f"{q} updated:>={since}" for q in SEARCHES]
+    else:
+        queries = [f"{q} created:>={baseline_at}" for q in SEARCHES]
+    search_nums = set()
+    for query in queries:
+        search_nums.update(search_numbers(query))
+    scope = set(TRACKED) | watch_numbers | search_nums
     changes: list[dict] = []
 
     if args.dispatch_bench:
         subprocess.run(["gh", "workflow", "run", "full-seat-battery.yml", "--repo", "c0wb0yp0tat0/hermes-agent", "--ref", "main"], check=True, timeout=90)
 
     status, etag, events = conditional_events(state.get("etag"))
+    if args.replay_events:
+        events = json.loads(args.replay_events.read_text(encoding="utf-8"))
+        status = 200
     seen = set(state.get("seen_event_ids", []))
     current_items = dict(previous_items)
 
@@ -325,12 +337,9 @@ def main() -> int:
                 current_items[key] = snapshot_issue(number)
                 changes.append({"type": "new", "number": number, "title": current_items[key]["title"], "state": current_items[key]["state"]})
 
-        # Search-scope items that left scope (tracked items never leave).
-        for key in list(current_items):
-            number = int(key)
-            if number not in scope:
-                old = current_items.pop(key)
-                changes.append({"type": "left_scope", "number": number, "title": old.get("title", "")})
+        # Search-scope items that left the rolling search are kept in state:
+        # rolling search results must not create new/left_scope churn. Only
+        # genuinely new items (created after the baseline) are added above.
 
     receipts = verify() if args.verify else {}
     digest = {
@@ -362,6 +371,8 @@ def main() -> int:
         print(render_markdown(digest))
 
     state["items"] = current_items
+    state["watch_numbers"] = sorted(scope)
+    state["baseline_at"] = baseline_at
     state["etag"] = etag or state.get("etag")
     state["seen_event_ids"] = sorted(seen)[-1000:]
     state["search_numbers"] = sorted(search_nums)

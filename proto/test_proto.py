@@ -71,7 +71,11 @@ def test_budgeted_read_and_stub_roundtrip(tmp_path):
 
 
 def test_kvnloo_chain_core_is_a_dependency_not_a_fork():
-    if not Path(PLUGIN_CORE).exists():
+    try:
+        present = Path(PLUGIN_CORE).exists()
+    except OSError:
+        present = False
+    if not present:
         pytest.skip("kvnloo plugin checkout not present on this host")
     import chain_core
     assert chain_core.ENTRY_DELIMITER == "\n§\n"

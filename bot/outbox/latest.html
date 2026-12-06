@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — 2026-12-06T07:21:56Z</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — 2026-12-06T07:29:22Z</title><style>
 :root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
 @media (prefers-color-scheme: light) {
   :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
@@ -27,13 +27,70 @@ img { max-width:100%; }
 .dirlist { list-style:none; padding:0; }
 .dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
-</style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — 2026-12-06T07:21:56Z</h1>
-<p><strong>0 change(s)</strong> across 59 tracked items.</p>
+</style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — 2026-12-06T07:29:22Z</h1>
+<p><strong>55 change(s)</strong> across 58 tracked items.</p>
+<ul>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/160675">#160675</a> new in scope: [Bug]: A disabled MCP server named like a built-in toolset (e.g. <code>memory</code>) strips that toolset from every local/Desktop session</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/160867">#160867</a> new in scope: Approve staged skill and memory writes during live voice conversations</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/160869">#160869</a> new in scope: [Feature]: Approve staged skill/memory writes without leaving the conversation (CLI subcommand + in-turn owner prompt)</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/160945">#160945</a> new in scope: [Bug]: cron agent sessions never get the external memory provider's tools (honcho_*), although the provider registers and activates</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/160957">#160957</a> new in scope: Structured improvement memory for harness edits — predicted-versus-observed outcomes under a stable root cause</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/161163">#161163</a> new in scope: /memory pending lists staged memory writes, but /memory approve|reject <id> report 'No pending memory write with id' for every listed id</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/161218">#161218</a> new in scope: fix(mem0): gateway JSON origin envelope and empty/cron turns are stored as memory facts</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/161287">#161287</a> new in scope: hindsight provider: mirrored built-in memory writes never retire the rows they supersede</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/161520">#161520</a> new in scope: [Bug]: Multiplexed secondary profiles run with the built-in factory identity - SOUL.md, memory and platform_hints never reach the prompt</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/161553">#161553</a> new in scope: Memory hooks refused for the default profile when multiplex_profiles is on (memory_caller_profile_unresolved)</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/161959">#161959</a> new in scope: [Bug]: PM dependency discovery ignores managed memory.provider, syncs drop provider deps</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/161997">#161997</a> new in scope: [background review] A lesson aimed at a locked skill is never shown: the fork is told to put it in a reply that is not published</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/162035">#162035</a> new in scope: THE READ GAP — a safety defect in the memory store</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163542">#163542</a> new in scope: Repeated in-turn compaction has no convergence guard: a turn can compact forever without answering</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163662">#163662</a> new in scope: [Bug]: Route-scoped prompt cap from an aggregator is adopted as the model's context window and persisted — session silently shrinks 1M→100K, then auto-resets</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163706">#163706</a> new in scope: [Bug]: Structural no-op backoff stays armed mid-turn and lets oversized CJK tool loops bypass compression</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163780">#163780</a> new in scope: [Bug]: Codex app-server retains stale thread_id binding after terminal contextWindowExceeded failure</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163788">#163788</a> new in scope: [Bug]: Background idle compaction stays disabled for existing local sessions after enabling global policy</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163834">#163834</a> new in scope: Custom endpoint ignores the exact models.dev entry it already has on disk: qwen4-max resolves to the bare "qwen" catch-all (131,072 instead of 1,000,000)</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163835">#163835</a> new in scope: Custom-endpoint editor cannot clear a stored context_length: blank and explicit null are both no-ops, so an invalid value (1 → below the 64K floor) is permanent from the UI</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163964">#163964</a> new in scope: Compression summaries switch to another language (e.g. Russian) in English sessions; add compression.summary_language</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163966">#163966</a> new in scope: context.engine: <name> silently degrades to the built-in compressor when the engine module has a long docstring (8 KB discovery sniff)</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163982">#163982</a> new in scope: [Bug]: llm_request middleware runs after the reasoning echo pad, so a message-rewriting plugin drops reasoning_content and DeepSeek thinking mode 400s</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163995">#163995</a> new in scope: [Bug]: Auto-reset/compression continuation session does not inherit the parent's user-set title — it gets re-titled by the LLM</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164041">#164041</a> new in scope: [Bug]: context compression summarizes <code>&lt;untrusted_tool_result&gt;</code>-wrapped tool results as raw text (failure marker lost, wrapper text leaks into the fallback summary)</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164106">#164106</a> new in scope: Tracking: storage-area PR reviews and bug triage (Dec 2026)</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164124">#164124</a> new in scope: Context compression: a content-policy-blocked summary should retry on the configured aux fallback chain, not silently degrade</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/162627">#162627</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/162649">#162649</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/162783">#162783</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/162966">#162966</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163079">#163079</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/163479">#163479</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164017">#164017</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164129">#164129</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164161">#164161</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164291">#164291</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164319">#164319</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164387">#164387</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164420">#164420</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164421">#164421</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164450">#164450</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164490">#164490</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164568">#164568</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164591">#164591</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164597">#164597</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164600">#164600</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164608">#164608</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164631">#164631</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164668">#164668</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164740">#164740</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164761">#164761</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164799">#164799</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164830">#164830</a> left scope</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164855">#164855</a> left scope</li>
+</ul>
 <h2>Rig receipts</h2>
 <ul>
-<li><code>read-restore</code> exit=0 — RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9</li>
-<li><code>wasi-case-table</code> exit=0 — RESULT: CASE-TABLE-PASS</li>
-<li><code>proto</code> exit=0 — 18 passed in 0.14s</li>
+<li><code>read-restore</code> exit=None — skipped (instrument not present on this host)</li>
+<li><code>wasi-case-table</code> exit=None — skipped (instrument not present on this host)</li>
+<li><code>proto</code> exit=1 — 1 failed, 17 passed in 0.18s</li>
 </ul>
 <p><em>Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.</em></p>
 <p>@c0wb0yp0tat0</p></article></main></body></html>
