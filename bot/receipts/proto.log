@@ -1,2 +1,30 @@
-..................                                                       [100%]
-18 passed in 0.11s
+....F.............                                                       [100%]
+=================================== FAILURES ===================================
+______________ test_kvnloo_chain_core_is_a_dependency_not_a_fork _______________
+
+    def test_kvnloo_chain_core_is_a_dependency_not_a_fork():
+>       if not Path(PLUGIN_CORE).exists():
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+proto/test_proto.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/pathlib.py:860: in exists
+    self.stat(follow_symlinks=follow_symlinks)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/root/workspace/repos/hermes-memory-chain/memory-chain')
+follow_symlinks = True
+
+    def stat(self, *, follow_symlinks=True):
+        """
+        Return the result of the stat() system call on this path, like
+        os.stat() does.
+        """
+>       return os.stat(self, follow_symlinks=follow_symlinks)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       PermissionError: [Errno 13] Permission denied: '/root/workspace/repos/hermes-memory-chain/memory-chain'
+
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/pathlib.py:840: PermissionError
+=========================== short test summary info ============================
+FAILED proto/test_proto.py::test_kvnloo_chain_core_is_a_dependency_not_a_fork - PermissionError: [Errno 13] Permission denied: '/root/workspace/repos/hermes-memory-chain/memory-chain'
+1 failed, 17 passed in 0.18s

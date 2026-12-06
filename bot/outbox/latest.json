@@ -1,24 +1,327 @@
 {
-  "baseline": true,
-  "changes": [],
+  "baseline": false,
+  "changes": [
+    {
+      "number": 160675,
+      "state": "open",
+      "title": "[Bug]: A disabled MCP server named like a built-in toolset (e.g. `memory`) strips that toolset from every local/Desktop session",
+      "type": "new"
+    },
+    {
+      "number": 160867,
+      "state": "open",
+      "title": "Approve staged skill and memory writes during live voice conversations",
+      "type": "new"
+    },
+    {
+      "number": 160869,
+      "state": "open",
+      "title": "[Feature]: Approve staged skill/memory writes without leaving the conversation (CLI subcommand + in-turn owner prompt)",
+      "type": "new"
+    },
+    {
+      "number": 160945,
+      "state": "open",
+      "title": "[Bug]: cron agent sessions never get the external memory provider's tools (honcho_*), although the provider registers and activates",
+      "type": "new"
+    },
+    {
+      "number": 160957,
+      "state": "open",
+      "title": "Structured improvement memory for harness edits \u2014 predicted-versus-observed outcomes under a stable root cause",
+      "type": "new"
+    },
+    {
+      "number": 161163,
+      "state": "open",
+      "title": "/memory pending lists staged memory writes, but /memory approve|reject <id> report 'No pending memory write with id' for every listed id",
+      "type": "new"
+    },
+    {
+      "number": 161218,
+      "state": "open",
+      "title": "fix(mem0): gateway JSON origin envelope and empty/cron turns are stored as memory facts",
+      "type": "new"
+    },
+    {
+      "number": 161287,
+      "state": "open",
+      "title": "hindsight provider: mirrored built-in memory writes never retire the rows they supersede",
+      "type": "new"
+    },
+    {
+      "number": 161520,
+      "state": "open",
+      "title": "[Bug]: Multiplexed secondary profiles run with the built-in factory identity - SOUL.md, memory and platform_hints never reach the prompt",
+      "type": "new"
+    },
+    {
+      "number": 161553,
+      "state": "open",
+      "title": "Memory hooks refused for the default profile when multiplex_profiles is on (memory_caller_profile_unresolved)",
+      "type": "new"
+    },
+    {
+      "number": 161959,
+      "state": "open",
+      "title": "[Bug]: PM dependency discovery ignores managed memory.provider, syncs drop provider deps",
+      "type": "new"
+    },
+    {
+      "number": 161997,
+      "state": "open",
+      "title": "[background review] A lesson aimed at a locked skill is never shown: the fork is told to put it in a reply that is not published",
+      "type": "new"
+    },
+    {
+      "number": 162035,
+      "state": "open",
+      "title": "THE READ GAP \u2014 a safety defect in the memory store",
+      "type": "new"
+    },
+    {
+      "number": 163542,
+      "state": "open",
+      "title": "Repeated in-turn compaction has no convergence guard: a turn can compact forever without answering",
+      "type": "new"
+    },
+    {
+      "number": 163662,
+      "state": "open",
+      "title": "[Bug]: Route-scoped prompt cap from an aggregator is adopted as the model's context window and persisted \u2014 session silently shrinks 1M\u2192100K, then auto-resets",
+      "type": "new"
+    },
+    {
+      "number": 163706,
+      "state": "open",
+      "title": "[Bug]: Structural no-op backoff stays armed mid-turn and lets oversized CJK tool loops bypass compression",
+      "type": "new"
+    },
+    {
+      "number": 163780,
+      "state": "open",
+      "title": "[Bug]: Codex app-server retains stale thread_id binding after terminal contextWindowExceeded failure",
+      "type": "new"
+    },
+    {
+      "number": 163788,
+      "state": "open",
+      "title": "[Bug]: Background idle compaction stays disabled for existing local sessions after enabling global policy",
+      "type": "new"
+    },
+    {
+      "number": 163834,
+      "state": "open",
+      "title": "Custom endpoint ignores the exact models.dev entry it already has on disk: qwen4-max resolves to the bare \"qwen\" catch-all (131,072 instead of 1,000,000)",
+      "type": "new"
+    },
+    {
+      "number": 163835,
+      "state": "open",
+      "title": "Custom-endpoint editor cannot clear a stored context_length: blank and explicit null are both no-ops, so an invalid value (1 \u2192 below the 64K floor) is permanent from the UI",
+      "type": "new"
+    },
+    {
+      "number": 163964,
+      "state": "open",
+      "title": "Compression summaries switch to another language (e.g. Russian) in English sessions; add compression.summary_language",
+      "type": "new"
+    },
+    {
+      "number": 163966,
+      "state": "open",
+      "title": "context.engine: <name> silently degrades to the built-in compressor when the engine module has a long docstring (8 KB discovery sniff)",
+      "type": "new"
+    },
+    {
+      "number": 163982,
+      "state": "open",
+      "title": "[Bug]: llm_request middleware runs after the reasoning echo pad, so a message-rewriting plugin drops reasoning_content and DeepSeek thinking mode 400s",
+      "type": "new"
+    },
+    {
+      "number": 163995,
+      "state": "open",
+      "title": "[Bug]: Auto-reset/compression continuation session does not inherit the parent's user-set title \u2014 it gets re-titled by the LLM",
+      "type": "new"
+    },
+    {
+      "number": 164041,
+      "state": "open",
+      "title": "[Bug]: context compression summarizes `<untrusted_tool_result>`-wrapped tool results as raw text (failure marker lost, wrapper text leaks into the fallback summary)",
+      "type": "new"
+    },
+    {
+      "number": 164106,
+      "state": "open",
+      "title": "Tracking: storage-area PR reviews and bug triage (Dec 2026)",
+      "type": "new"
+    },
+    {
+      "number": 164124,
+      "state": "open",
+      "title": "Context compression: a content-policy-blocked summary should retry on the configured aux fallback chain, not silently degrade",
+      "type": "new"
+    },
+    {
+      "number": 162627,
+      "title": "docs: add NeoCore to Memory Providers",
+      "type": "left_scope"
+    },
+    {
+      "number": 162649,
+      "title": "plugin-catalog: update NeoCore to 0.3.14 (multilingual recall, neocore_feedback)",
+      "type": "left_scope"
+    },
+    {
+      "number": 162783,
+      "title": "feat(plugin-catalog): add recallic plugin",
+      "type": "left_scope"
+    },
+    {
+      "number": 162966,
+      "title": "test(plugins): conformance suites for platform, memory and context-engine plugin kinds",
+      "type": "left_scope"
+    },
+    {
+      "number": 163079,
+      "title": "fix(agent): refresh memory provider tool routing after initialize",
+      "type": "left_scope"
+    },
+    {
+      "number": 163479,
+      "title": "feat(cron,gateway): profile_context opt-out for cron jobs and webhook routes",
+      "type": "left_scope"
+    },
+    {
+      "number": 164017,
+      "title": "feat(catalog): add projects-hub",
+      "type": "left_scope"
+    },
+    {
+      "number": 164129,
+      "title": "fix(agent): re-evaluate compression backoff as tool history grows",
+      "type": "left_scope"
+    },
+    {
+      "number": 164161,
+      "title": "fix(memory): mirror background-review memory writes to external providers",
+      "type": "left_scope"
+    },
+    {
+      "number": 164291,
+      "title": "fix(agent): a below-floor context window is not a long conversation",
+      "type": "left_scope"
+    },
+    {
+      "number": 164319,
+      "title": "Compaction summaries keep each shell command and its exit code",
+      "type": "left_scope"
+    },
+    {
+      "number": 164387,
+      "title": "fix(agent): scope model.ollama_num_ctx to local runtimes and re-derive on switch_model",
+      "type": "left_scope"
+    },
+    {
+      "number": 164420,
+      "title": "plugin-catalog: add teresis memory provider",
+      "type": "left_scope"
+    },
+    {
+      "number": 164421,
+      "title": "docs(agents): gate instruction text with checks, and measure whether the rest earns context",
+      "type": "left_scope"
+    },
+    {
+      "number": 164450,
+      "title": "feat(desktop): a side chat beside the conversation",
+      "type": "left_scope"
+    },
+    {
+      "number": 164490,
+      "title": "fix(sessions): follow local reset receipts across Bot Chat reads and delivery",
+      "type": "left_scope"
+    },
+    {
+      "number": 164568,
+      "title": "catalog: add Brain Local Memory for personal Hermes chats",
+      "type": "left_scope"
+    },
+    {
+      "number": 164591,
+      "title": "fix(gateway): a cold local restore rebinds an older segment of its own lineage",
+      "type": "left_scope"
+    },
+    {
+      "number": 164597,
+      "title": "fix(compression): re-arm attempt budget after plugin context-engine compaction",
+      "type": "left_scope"
+    },
+    {
+      "number": 164600,
+      "title": "fix(compression): stop grounding from dropping the task summary on restart resumes",
+      "type": "left_scope"
+    },
+    {
+      "number": 164608,
+      "title": "plugin-catalog: holographic 0.39.1",
+      "type": "left_scope"
+    },
+    {
+      "number": 164631,
+      "title": "fix(agent): name the session and warn once when the proactive prune goes stale",
+      "type": "left_scope"
+    },
+    {
+      "number": 164668,
+      "title": "fix(verify): resolve verification state across a session's compression lineage",
+      "type": "left_scope"
+    },
+    {
+      "number": 164740,
+      "title": "fix(memory): make external prefetch timeout configurable",
+      "type": "left_scope"
+    },
+    {
+      "number": 164761,
+      "title": "plugin-catalog: bump hermes-lcm-x to v0.31.2",
+      "type": "left_scope"
+    },
+    {
+      "number": 164799,
+      "title": "feat(skills): add optional coldmemory MCP and MemoryProvider skill",
+      "type": "left_scope"
+    },
+    {
+      "number": 164830,
+      "title": "Compaction hooks can tell the summarizer what to keep (pre_compression, salvage #93391)",
+      "type": "left_scope"
+    },
+    {
+      "number": 164855,
+      "title": "Gateways that report 'context too long' only in the error code now compress and retry instead of failing the turn",
+      "type": "left_scope"
+    }
+  ],
   "event_status": 200,
-  "generated_at": "2026-12-06T07:21:56Z",
-  "item_count": 59,
+  "generated_at": "2026-12-06T07:29:22Z",
+  "item_count": 58,
   "receipts": {
     "proto": {
-      "exit": 0,
-      "signal": "18 passed in 0.14s"
+      "exit": 1,
+      "signal": "1 failed, 17 passed in 0.18s"
     },
     "read-restore": {
-      "exit": 0,
-      "signal": "RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9"
+      "exit": null,
+      "signal": "skipped (instrument not present on this host)"
     },
     "wasi-case-table": {
-      "exit": 0,
-      "signal": "RESULT: CASE-TABLE-PASS"
+      "exit": null,
+      "signal": "skipped (instrument not present on this host)"
     }
   },
-  "search_count": 49,
-  "sha256": "e140f6041713a4e454b1e48eba94d0025b7c1fb19bedd9138ff4306cb71ecd08",
+  "search_count": 48,
+  "sha256": "2120e60d291ddcbfe04f6608a5d9b9106b654b91a5b9429941116e47667a35ee",
   "tracked_count": 10
 }
