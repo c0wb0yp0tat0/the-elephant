@@ -1,11 +1,31 @@
 {
-  "baseline": true,
-  "changes": [],
+  "baseline": false,
+  "changes": [
+    {
+      "number": 164947,
+      "state": "open",
+      "title": "voice-live: long spoken requests lose their beginning when delegated",
+      "type": "new"
+    }
+  ],
   "event_status": 200,
-  "generated_at": "2026-12-06T07:35:29Z",
-  "item_count": 59,
-  "receipts": {},
-  "search_count": 49,
-  "sha256": "f7dcdcd304e17957660932a8e849b24313f9ebdfc06111b39113adac6d1a302f",
+  "generated_at": "2026-12-06T08:35:06Z",
+  "item_count": 60,
+  "receipts": {
+    "proto": {
+      "exit": 0,
+      "signal": "17 passed, 1 skipped in 0.25s"
+    },
+    "read-restore": {
+      "exit": null,
+      "signal": "skipped (instrument not present on this host)"
+    },
+    "wasi-case-table": {
+      "exit": null,
+      "signal": "skipped (instrument not present on this host)"
+    }
+  },
+  "search_count": 3,
+  "sha256": "01f5b411a85c4c5512462e77e1aa4872ebd72b42b4b28e91c936d9332f76b4b3",
   "tracked_count": 10
 }

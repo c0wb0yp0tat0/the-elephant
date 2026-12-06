@@ -1,25 +1,25 @@
 {
-  "digest_sha256": "d48e6aabcde8fd13a59c765fce80a9526ce7d6e86e9528bf687d1442e8a6e43f",
+  "digest_sha256": "1213bd81a5a53bb42006e2460f9c6c5089a9418d20b48bc1f6f0fa7f639ea5fe",
   "human_gate": "private issue; no upstream writes",
   "instruments": {
     "proto": {
       "exit": 0,
-      "signal": "18 passed in 0.11s"
+      "signal": "17 passed, 1 skipped in 0.25s"
     },
     "read-restore": {
-      "exit": 0,
-      "signal": "RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9"
+      "exit": null,
+      "signal": "skipped (instrument not present on this host)"
     },
     "wasi-case-table": {
-      "exit": 0,
-      "signal": "RESULT: CASE-TABLE-PASS"
+      "exit": null,
+      "signal": "skipped (instrument not present on this host)"
     }
   },
   "kernel": {
     "ceg_valid": true,
-    "decision_count": 2,
+    "decision_count": 1,
     "decisions_valid": true,
-    "event_count": 2
+    "event_count": 1
   },
   "mechanisms": {
     "fired": 40,
