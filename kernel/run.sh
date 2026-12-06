@@ -171,7 +171,7 @@ $K --action add-claim --claim-id "S21" --claim-type "empirical" --locator "verif
   --text "Chain probes: 18/18 tests; derived-artifact sweep flags summaries/embeddings/profiles; stale-generation, phantom-tool and reorder guards; FTS5 matches a trusted flat scan under differential, reversed-order, and round-trip admission." \
   --artifact-id "verify-proto-tests"
 $K --action add-claim --claim-id "S22" --claim-type "empirical" --locator "bot/outbox/latest.json" --stance supports \
-  --text "Backlog watchdog: baseline 59 items, ETag 304 silence in 3.6s, forced event replay 1 change in 4.5s with actor; private issue #1 assigned to the operator; upstream read-only." \
+  --text "Backlog watchdog: baseline 59 items, ETag 304 silence in 2.3s, forced event replay 1 change then silent; CI runs 47624039879 + 47624092407 success with no commits and no issue comments; private issue #1 assigned; upstream read-only." \
   --artifact-id "bot-digest"
 
 # --- links (acyclic) ---
@@ -283,7 +283,7 @@ $K --action record-decision --decision-id "d19" --basis-decision-id "d5" \
   --status "active" --verdict "positive"
 $K --action record-decision --decision-id "d20" --basis-decision-id "d5" \
   --title "Human-gated backlog watchdog live" \
-  --rationale "ETag events poll upstream read-only; rig instruments and kernel receipts on change; private issue #1 is the human gate; full seat battery dispatch is human-approved." \
+  --rationale "ETag events poll upstream read-only; rig instruments and kernel receipts on change; private issue #1 is the human gate; full seat battery dispatch is human-approved; two CI runs completed with no commits and no issue noise." \
   --status "active" --verdict "positive"
 
 # --- export + validate ---

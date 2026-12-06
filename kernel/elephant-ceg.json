@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-8b091b87e8896ad7",
-  "graph_digest": "8b091b87e8896ad7edd404f1c1590a290f1c211cb8da1977374e479656f49e57",
+  "graph_id": "ceg-fad6ee3404d15bef",
+  "graph_digest": "fad6ee3404d15bef7a22e37f30cf7b5f93467a956a46495648979cbbae9a573f",
   "claims": [
     {
       "id": "S1",
@@ -159,10 +159,10 @@
     },
     {
       "id": "S22",
-      "text": "Backlog watchdog: baseline 59 items, ETag 304 silence in 3.6s, forced event replay 1 change in 4.5s with actor; private issue #1 assigned to the operator; upstream read-only.",
-      "normalized_text": "Backlog watchdog: baseline 59 items, ETag 304 silence in 3.6s, forced event replay 1 change in 4.5s with actor; private issue #1 assigned to the operator; upstream read-only.",
+      "text": "Backlog watchdog: baseline 59 items, ETag 304 silence in 2.3s, forced event replay 1 change then silent; CI runs 47624039879 + 47624092407 success with no commits and no issue comments; private issue #1 assigned; upstream read-only.",
+      "normalized_text": "Backlog watchdog: baseline 59 items, ETag 304 silence in 2.3s, forced event replay 1 change then silent; CI runs 47624039879 + 47624092407 success with no commits and no issue comments; private issue #1 assigned; upstream read-only.",
       "claim_type": "generic_claim",
-      "claim_digest": "0a2486ec4be182d265ab290308c62ec68367aceabbf0bcb6ed4bde38153da389",
+      "claim_digest": "a52b332cf916f82980a8cdaa353ee387e7568c3b04ba05a5c7130c89d732242f",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"

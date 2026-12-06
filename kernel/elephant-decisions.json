@@ -1,7 +1,7 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-ffe780182056e163",
-  "ledger_digest": "ffe780182056e163ba8ce159bc751bda7b9e756aa79a9e97032ef4c970f08592",
+  "ledger_id": "dl-5e22126a680fd484",
+  "ledger_digest": "5e22126a680fd4847b283104e05f834b1265767db6711e14c2895a14e08b2572",
   "verification_digest": "a74166d4f4f9c66762835acc87d8c35e49f867136aa140e9437f7d28edb7b764",
   "verification_manifest": {
     "verify-compression-tests": "5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f",
@@ -201,7 +201,7 @@
       "decision_action": "explore",
       "decision_digest": "9384b81157f8fea853a9ec930ea4f210ed007efe09e4c446cf4155a27eb4a0a3",
       "metadata": {
-        "rationale": "ETag events poll upstream read-only; rig instruments and kernel receipts on change; private issue #1 is the human gate; full seat battery dispatch is human-approved.",
+        "rationale": "ETag events poll upstream read-only; rig instruments and kernel receipts on change; private issue #1 is the human gate; full seat battery dispatch is human-approved; two CI runs completed with no commits and no issue noise.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
