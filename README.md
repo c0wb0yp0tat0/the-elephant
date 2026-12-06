@@ -1,46 +1,39 @@
-# The Elephant
+# Failure-as-Memory + Governed State
 
-**The elephant is the whole thing xngg1021 named in section 2 — not a Q&A digest.** It is an ecosystem whose contribution queue outruns its governance, and the answer already in the comment: drop the illusion, take full ownership of your own stack, stop feeding the queue, and ship dependable tools for real people. There is no second, bigger elephant; the strategy is already in the comment.
+**Private strategy and stack repo.** The elephant xngg1021 named is a fresh, harness-neutral home for failure-origin memory and governed state — not a bigger `MEMORY.md`, and not a comment. The strategy is in [STRATEGY.md](STRATEGY.md), the stack in [STACK.md](STACK.md), and the evidence in [RIG.md](RIG.md).
 
-**This private repo is the surface for that elephant** — everything from "Naming the elephant in the room" through the closing wish. The RFC is where the RFC closes; the 3oltan-seo pilot is separate. Private, word-gated.
+**Read it rendered:** [index.html](index.html) is the hub. Every document has a human-readable HTML twin; the markdown sources sit next to them.
 
-**Read it rendered:** [index.html](index.html) is the hub. Every document has a human-readable HTML twin — [ANSWER.html](ANSWER.html), [PLAN.html](PLAN.html), [NAVIGATION.html](NAVIGATION.html), [run-record.html](run-record.html), [capture.html](capture.html), [analysis/](analysis/), [workers/](workers/), and the [kernel/](kernel/) evidence and receipts. The markdown sources sit next to them.
+## The strategic choice
 
-## The stance — ownership
+- **Track A — core safety floor:** `#141876` + `#121` chokepoints + the `#118` minimal seam. Small, surgical, and frozen.
+- **Track B — plugin route:** `kvnloo/hermes-memory-chain` `port/v0.1`, already split into pure-stdlib `chain_core.py` + thin `hermes_adapter.py`. Verified here: **47/47 tests**, `validate ok: true`, **0 warnings**.
+- **Track C — fresh repo:** Failure-as-Memory + Governed State, with an indexed schema from day one, failure-origin/cross-card wall ledgers (`#115–#116`), origin-authority planes, enforced tombstones, and pre-action guards.
+- **Track D — field and bench:** `3oltan-seo`'s contour, the fleet, the WASI bench, the `46`-session replay, ACES to the knee.
 
-Drop any illusion of relying on upstream maintainers; take full ownership of our own stack. The measure is relief in production for real people, not movement in a 54,000-item backlog.
+## Verified on this host (2026-12-06)
 
-## Q1 · Cherry-picks — No new offers
+- Read restore: `3ff6aee4…` GREEN-GREEN-GREEN-RED; `9e45b168…` ALL PASS; `4fa0d60a…` UNCHANGED.
+- K-recency gate: `f4b47c10…` RECEIPT MATCH: CONFIRMED — verdict **FAIL** (the fixed-K line is retired).
+- WASI: `wasi-ok` under WasmEdge and Node; case table **7/7** under both.
+- Plugin route: **47 passed**, `ok: true`, **0 warnings**.
+- E8 safety floor: **0/8 leaks**, **82 tests passed**, patched store `34973b36…`.
+- Pin framework: **34/34** at `1d3048d82d`.
+- Kernel: `ok`, **24** MCP tools, **26** schemas.
+- Public posting from this strategy run: **none** — the 2026-12-05 assembled reply is already live (`7441120986`); the measured answer to the finale is staged and word-gated.
 
-Unreviewed self-merges drive chain-reaction regressions faster than external cherry-picks will ever be read. Snapshot (2026-12-05): 82,623 commits, 29,592 files, 34,273 open PRs, 20,081 open issues (54,354 open items), 60,600 closed-unmerged PRs; 9/9 non-catalog code PRs in the latest ten merges self-merged with zero human approvals. The cascades — this thread's read-deletion, the 256K cap, the stream-hook double print, the #106742 cutover, #119112 vs #121543 — are the proof. The #54572 offer stands as-is; nothing new is offered.
+## Boundary
 
-## Q2 · Plugin-first — Yes, 100%
-
-Stop waiting for permission; command our roadmap. #141876 and the tiny hook seam stay queued as a courtesy; our schedule decouples. Host-level fixes get a pinned commit + our own `git am` stack locally. Durable ideas go to zero-host-import, pure-stdlib standalone repos with thin adapters for Hermes, MCP, or plain CLI. The can't-do list is the boundary.
-
-## Q3 · Triage mislabels — Don't waste energy
-
-Absentee governance, not a labeling-script bug: #164199 stamped P3 with an unrelated area label; #161554 at zero replies; #112628 relabeled for two months; 172 post-#106742 reports routed to a closed issue; the only comprehensive tracker for 227 open regressions (#143547) kept alive voluntarily by dokterdok. Our #54572/#72269 verification comments stand.
-
-## The closing wish
-
-Take it out of the issue queue and into the real world; land cleanly in production; serve the offline community and practitioners. Shipping dependable tools for real people matters more than waiting on a merge button in a 54,000-item backlog.
-
-## Gate status
-
-- Run validator: **PASS**
-- Kernel claim–evidence graph and decision ledger: **valid**
-- SHA-bound receipts: **all match**
-- Cold-reader discovery probe: **PASS**
-- Public posting: **none** — the answer posts only on the pair's word
+The RFC closes on the RFC. The `3oltan-seo` pilot is separate. This repo is the strategy and stack for the fresh harness-neutral substrate. The public comment is downstream and word-gated.
 
 ## Read next
 
-- [ANSWER.md](ANSWER.md) — the staged measured answer
-- [PLAN.md](PLAN.md) — what it takes, full section 2
-- [NAVIGATION.md](NAVIGATION.md) — the full map
+- [STRATEGY.md](STRATEGY.md) — the strategy, tracks, success criteria, phases
+- [STACK.md](STACK.md) — DP1–DP5, repo layout, interfaces, data model, verification stack
+- [RIG.md](RIG.md) — the evidence inventory and honest limits
+- [PLAN.md](PLAN.md) — execution order and immediate next actions
+- [ANSWER.md](ANSWER.md) — the staged comment (downstream, word-gated)
 - [run-record.md](run-record.md) — the 40/8 run and its evidence
-- [kernel/evidence/section-2.md](kernel/evidence/section-2.md) — the captured source
 - [kernel/receipts.json](kernel/receipts.json) — the byte-pins
 
 **Gate:** nothing posts publicly except on the pair's word.

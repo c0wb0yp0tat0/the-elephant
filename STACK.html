@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Stack plan — Failure-as-Memory + Governed State (private, 2026-12-06)</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
+</style></head><body><nav><a href="./index.html">Home</a><a href="./NAVIGATION.html">Map</a><a href="./ANSWER.html">Answer</a><a href="./PLAN.html">Plan</a><a href="./run-record.html">Run record</a><a href="./kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Stack plan — Failure-as-Memory + Governed State (private, 2026-12-06)</h1>
+<p><strong>Design rule:</strong> Nam Pyo Suh's lower-triangular cut (<code>FR = [A] DP</code>): lower primitives never import upper runtime layers. DP1–DP3 are pure stdlib; DP4–DP5 are thin host wiring. The rule is enforced by AST import tests, not by convention (<code>evidence/xngg-axiomatic.md</code>).</p>
+<h2>Functional requirements → design parameters</h2>
+<table>
+<thead>
+<tr>
+<th>FR</th>
+<th>DP1 RootLock</th>
+<th>DP2 Origin+Tombstone</th>
+<th>DP3 PureStub</th>
+<th>DP4 CompactHook</th>
+<th>DP5 ThinGlue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR1 Atomic chain I/O</td>
+<td>X</td>
+<td>.</td>
+<td>.</td>
+<td>.</td>
+<td>.</td>
+</tr>
+<tr>
+<td>FR2 Origin + revocation</td>
+<td>X</td>
+<td>X</td>
+<td>.</td>
+<td>.</td>
+<td>.</td>
+</tr>
+<tr>
+<td>FR3 Stub formatting</td>
+<td>X</td>
+<td>.</td>
+<td>X</td>
+<td>.</td>
+<td>.</td>
+</tr>
+<tr>
+<td>FR4 Chunked fallback</td>
+<td>X</td>
+<td>.</td>
+<td>X</td>
+<td>X</td>
+<td>.</td>
+</tr>
+<tr>
+<td>FR5 Closed telemetry</td>
+<td>X</td>
+<td>X</td>
+<td>X</td>
+<td>X</td>
+<td>X</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>DP1–DP3 (pure-stdlib core):</strong> zero <code>agent/*</code>, <code>tools/*</code>, <code>approval/*</code>, <code>hermes_cli/*</code>, <code>hermes_*</code> imports; plain dicts/strings across the line; standalone-testable in milliseconds; the exact production bytes run cold and under WASI.</li>
+<li><strong>DP4–DP5 (host wiring):</strong> the <code>~62</code>-line seam (kvnloo's current series: <code>+94/-7</code> in 6 files) supplies hooks and host services; adapters stay thin.</li>
+</ul>
+<h2>Components</h2>
+<h3>DP1 — RootLock / storage</h3>
+<ul>
+<li>Append-only journal with a single root writer lock (<code>MEMORY.md.lock</code> pattern), <code>fsync + os.replace</code> atomic writes, directory fsync, and generation CAS. No cross-file lock-ordering deadlocks.</li>
+<li>Indexed retrieval: <code>SQLite WAL + FTS5</code> is the leading candidate (benchmark before committing); the <code>§</code>-delimited flat file remains the interchange format, not the query engine.</li>
+<li>Content-addressed entries: <code>sha256</code> per entry/doc, <code>@doc:topic [sha256:12hex]</code> pointers so compaction stubs and readers can detect drift.</li>
+<li>Fail-closed writes: <code>MemoryStore(..., threat_scanner=UNSCANNED_NOOP)</code> is an explicit opt-in for tests/benches; an unregistered scanner returns a clear error on <code>_mutate</code> instead of silently persisting unscanned text (<code>7428983637</code> §II.A).</li>
+</ul>
+<h3>DP2 — Origin + Tombstone</h3>
+<ul>
+<li>Keyed state transitions with origin authority: user-only invariant plane (read-only to background review and autonomous turns), keyed mutable working-state plane, and append-only provenance.</li>
+<li>Tombstones are first-class records, not deleted text. A revoked fact cannot be re-inserted by <code>background_review.py</code> or a stale compaction summary (<code>#116788</code>).</li>
+<li>Failure-origin record: <code>guard/host/tool</code>, failure signature, fix, owner, provenance, timestamps, content hash. Cross-card wall ledger (<code>#115–#116</code>) links occurrences across sessions/cards.</li>
+</ul>
+<h3>DP3 — PureStub / retrieval</h3>
+<ul>
+<li>Budgeted reads: per-call char cap/pagination for chain docs; no whole-file loads into context.</li>
+<li>Compaction stubs name the doc and the exact re-read call (<code>memory(action="read", doc="&lt;name&gt;")</code>), with content-hash drift detection.</li>
+<li>Retrieval API returns plain dicts/strings: <code>search(query, budget)</code>, <code>read(name, cursor, budget)</code>, <code>lookup_failure(signature)</code>, <code>resolve(origin)</code>.</li>
+</ul>
+<h3>DP4 — CompactionHook / pre-action guard</h3>
+<ul>
+<li><code>pre_tool_call</code> enforcement: at failure time, look up prior occurrences before rerouting or escalating. Post-hoc reflection alone is explicitly rejected (<code>#41963</code>).</li>
+<li>Compaction hook writes provenance-bearing stubs; <code>on_compaction_stub</code> normalizes <code>target</code>/<code>action</code> so the taught call form actually triggers (<code>7428983637</code> §II.B.1).</li>
+<li>Telemetry denominator closed: plugin-handled reads and anchor-gate refusals are recorded before early returns (<code>7428983637</code> §II.B.4).</li>
+</ul>
+<h3>DP5 — ThinGlue / adapters</h3>
+<ul>
+<li><code>adapters/hermes/</code>: hook bus + store veto seam; receives <code>host</code> (re-entry, scanner, feature gate, write-approval) and <code>store</code> (lock, raw read, parser, paths) from the seam. No private core imports.</li>
+<li><code>adapters/cli/</code>: plain CLI entrypoint; <code>UNSCANNED_NOOP</code> only when explicitly requested.</li>
+<li><code>adapters/mcp/</code>: MCP server exposing the same core.</li>
+<li><code>adapters/wasi/</code>: the scorer/classifier module + <code>deploy.sh</code>; the seat declares kernel/arch, verifies module and kit hashes on itself, prints <code>SEAT_RECEIPT</code>. No file locking/subprocess under WASI — the read path and classifier only.</li>
+<li><code>adapters/ci/</code>: cold-checkout runner and fleet matrix.</li>
+</ul>
+<h2>Proposed repo layout</h2>
+<pre><code>failure-as-memory/            # working name; operator's call
+  core/                       # DP1-DP3, pure stdlib
+    storage.py  authority.py  retrieval.py  stubs.py  schema.py
+  adapters/
+    hermes/  cli/  mcp/  wasi/  ci/
+  schema/                     # SQLite migrations + JSON schemas
+  tests/                      # unit, contract, cold, cross-runtime, adversarial
+  bench/                      # fleet matrix, WASI, replay, pre-registration
+  receipts/                   # kernel lineage/CEG/decisions, seat receipts
+  docs/                       # design, provenance, can't-do list, credits
+  README.md  LICENSE  pyproject.toml
+</code></pre>
+<h2>Interfaces (the line between core and host)</h2>
+<ul>
+<li><code>Host</code> callbacks (from <code>chain_core.py</code>): <code>anchor_path</code>, <code>lock</code>, <code>read_raw</code>, <code>parse_entries</code>, <code>scan</code>, <code>feature_enabled</code>, <code>write_approval_on</code>, <code>core_read</code>, <code>write_doc</code>. New: <code>atomic_write_text</code>, <code>scan_for_threats</code>, <code>first_threat_message</code>, <code>host_feature_enabled</code> (per <code>8a34765c</code>).</li>
+<li>Hook names: <code>memory_tool_call</code>, <code>transform_memory_schema</code>, <code>transform_memory_block</code>, <code>transform_compaction_stub</code>, <code>pre_tool_call</code> (<code>memory_store_write</code>, <code>memory_prompt_read</code>).</li>
+<li>Call normalization: <code>effective_target = target or "memory"</code>; <code>effective_action = action or ("read" if doc and not operations else None)</code> in both callbacks (<code>7428983637</code> §II.B.1).</li>
+<li>Anchor inventory: hold the anchor lock across read + inventory scan; extract referenced doc names from raw anchor entries while keeping <code>resp["entries"]</code> masked (<code>7428983637</code> §II.B.2).</li>
+</ul>
+<h2>Data model (proposed; validate before build)</h2>
+<ul>
+<li><code>failures(id, signature, guard, host, tool, first_seen, last_seen, owner, origin, content_hash)</code></li>
+<li><code>occurrences(id, failure_id, session_id, card_id, cycle, evidence_ref, created_at)</code></li>
+<li><code>fixes(id, failure_id, description, commit_ref, verified_by, verified_at)</code></li>
+<li><code>tombstones(id, target_ref, reason, origin, created_at, revoked_by)</code> — append-only; resurrection attempts are logged.</li>
+<li><code>provenance(entity, activity, edge, digest, verification_status, topology_status)</code> — mirrors the kernel lineage contract (<code>valid_dag</code>, <code>fully_verified</code>).</li>
+<li><code>docs(name, generation, sha256, char_count, updated_at)</code> and <code>chunks(doc_id, ordinal, text, embedding_ref)</code> for budgeted retrieval.</li>
+</ul>
+<h2>Verification stack (the part that makes it real)</h2>
+<ul>
+<li><strong>Pre-registration:</strong> expected receipts committed before runs (<code>PRE-REGISTRATION.json</code> pattern); divergence is a finding, never an edited expectation.</li>
+<li><strong>Cold checkout:</strong> fresh sparse checkout at the exact head; no repo layout or history; host services stubbed at the seam; the same tests run.</li>
+<li><strong>Adversarial arm:</strong> the stale mutant must return <code>FINDING</code> (<code>stale_reads: 50</code>, <code>phantom_reads: 0</code>, exit 1). If it returns ALL PASS, the instrument is broken — HARNESS-FAULT.</li>
+<li><strong>Cross-runtime:</strong> CPython, WasmEdge, wasm3, Node built-in WASI; same module bytes; case table <code>7/7</code>; <code>126</code>-row transcript agreement <code>1.0</code>; <code>RUNTIME-INVARIANT</code>.</li>
+<li><strong>Fleet matrix:</strong> 8 seats + WSL; per-seat <code>kit_sha256</code> + <code>SEAT_RECEIPT</code>; gaps named (github-windows, avrea-windows, WSL <code>wasirun-node</code>), never pooled.</li>
+<li><strong>Independent review:</strong> blind label pass, independent judge (<code>90%</code> agreement or UNSCORED), 3-lane red-team rotation; round-2 re-score on receipts.</li>
+<li><strong>Kernel:</strong> lineage receipts (<code>valid_dag</code>/<code>fully_verified</code>), CEG valid, decision ledger valid with negative results; the kernel is the carriage, not the evidence.</li>
+<li><strong>40/8:</strong> all 40 mechanisms fire with observable evidence; MIS-FIRES self-accounted; the loop stops at its knee.</li>
+</ul>
+<h2>Deployment and rollback</h2>
+<ul>
+<li><code>bash kit/deploy.sh user@host</code>: seat declares kernel/arch → runtime provisioned → module + kit copied → hashes verified on the seat → instrument + battery run → <code>SEAT_RECEIPT</code> printed.</li>
+<li>Writes only to the user's home (<code>~/wasm</code>, optional <code>~/.wasmedge</code>); no sudo, no services, no cron; removal is deleting the copied directory.</li>
+<li>Two-way doors everywhere: additive repos, staged answers, reversible adapters. Public surfaces move only on the operator's word.</li>
+</ul>
+<h2>Security and provenance</h2>
+<ul>
+<li>Threat scanning is a host callback; core never imports the scanner. Fail-closed by default; <code>UNSCANNED_NOOP</code> is explicit.</li>
+<li>No secrets in receipts; private repo names never appear in public comments.</li>
+<li>Credits: Finn763 (<code>#116673</code> chain-doc design), jfugalde (read hardening), kvnloo (boundary semantics, <code>/pin</code>, seam, plugin), 3oltan-seo (field contour), ZacharyThomasStone (cold reruns), xngg1021 (architectural cuts, kernel, public-domain input).</li>
+</ul></article></main></body></html>

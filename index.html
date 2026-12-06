@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Elephant — the measured answer</title>
+<title>Failure-as-Memory + Governed State — strategy &amp; stack</title>
 <style>
   :root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
   @media (prefers-color-scheme: light) {
@@ -11,7 +11,7 @@
   }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
-  main { max-width: 780px; margin: 0 auto; padding: 40px 20px 80px; }
+  main { max-width: 800px; margin: 0 auto; padding: 40px 20px 80px; }
   h1 { font-size: 2rem; line-height:1.2; margin: 0 0 8px; }
   h2 { font-size: 1.15rem; margin: 34px 0 10px; }
   p { margin: 10px 0; }
@@ -27,79 +27,61 @@
   ul { padding-left: 1.2em; }
   li { margin: 6px 0; }
   code { background: color-mix(in srgb, var(--card) 80%, var(--line)); padding:1px 5px; border-radius:5px; font-size:.9em; }
-  img { max-width:100%; border-radius:12px; border:1px solid var(--line); margin-top:10px; }
   .foot { margin-top:36px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:.92rem; }
 </style>
 </head>
 <body>
 <main>
-  <h1>The Elephant</h1>
-  <p class="sub">The elephant is the whole thing xngg1021 named — not a Q&A digest. This private repo is its surface; the RFC closes on the RFC, and the 3oltan-seo pilot is separate. Word-gated.</p>
+  <h1>Failure-as-Memory + Governed State</h1>
+  <p class="sub">Private strategy and stack for the harness-neutral substrate xngg1021 recommended: close the RFC small, harden the plugin route, and give failure-origin memory, pre-action guards, indexed retrieval, and enforced revocation their own home. The comment is downstream.</p>
 
   <div class="card">
-    <span class="tag">The elephant</span>
-    <h3>The whole thing xngg named — not a Q&A digest.</h3>
-    <p>An ecosystem whose contribution queue outruns its governance, and the answer already in the comment: drop the illusion, take full ownership of your own stack, stop feeding the queue, and ship dependable tools for real people. There is no second, bigger elephant; the strategy is already in the comment.</p>
+    <span class="tag">Track A · Core safety floor</span>
+    <h3>Keep core small.</h3>
+    <p>#141876 + #121 chokepoints + the #118 minimal seam. E8 battery <strong>0/8 leaks</strong>, <strong>82 tests</strong>, pin <strong>34/34</strong>. Lean @doc: only if it wins the arena replay.</p>
   </div>
 
   <div class="card">
-    <span class="tag">The stance</span>
-    <h3>Drop the illusion. Take full ownership of our own stack.</h3>
-    <p>The measure is relief in production for real people, not movement in a 54,000-item backlog.</p>
+    <span class="tag">Track B · Plugin route</span>
+    <h3>The bridge, not the destination.</h3>
+    <p>kvnloo/hermes-memory-chain port/v0.1: pure-stdlib <code>chain_core.py</code> + thin <code>hermes_adapter.py</code>. Verified here: <strong>47/47 tests</strong>, <code>validate ok: true</code>, <strong>0 warnings</strong>. Next: CI, install path, atomic-write callback, 3oltan-seo trial.</p>
   </div>
 
   <div class="card">
-    <span class="tag">Q1 · Cherry-picks</span>
-    <h3>No new offers.</h3>
-    <p>Unreviewed self-merges drive chain-reaction regressions faster than external cherry-picks will ever be read. Snapshot (2026-12-05): 82,623 commits, 29,592 files, 34,273 open PRs, 20,081 open issues (54,354 open items), 60,600 closed-unmerged PRs; 9/9 non-catalog code PRs in the latest ten merges self-merged with zero human approvals.</p>
-    <p>The cascades are the proof: this thread's read-deletion, the 256K cap, the stream-hook double print, the #106742 cutover, #119112 sitting at zero reviews while #121543 self-merged. The #54572 offer stands as-is; nothing new is offered.</p>
+    <span class="tag">Track C · Fresh repo</span>
+    <h3>Failure-as-Memory + Governed State.</h3>
+    <p>Indexed schema from day one. Failure-origin/cross-card wall ledger (#115–#116), origin-authority planes, enforced tombstones, pre-action guards, budgeted retrieval. DP1–DP3 pure stdlib; DP4–DP5 thin host wiring. Same bytes cold, CLI, MCP, CI, and WASI.</p>
   </div>
 
   <div class="card">
-    <span class="tag">Q2 · Plugin-first</span>
-    <h3>Yes — 100%. Command our own roadmap.</h3>
-    <p>#141876 and the tiny hook seam stay queued as a good-faith courtesy; our schedule decouples completely. Host-level fixes (#54572, #141876, the seam) get a pinned verified commit and our own <code>git am</code> patch stack locally. Durable ideas go to zero-host-import, pure-stdlib standalone repos with thin adapters for Hermes, MCP, or plain CLI. The can't-do list is the boundary.</p>
+    <span class="tag">Track D · Field and bench</span>
+    <h3>Acceptance is measured, not asserted.</h3>
+    <p>3oltan-seo's contour (cold-detail ≥90%, miss-rate trend, 4×–8× windows, ≥0pp at 300+ cycles), the 8-seat fleet + WSL, the 46-session replay scored on next-turn re-read/action recovery, independent red-team, ACES to the knee.</p>
   </div>
 
-  <div class="card">
-    <span class="tag">Q3 · Triage mislabels</span>
-    <h3>Don't waste energy — absentee governance.</h3>
-    <p>#164199 stamped P3 with an unrelated area label; #161554 at zero replies; #112628 relabeled type/feature + P3 for two months; 172 post-#106742 reports routed to already-closed #134889; the only comprehensive tracker for 227 open regressions (#143547) kept alive voluntarily by dokterdok. Our #54572/#72269 verification comments stand.</p>
-  </div>
-
-  <div class="card">
-    <span class="tag">The closing wish</span>
-    <h3>Ship dependable tools that serve real people.</h3>
-    <p>Take the work out of the issue queue and into the real world; land cleanly in production; serve the offline community and practitioners. That matters infinitely more than waiting on a merge button in a 54,000-item backlog.</p>
-  </div>
-
-  <h2>The captured chart</h2>
-  <p class="muted">Growth, backlog &amp; churn — main b49e4ff02d, 2026-12-05 (xngg1021).</p>
-  <img src="kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png" alt="NousResearch/hermes-agent — Growth, Backlog & Churn">
-
-  <h2>Gate status</h2>
+  <h2>Verified on this host (2026-12-06)</h2>
   <ul>
-    <li>Run validator: <span class="ok">PASS</span></li>
-    <li>Kernel claim–evidence graph and decision ledger: <span class="ok">valid</span></li>
-    <li>SHA-bound receipts: <span class="ok">all match</span></li>
-    <li>Renderer: <span class="ok">every document, zero broken links</span></li>
-    <li>Cold-reader discovery probe: <span class="ok">PASS</span></li>
-    <li>Public posting: <strong>none</strong> — the answer posts only on the pair's word</li>
+    <li>Read restore: <span class="ok">3ff6aee4…</span> GREEN-GREEN-GREEN-RED; <span class="ok">9e45b168…</span> ALL PASS; <span class="ok">4fa0d60a…</span> UNCHANGED.</li>
+    <li>K-recency gate: <span class="ok">f4b47c10…</span> RECEIPT MATCH — verdict <strong>FAIL</strong> (fixed-K retired).</li>
+    <li>WASI: <span class="ok">wasi-ok</span> under WasmEdge and Node; case table <span class="ok">7/7</span> under both.</li>
+    <li>Plugin route: <span class="ok">47 passed</span>, <code>ok: true</code>, <span class="ok">0 warnings</span>.</li>
+    <li>E8 safety floor: <span class="ok">0/8 leaks</span>, <span class="ok">82 tests</span>, store <code>34973b36…</code>.</li>
+    <li>Pin framework: <span class="ok">34/34</span> at <code>1d3048d82d</code>. Kernel: <span class="ok">ok</span>, 24 MCP tools, 26 schemas.</li>
   </ul>
 
   <h2>Read next</h2>
-  <p class="muted">Every document in this repo has a rendered HTML twin; the markdown sources sit next to them.</p>
   <ul>
-    <li><a href="ANSWER.html">ANSWER</a> — the staged measured answer</li>
-    <li><a href="PLAN.html">PLAN</a> — what it takes, full section 2</li>
-    <li><a href="NAVIGATION.html">NAVIGATION</a> — the full map</li>
+    <li><a href="STRATEGY.html">STRATEGY</a> — tracks, success criteria, phases, owners, open rows</li>
+    <li><a href="STACK.html">STACK</a> — DP1–DP5, components, repo layout, interfaces, data model, verification stack</li>
+    <li><a href="RIG.html">RIG</a> — evidence inventory and honest limits</li>
+    <li><a href="PLAN.html">PLAN</a> — execution order and immediate next actions</li>
+    <li><a href="ANSWER.html">ANSWER</a> — the staged comment (downstream, word-gated)</li>
     <li><a href="run-record.html">run-record</a> — the 40/8 run and its evidence</li>
-    <li><a href="kernel/evidence/section-2.html">section 2</a> — the captured source</li>
     <li><a href="kernel/receipts.json.html">kernel/receipts</a> — the byte-pins</li>
   </ul>
 
   <div class="foot">
-    Private repository. Scope is section 2 only — section 1 and the preamble are excluded. Nothing posts to the RFC except on the pair's word.
+    Private repository. The RFC closes on the RFC; the 3oltan-seo pilot is separate. The 2026-12-05 assembled reply is already live (7441120986); the measured answer to the finale is staged and word-gated.
   </div>
 </main>
 </body>

@@ -1,57 +1,58 @@
-[← map](../NAVIGATION.md) · [answer](../ANSWER.md) · [plan](../PLAN.md) · [run record](../run-record.md) · [kernel](../kernel/)
+[← map](../NAVIGATION.md) · [strategy](../STRATEGY.md) · [stack](../STACK.md) · [rig](../RIG.md) · [run record](../run-record.md) · [kernel](../kernel/)
 
-# Spine + schema/governance — the elephant run (section 2 scope)
+# Spine + schema/governance — the strategy run
 
 ## 1. Calibration Ledger (pre-committed)
 
-- **Decision:** the measured answer to the whole of section 2 — the ownership stance, Q1 no, Q2 yes, Q3 stop, and the closing wish — is ready to be staged for the pair's word.
-- **Confidence before outcome:** 0.55. Four prior attempts at this deliverable were rejected (scope, method-as-document, Q&A-only truncation, and a separate "bigger elephant" surface); the full source is now captured and the gates are executable.
-- **Base rate:** 0/4 first-pass acceptances for this deliverable in this session line.
-- **Counter-evidence:** the answer could still over-promise Q2's timeline; the ownership frame could be stated as a footnote instead of the frame; a cold reader could miss the closing wish. Each has a check (red team, scope rule, discovery probe).
+- **Decision:** adopt the dual-track + fresh-repo strategy (Tracks A–D) and the DP1–DP5 stack as the working plan for Failure-as-Memory + Governed State.
+- **Confidence before outcome:** 0.7. The ingredients are verified (plugin 47/47, E8 0/8, 82 tests, WASI 7/7, read-restore receipts), but the fresh repo and the `46`-session replay are unbuilt.
+- **Base rate:** 0/4 first-pass acceptances for prior deliverables in this session line.
+- **Counter-evidence:** the strategy could still be doc-only; the `46`-session corpus may not be stageable; the indexed-store choice is unbenchmarked; Windows WASI gaps are real. Each has a check (verification pack, open rows, pre-registration, named gaps).
 - **Scoring rule:** after the pair's review, score the outcome against this pre-commit in the run record. No post-hoc re-framing.
 
 ## 2. Failure-Type Triage
 
-- **Preventable (process defect):** scope truncation and method-as-document — generating before capturing the full source. Response: canonical-source-first, the scope rule, and executable gates.
-- **Complex (emergent):** upstream governance and chain-reaction cascades. Response: bounded probes and optionality, not prediction — the cascades are quoted as evidence, not modeled.
-- **Intelligent (informative):** xngg's candid personal answer. Response: treat it as evidence and adopt it whole; do not "fix" it or trim it to the convenient parts.
+- **Preventable (process defect):** comment-first flattening — generating a reply before the strategy and receipts exist. Response: real-work-first standard, pre-registration, executable gates.
+- **Complex (emergent):** upstream queue dynamics and cross-runtime behavior. Response: bounded probes and per-seat rows, not prediction; the Windows gaps stay named.
+- **Intelligent (informative):** xngg1021's architectural cuts and kvnloo's measured seams. Response: adopt them as evidence and build on them; do not re-derive or flatten them.
 
 ## 3. Optionality Engineering
 
-- The repo is additive and private; the answer is staged; nothing public moves without the word. Downside is capped at local rework.
-- Q2's courtesy queue preserves the upstream option without spending the schedule on it; the plugin path is a two-way door with the can't-do list as the boundary.
-- Probe criterion: validator PASS + kernel validate PASS + cold-reader success on the full section 2 scope. Failing any one stops the line.
+- Four tracks, each reversible: core floor (pin + `git am`), plugin route (MIT, tested), fresh repo (additive), field/bench (dispatchable).
+- The courtesy queue preserves the upstream option without spending the schedule on it; the can't-do list caps the plugin boundary.
+- The `46`-session replay and the indexed-store choice are staged as probes, not commitments.
+- Probe criterion: validator PASS + kernel validate PASS + renderer zero broken links + cold-reader success on the strategy + receipts present. Failing any one stops the line.
 
 ## 4. Cynefin Sense-Making
 
-- **Domain: Complicated.** The obligations are legible in section 2 and the work is expert execution — canonical method + deterministic kernel. Not complex (no predictive probe needed), not chaotic (order exists), not clear (judgment was required and was corrected three times).
-- Method follows domain: analyze with the relevant expertise; do not brainstorm new obligations or trim the source.
+- **Domain: Complicated.** The architecture is legible in the thread and the rig records; the work is expert execution across code, storage, and transports. Not complex (no predictive claim), not chaotic (order exists), not clear (judgment was required and corrected).
+- Method follows domain: analyze with the relevant expertise; do not brainstorm new obligations or flatten the source.
 
 ## 6. Value of Information
 
-- **High VOI:** verifying the answer against the full section 2 text; kernel graph closure; the cold-reader probe on the full scope; confirming no new cherry-pick offer exists and #54572 is untouched.
-- **Low VOI (not bought):** re-deriving xngg's backlog counts or cascade timelines; re-running the read kit beyond its confirmed receipt; any new measurement of upstream governance.
+- **High VOI:** the `46`-session next-turn recovery metric; the failure-origin lookup/move-on/resurrection baselines; the DP1–DP3 cold + WASI identity checks; the plugin install/CI rows; the indexed-store benchmark.
+- **Low VOI (not bought):** re-deriving xngg's queue counts; another comment draft; a pooled fleet pass that hides the Windows gaps.
 - **Stop rule:** the budget ceiling is this run. Further research requires a named decision it would change.
 
 ## 7. Double-Loop Escalation Gate
 
-- The same failure class recurred three times (scope truncation). Single-loop fixes ("write a better summary") failed, so the governing goal changed: **the deliverable is the measured answer to the whole candid section, not a digest of its three Q&A bullets.**
-- Owner: this repo. Metric: full-source coverage + observable evidence per mechanism + validator/kernel PASS — not row count or page count.
+- The recurring failure was optimizing the comment and calling it strategy. Single-loop fixes (better prose) failed, so the governing goal changed: **the deliverable is a real strategy and stack plan whose claims are receipts; the comment is a readout.**
+- Owner: this repo. Metric: verified artifacts + gate PASS + field criteria — not comment quality or row count.
 
 ## 8. Deutero-Learning
 
-- How the system learned: the operator's corrections were treated as evidence; the full source is captured before generating again.
-- One process change feeds back: **capture the whole named source first** — the heading the operator names is the scope boundary, not a hint to summarize. Recorded for the next session in the run record's honest limits.
+- How the system learned: the operator's corrections were treated as evidence; the thread's ingredients and the rig's records were loaded before generating again.
+- One process change feeds back: **real-work-first** — run the instruments and pin the receipts before writing the plan that cites them. The kernel is the carriage, never the evidence.
 
 ## 9. SDCA / Hold-the-Gain
 
-- **Standard:** `kernel/evidence/section-2.md` + `run-record.md` + `kernel/run.sh` + the validator + `render_site.py`. **Owner:** this repo. **Cadence:** re-run the validator, kernel, and renderer on every revision; the receipts must still match.
-- **Removal trigger:** if a revision cannot point to observable evidence for a mechanism, the standard is dead documentation and gets removed rather than padded.
+- **Standard:** `STRATEGY.md` + `STACK.md` + `RIG.md` + pre-registration + `run-record.md` + `kernel/run.sh` + `render_site.py` + the validator. **Owner:** this repo. **Cadence:** re-run instruments, kernel, renderer, and validator on every revision; receipts must still match.
+- **Removal trigger:** any claim without a receipt is removed, not padded.
 
 ## 10. Base-Rate Sharpening
 
-- Prior folded in: 0/4 accepted first passes for this deliverable. Confidence is set at 0.55, not 0.9, and the gates are mandatory before the answer is shown.
-- Next fold: the pair's verdict on this run becomes the next prior; the raw attempts stay in the record.
+- Prior folded in: 0/4 accepted first passes for prior deliverables. Confidence is 0.7 because the ingredients are verified, not because the prose improved.
+- Next fold: the pair's verdict and the first real probe outcomes become the next prior.
 
 ## 11. Schema Envelope
 
@@ -59,14 +60,14 @@
 
 ## 12. Two-Way Door
 
-- The repo is additive; the answer is staged; the kernel ledger is a local file. Rollback is exact: delete the repo directory and the GitHub repo, and nothing public has moved. Recovery was exercised when the wrong-named repo was abandoned in favor of this one.
+- Every track is reversible: local patch stacks, additive repos, staged answers, dispatchable benches. Rollback is exact and named; public surfaces move only on the word.
 
 ## 13. Cynefin Context-Sensing Gate
 
-- Before tool choice, the domain was classified Complicated (see §4). Tool choice follows: canonical catalog + deterministic kernel + full-source capture, not a generative storm. The gate is re-checked if the pair's correction changes the domain.
+- Before tool choice, the domain was classified Complicated (see §4). Tool choice follows: canonical catalog + deterministic kernel + real instruments, not a generative storm.
 
 ## 14. Rollback-Note Debt Ledger
 
-- Withdrawing the wash repo (`rfc143379-closeout`) disturbs its commit history and the local clone at `/root/workspace/repos/rfc143379-closeout`; no reference to it exists in this repo (verified by search).
-- Withdrawing the public #54572 offer would disturb a live thread for no benefit; it is left as-is and the dependency is named, not hidden.
-- Withdrawing this repo disturbs nothing external: no public post references it.
+- Withdrawing the wash repo (`rfc143379-closeout`) disturbs its history and local clone; no reference to it exists in this repo.
+- Withdrawing the public #54572 offer would disturb a live thread for no benefit; it is left as-is.
+- The fresh repo, plugin, and benches are additive; withdrawing them disturbs no public surface.

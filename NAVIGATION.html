@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Navigation — the-elephant</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Navigation — Failure-as-Memory + Governed State</title><style>
 :root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
 @media (prefers-color-scheme: light) {
   :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
@@ -27,20 +27,25 @@ img { max-width:100%; }
 .dirlist { list-style:none; padding:0; }
 .dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
-</style></head><body><nav><a href="./index.html">Home</a><a href="./NAVIGATION.html">Map</a><a href="./ANSWER.html">Answer</a><a href="./PLAN.html">Plan</a><a href="./run-record.html">Run record</a><a href="./kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Navigation — the-elephant</h1>
-<p><strong>Scope:</strong> everything from "### 2. Naming the elephant in the room — a candid personal answer to your three backlog questions" through the end of xngg1021's comment 7442867660. Section 1 and the preamble are out. <strong>The elephant is the whole section, not a Q&amp;A digest; there is no separate bigger elephant.</strong> <strong>Surface:</strong> this private repo is the elephant's surface; the RFC closes on the RFC; the 3oltan-seo pilot is separate. <strong>Gate:</strong> nothing posts publicly except on the pair's word.</p>
+</style></head><body><nav><a href="./index.html">Home</a><a href="./NAVIGATION.html">Map</a><a href="./ANSWER.html">Answer</a><a href="./PLAN.html">Plan</a><a href="./run-record.html">Run record</a><a href="./kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Navigation — Failure-as-Memory + Governed State</h1>
+<p><strong>Strategy:</strong> close the RFC small, harden the plugin route, and build the harness-neutral substrate for failure-origin memory and governed state. <strong>Boundary:</strong> the RFC closes on the RFC; the <code>3oltan-seo</code> pilot is separate; this repo is the strategy and stack. <strong>Gate:</strong> nothing posts publicly except on the pair's word.</p>
 <h2>Start here</h2>
 <ol>
 <li><a href="index.html">index.html</a> — the rendered hub.</li>
-<li><a href="ANSWER.html">ANSWER.md</a> — the staged measured answer.</li>
-<li><a href="PLAN.html">PLAN.md</a> — what it takes, full section 2.</li>
+<li><a href="STRATEGY.html">STRATEGY.md</a> — the strategy, tracks, success criteria, phases, owners, open rows.</li>
+<li><a href="STACK.html">STACK.md</a> — DP1–DP5 lower-triangular cut, components, repo layout, interfaces, data model, verification stack.</li>
+<li><a href="RIG.html">RIG.md</a> — the evidence inventory: instruments run, historical records, honest limits.</li>
+<li><a href="PLAN.html">PLAN.md</a> — execution order and immediate next actions.</li>
 <li><a href="run-record.html">run-record.md</a> — the canonical 40/8 run + the 40/40 composition check.</li>
-<li><a href="kernel/index.html">kernel/</a> — the real academic-research-kernel ledger: <a href="kernel/elephant-ceg.json.html">CEG</a>, <a href="kernel/elephant-decisions.json.html">decision ledger</a>, <a href="kernel/elephant-ceg-validation.json.html">validations</a>, <a href="kernel/receipts.json.html">SHA-bound receipts</a>, <a href="kernel/run.sh.html">run script</a>, <a href="kernel/read-kit-receipt.json.html">read-kit receipt</a>.</li>
+<li><a href="kernel/index.html">kernel/</a> — the real academic-research-kernel ledger: <a href="kernel/elephant-ceg.json.html">CEG</a>, <a href="kernel/elephant-decisions.json.html">decision ledger</a>, <a href="kernel/elephant-ceg-validation.json.html">validations</a>, <a href="kernel/receipts.json.html">SHA-bound receipts</a>, <a href="kernel/run.sh.html">run script</a>.</li>
 </ol>
-<h2>The captured source</h2>
+<h2>The evidence pack</h2>
 <ul>
-<li><a href="kernel/evidence/section-2.html">kernel/evidence/section-2.md</a> — section 2 verbatim, heading through closing wish.</li>
-<li><a href="kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png">kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png</a> — the growth/backlog/churn chart.</li>
+<li><a href="evidence/xngg-1204-strategy.html">evidence/xngg-1204-strategy.md</a> — the practical recommendation: close small, fresh harness-neutral repo.</li>
+<li><a href="evidence/xngg-1205-stack.html">evidence/xngg-1205-stack.md</a> — pin/patch stack, five catches, true harness-neutral layout, provenance.</li>
+<li><a href="evidence/xngg-axiomatic.html">evidence/xngg-axiomatic.md</a> — the lower-triangular DP1–DP5 cut.</li>
+<li><a href="evidence/xngg-finale-7442867660.html">evidence/xngg-finale-7442867660.md</a> — section 2: the elephant and the closing wish.</li>
+<li><a href="verification/index.html">verification/</a> — live instrument logs, plugin tests/validation, E8 battery, WASI logs, kernel doctor, pin reverify, fleet/WASI records.</li>
 </ul>
 <h2>The work product</h2>
 <ul>
@@ -56,7 +61,7 @@ img { max-width:100%; }
 <ul>
 <li>Run validator: <strong>PASS</strong> (<code>validation.txt</code>).</li>
 <li>Kernel: CEG <strong>valid</strong>; decision ledger <strong>valid</strong>; receipts match.</li>
-<li>Cold-reader discovery probe: <strong>PASS</strong> (found section 2's scope, the three answers, the ownership stance, and the gate).</li>
-<li>Read kit: <code>3ff6aee4…</code> GREEN-GREEN-GREEN-RED CONFIRMED.</li>
-<li>Public posting: <strong>none</strong> — the answer posts only on the pair's word.</li>
+<li>Cold-reader discovery probe: <strong>PASS</strong>.</li>
+<li>Renderer: <strong>every document, zero broken links</strong>.</li>
+<li>Public posting from this strategy run: <strong>none</strong> — the 2026-12-05 assembled reply is already live (<code>7441120986</code>); the measured answer to the finale is staged and word-gated.</li>
 </ul></article></main></body></html>

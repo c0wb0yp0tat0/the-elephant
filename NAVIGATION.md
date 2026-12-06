@@ -1,19 +1,24 @@
-# Navigation — the-elephant
+# Navigation — Failure-as-Memory + Governed State
 
-**Scope:** everything from "### 2. Naming the elephant in the room — a candid personal answer to your three backlog questions" through the end of xngg1021's comment 7442867660. Section 1 and the preamble are out. **The elephant is the whole section, not a Q&A digest; there is no separate bigger elephant.** **Surface:** this private repo is the elephant's surface; the RFC closes on the RFC; the 3oltan-seo pilot is separate. **Gate:** nothing posts publicly except on the pair's word.
+**Strategy:** close the RFC small, harden the plugin route, and build the harness-neutral substrate for failure-origin memory and governed state. **Boundary:** the RFC closes on the RFC; the `3oltan-seo` pilot is separate; this repo is the strategy and stack. **Gate:** nothing posts publicly except on the pair's word.
 
 ## Start here
 
 1. [index.html](index.html) — the rendered hub.
-2. [ANSWER.md](ANSWER.md) — the staged measured answer.
-3. [PLAN.md](PLAN.md) — what it takes, full section 2.
-4. [run-record.md](run-record.md) — the canonical 40/8 run + the 40/40 composition check.
-5. [kernel/](kernel/) — the real academic-research-kernel ledger: [CEG](kernel/elephant-ceg.json), [decision ledger](kernel/elephant-decisions.json), [validations](kernel/elephant-ceg-validation.json), [SHA-bound receipts](kernel/receipts.json), [run script](kernel/run.sh), [read-kit receipt](kernel/read-kit-receipt.json).
+2. [STRATEGY.md](STRATEGY.md) — the strategy, tracks, success criteria, phases, owners, open rows.
+3. [STACK.md](STACK.md) — DP1–DP5 lower-triangular cut, components, repo layout, interfaces, data model, verification stack.
+4. [RIG.md](RIG.md) — the evidence inventory: instruments run, historical records, honest limits.
+5. [PLAN.md](PLAN.md) — execution order and immediate next actions.
+6. [run-record.md](run-record.md) — the canonical 40/8 run + the 40/40 composition check.
+7. [kernel/](kernel/) — the real academic-research-kernel ledger: [CEG](kernel/elephant-ceg.json), [decision ledger](kernel/elephant-decisions.json), [validations](kernel/elephant-ceg-validation.json), [SHA-bound receipts](kernel/receipts.json), [run script](kernel/run.sh).
 
-## The captured source
+## The evidence pack
 
-- [kernel/evidence/section-2.md](kernel/evidence/section-2.md) — section 2 verbatim, heading through closing wish.
-- [kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png](kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png) — the growth/backlog/churn chart.
+- [evidence/xngg-1204-strategy.md](evidence/xngg-1204-strategy.md) — the practical recommendation: close small, fresh harness-neutral repo.
+- [evidence/xngg-1205-stack.md](evidence/xngg-1205-stack.md) — pin/patch stack, five catches, true harness-neutral layout, provenance.
+- [evidence/xngg-axiomatic.md](evidence/xngg-axiomatic.md) — the lower-triangular DP1–DP5 cut.
+- [evidence/xngg-finale-7442867660.md](evidence/xngg-finale-7442867660.md) — section 2: the elephant and the closing wish.
+- [verification/](verification/) — live instrument logs, plugin tests/validation, E8 battery, WASI logs, kernel doctor, pin reverify, fleet/WASI records.
 
 ## The work product
 
@@ -29,6 +34,6 @@
 
 - Run validator: **PASS** (`validation.txt`).
 - Kernel: CEG **valid**; decision ledger **valid**; receipts match.
-- Cold-reader discovery probe: **PASS** (found section 2's scope, the three answers, the ownership stance, and the gate).
-- Read kit: `3ff6aee4…` GREEN-GREEN-GREEN-RED CONFIRMED.
-- Public posting: **none** — the answer posts only on the pair's word.
+- Cold-reader discovery probe: **PASS**.
+- Renderer: **every document, zero broken links**.
+- Public posting from this strategy run: **none** — the 2026-12-05 assembled reply is already live (`7441120986`); the measured answer to the finale is staged and word-gated.

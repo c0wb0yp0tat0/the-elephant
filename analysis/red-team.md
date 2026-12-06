@@ -1,37 +1,43 @@
-[← map](../NAVIGATION.md) · [answer](../ANSWER.md) · [plan](../PLAN.md) · [run record](../run-record.md) · [kernel](../kernel/)
+[← map](../NAVIGATION.md) · [strategy](../STRATEGY.md) · [stack](../STACK.md) · [rig](../RIG.md) · [run record](../run-record.md) · [kernel](../kernel/)
 
-# Red team + dissent — the elephant run (section 2 scope)
+# Red team + dissent — the strategy run
 
 ## 5. Red Team (disconfirming review before the word)
 
-**Counter 1 — Q1's "no" abandons the upstream path and the people waiting on it.**
-Response: the #54572 offer stays public and #141876 stays queued as a courtesy; what stops is *new* offers into a 34k-PR queue. The cascade record shows the channel measured zero throughput. Residual risk: a maintainer reads it as disengagement — the answer names the courtesy queue explicitly.
+**Counter 1 — The core floor may never merge; the strategy depends on it.**
+Response: it doesn't. The pilot path is a pinned local `git am` stack (floor + seam) with receipts; upstream merge is a courtesy queue. Residual risk: seam drift — pinned SHAs and CI against exact heads are the control.
 
-**Counter 2 — Plugin-first fragments the work and lets upstream rot.**
-Response: the can't-do list and the thin-adapter shape keep the boundary explicit, and the patch stack stays `git am`-able at a pin, so the upstream path is preserved as a courtesy, not a dependency. Residual risk: the host's plugin API shifts — named as a blind path in the 3-prong envelope.
+**Counter 2 — The plugin route is just another fork of core logic.**
+Response: `chain_core.py` is pure stdlib with an AST-enforced import test, and `hermes_adapter.py` has no private core imports; `hermes plugins validate` returns `ok: true`, `0 warnings`. The open row is the atomic-write callback, not the split.
 
-**Counter 3 — Q3's stop is surrender dressed as discipline.**
-Response: the verification comments already stand as receipts; further root-cause hunts on labels have no owner to act on them. The receipts-only watch (blind-path option) is kept so a governance change is observable without spending energy.
+**Counter 3 — A fresh repo is over-engineering; the doc chain is enough.**
+Response: the flat substrate has no primary keys, no CAS, no indexed retrieval, no authority split, and no durable revocation. Failure-origin records need those properties; the thread's own evidence (#41963, `6.4%` lookup, `41.5%` move-on, `#116788`) says a note chain cannot enforce them.
 
-**Counter 4 — The ownership frame is just venting, not a plan.**
-Response: the frame is backed by the cascade record and the tracker evidence (#106742 → 172 misrouted reports; 227 open regressions on a community-maintained tracker). The plan converts it into a courtesy queue, a pinned patch stack, and standalone repos with a can't-do list. If the frame were only emotion, the receipts would not exist.
+**Counter 4 — The indexed-store choice is already decided.**
+Response: it is not. `SQLite WAL + FTS5` is the leading candidate, not a commitment; the benchmark is an open row. The plan names the requirement (budgeted, keyed, revocable), not a foregone implementation.
 
-**Counter 5 — This run is another document about method, not the method.**
-Response: the gates are executable — the validator, the kernel CEG/decision validation, the renderer, and the cold-reader probe. If any fails, the run does not ship. This counter killed the prior attempts; it is why the gates exist.
+**Counter 5 — The Windows gaps invalidate the portability claim.**
+Response: they bound it. github-windows and WSL `wasirun-node` are named runtime-path gaps; avrea-windows is a provisioning failure. The claim is per-seat receipts with gaps named, never a pooled green.
 
-**What would change the plan:** the pair's correction; a contradicting receipt entering the kernel graph; a cold reader failing to find the full section 2 scope; evidence that a new cherry-pick offer would be read.
+**Counter 6 — The strategy is still a document, not work.**
+Response: the verification pack is the answer — plugin 47/47, E8 0/8 + 82 tests, read-restore receipts, K-gate FAIL, WASI 7/7 under two runtimes, pin 34/34, kernel doctor. If the next probes (corpus, schema, bench) don't run, the strategy is not done.
+
+**Counter 7 — The comment is being avoided.**
+Response: the comment is downstream on purpose. It will be written from the receipts; writing it first is the failure mode that produced four rejected attempts.
+
+**What would change the plan:** the pair's correction; a contradicting receipt; a cold reader failing to find the strategy; the `46`-session corpus proving unavailable; the indexed-store benchmark favoring another engine.
 
 ## 28. Team Mental Models
 
-- Shared model: the room's answer is theirs; the roadmap is ours. Prediction: the pair will check scope and evidence, not prose. Evidence: every correction so far has been about scope/method — the model is holding.
+- Shared model: the room's answer is theirs; the roadmap is ours. Prediction: the pair will check real work and receipts, not prose. Evidence: every correction has been about flattening and missing the real rig — the model is holding.
 - Reopen trigger: any correction that shows the shared model is wrong gets adopted without defense (see below).
 
 ## 37. Psychological Safety (dissent surfaced, not smoothed)
 
-- "scope only the dang elephant" — adopted; the scope is section 2, whole.
+- "scope only the dang elephant" — adopted; the scope is the whole section 2.
 - "that was not a proper 40/8" / "40 row list drift" — adopted; the method is executed, not tabulated as a substitute for work.
 - "In this case there are no optional mechanisms" — adopted; all 40 fire, none marked absent or dormant.
-- "the elephant is everything after this: '2. Naming the elephant in the room'" — adopted; the full section is captured, including the ownership stance, the cascade record, and the closing wish.
-- "Only include what I asked you" — adopted; section 1 and the preamble are excluded entirely.
-- "I still think it was you who was misunderstanding the elephant… I don't think I'm actually taking anything to the next level that wasn't already suggested in the comment" — adopted; there is no separate bigger elephant. The called-out elephant is the big one, and the strategy is already in the comment.
+- "the elephant is everything after this" — adopted; the full section is captured.
+- "Only include what I asked you" — adopted; outside-section content is excluded.
+- "Real strategy and a solid stack plan based on the real rig" — adopted; the strategy, stack, and verification pack now lead, and the comment is downstream.
 - Each correction is recorded as evidence of where the prior model failed, not as an attack to be defended against.

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Strategy — Failure-as-Memory + Governed State (private, 2026-12-06)</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
+</style></head><body><nav><a href="./index.html">Home</a><a href="./NAVIGATION.html">Map</a><a href="./ANSWER.html">Answer</a><a href="./PLAN.html">Plan</a><a href="./run-record.html">Run record</a><a href="./kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Strategy — Failure-as-Memory + Governed State (private, 2026-12-06)</h1>
+<p><strong>One line:</strong> close the RFC small, harden the plugin route, and build the harness-neutral substrate that makes failure memory enforceable and revocation durable — then let the comment write itself from the receipts.</p>
+<p><strong>Status:</strong> strategy, not a comment draft. The public answer (<code>ANSWER.md</code>) is downstream of this plan and stays word-gated. The 2026-12-05 assembled reply (<code>7441120986</code>) is a separate, already-posted artifact.</p>
+<h2>The problem, stated as engineering</h2>
+<ul>
+<li>Built-in <code>MEMORY.md</code> is a <code>2,200–3,750</code>-char flat system-prompt buffer with observer-only post-compaction hooks and no multi-provider composition (xngg1021, <code>7421343736</code> §2). It cannot carry cross-card failure-origin ledgers, failure-time reflection, origin-authority planes, or revocation tombstones.</li>
+<li>Failure records are written but not read: kvnloo measured a <code>6.4%</code> failure-log lookup rate and <code>~41.5%</code> silent move-on rate. <code>#41963</code> was withdrawn for the same reason: post-hoc reflection without a pre-action blocking mechanism is necessary but not sufficient (<code>7421343736</code> §4).</li>
+<li>Flat text has no primary keys, no generation CAS, and no structural write-authority split. <code>background_review.py</code> (<code>#116788</code>) and stale compaction summaries can re-insert deleted facts. Regex scanning cannot stop trust laundering through summaries and echoes (<code>7421343736</code> §6).</li>
+<li>The upstream queue cannot absorb the heavy layers: <code>3,483</code> <code>tool/memory</code> PRs, <code>546</code> merged (<code>15.7%</code>), <code>797</code> open, <code>2,140</code> closed unmerged; <code>plugin-catalog</code> closed PRs merged at <code>~73.8%</code>. Core grew from <code>~15K</code> to <code>1.66M+</code> lines on a <code>~151</code>-day doubling slope (<code>7421343736</code> §1, <code>7428983637</code> §I.3). The answer is a smaller core ask and a separate home for the substrate.</li>
+</ul>
+<h2>The strategic choice: dual-track delivery, then a fresh repo</h2>
+<h3>Track A — the safety floor stays in core (small, surgical)</h3>
+<ul>
+<li><code>#141876</code>: restore <code>read</code> plus the two <code>_sanitize_entry</code> chokepoints; fold the <code>#121</code> echo-leak fixes into it. Current state: open, <code>P2</code>, <code>0</code> review comments, updated <code>2026-12-05</code>.</li>
+<li><code>#118</code> minimal seam: memory hook bus + store-level write veto. kvnloo's current seam is <code>+94/-7</code> across 6 files (5 patches per series) with <code>host</code> services injected; <code>xngg/store-zero-host-imports</code> (<code>8a34765c</code>) makes the store stdlib-only at import.</li>
+<li>Lean <code>@doc:</code> chain only if it wins the arena replay; score the 46-session compaction replay on <strong>next-turn re-read/action recovery</strong>, not summary overlap (<code>7421343736</code> §3).</li>
+<li>Exit: <code>#141876</code> + seam merged or pinned locally; E8 battery <code>0/8</code> leaks; <code>82</code> head tests pass; pin framework <code>34/34</code>.</li>
+</ul>
+<h3>Track B — the plugin route is the bridge, not the destination</h3>
+<ul>
+<li><code>kvnloo/hermes-memory-chain</code> (MIT), <code>port/v0.1</code>: already split into <code>memory-chain/chain_core.py</code> (pure stdlib, zero <code>tools.*</code>/<code>approval.*</code>/<code>hermes_*</code> imports) and <code>memory-chain/hermes_adapter.py</code> (thin wrapper, no private core imports). <code>hermes plugins validate</code>: <code>ok: true</code>, <code>0</code> warnings.</li>
+<li>Verified on this host at <code>f7373501</code> + <code>floor-141876</code> + <code>against-main-plus-memv3-fix</code>: <strong>47/47 tests pass</strong> (<code>verification/plugin-tests.log</code>).</li>
+<li>Remaining plugin work: activate CI (<code>ci/ci.yml</code> → <code>.github/workflows/</code>), test <code>hermes plugins install</code>, extract the atomic-write callback so doc writes no longer need the host store engine, and keep the core/adapter split enforced by <code>test_core_is_harness_neutral.py</code>.</li>
+<li>Role: reference adapter and migration path. The heavier failure-origin/provenance substrate does not live here.</li>
+</ul>
+<h3>Track C — the fresh repo: Failure-as-Memory + Governed State</h3>
+<ul>
+<li>New, harness-neutral home with its own issue tracker and storage schema from day one, unencumbered by <code>MEMORY.md</code> char caps (<code>7421343736</code> §3).</li>
+<li>Contents: kvnloo's failure-origin / cross-card wall ledger (<code>#115–#116</code>), failure-time reflection channel, origin-authority planes, enforced tombstones, indexed retrieval, and pre-action guards.</li>
+<li>Connects back to Hermes through a thin catalog plugin and the <code>#118</code> seam. The same core runs as a plain CLI, CI runner, MCP server, or WASI module without rewriting storage logic.</li>
+<li>Working name: <code>failure-as-memory</code> (placeholder; operator's call). License: MIT proposed; xngg1021's thread contributions are public-domain/open community input with zero proprietary claim (<code>7428983637</code> §III).</li>
+</ul>
+<h3>Track D — the field and the bench are the acceptance test</h3>
+<ul>
+<li><code>3oltan-seo</code>'s contour: cold-detail resolution <code>≥90%</code> falsifier, miss-rate trend per bucket, <code>4×–8×</code> whole-run windows, <code>≥0pp</code> at <code>300+</code> cycles.</li>
+<li>Fleet: pve1, uConsole R-01 (riscv64), PocketCHIP (armv7l), avrea ×4, github-ubuntu, github-windows, WSL2 (<code>DESKTOP-8R44VEP</code>). Historical record: 9 seats, 3 runtimes, <code>27</code> seat-runs, zero failures (<code>verification/fleet-battery-20261203.md</code>).</li>
+<li>WASI bench: 8-seat matrix + WSL re-measure; <code>7/8</code> kitted, <code>6/8</code> scorer PASS, github-windows no-verdict, avrea-windows not run (Python <code>3.15.2</code> provisioning), WSL KITTED with the same Windows-stratum WASI runtime-path gap (<code>verification/wasi-bench-20261205.md</code>). Gaps are named, never pooled into a green.</li>
+<li><code>46</code>-session compaction replay: score next-turn re-read/action recovery, not summary text overlap. Corpus availability is an open row.</li>
+</ul>
+<h2>What we are not doing</h2>
+<ul>
+<li>Not expanding <code>#143379</code> into an umbrella, and not packing failure-origin/provenance into <code>MEMORY.md</code>.</li>
+<li>Not shipping a fixed <code>K=10</code> recency gate: the full envelope is a measured <code>FAIL</code> (<code>f4b47c10…</code>, <code>13,200</code> rows; <code>verification/k-recency-gate.log</code>).</li>
+<li>Not doing post-hoc-only reflection, voluntary-read-only enforcement, or upstream-merge-odds scoring (kvnloo: it did not beat chance).</li>
+<li>Not drafting the public comment first. The comment is a readout of the receipts.</li>
+</ul>
+<h2>Success criteria (measured, not asserted)</h2>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Criterion</th>
+<th>Instrument</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Safety floor</td>
+<td><code>0/8</code> leak cells; splice cells <code>0</code>; <code>82</code> head tests pass; pin <code>34/34</code></td>
+<td>E8 battery, head suite, pin reverify</td>
+</tr>
+<tr>
+<td>Read restore</td>
+<td><code>9e45b168…</code> ALL PASS; <code>4fa0d60a…</code> UNCHANGED; <code>3ff6aee4…</code> GREEN-GREEN-GREEN-RED</td>
+<td>plain/WASI kits</td>
+</tr>
+<tr>
+<td>Field</td>
+<td>cold-detail <code>≥90%</code>; miss-rate trend per bucket; <code>≥0pp</code> at <code>300+</code> cycles, <code>4×–8×</code></td>
+<td>contour instrument</td>
+</tr>
+<tr>
+<td>Replay</td>
+<td>next-turn re-read/action recovery improves on the <code>46</code>-session corpus</td>
+<td>replay harness + independent judge</td>
+</tr>
+<tr>
+<td>Enforcement</td>
+<td>failure-origin lookup rate <code>&gt;6.4%</code> baseline; silent move-on <code>&lt;41.5%</code>; revocation resurrection <code>0</code></td>
+<td>pre-action guard + ledger</td>
+</tr>
+<tr>
+<td>Retrieval</td>
+<td>bounded char/token budget; no whole-file loads; indexed query p95 recorded</td>
+<td>FTS5/index benchmark</td>
+</tr>
+<tr>
+<td>Portability</td>
+<td>same module bytes; case table <code>7/7</code> under WasmEdge, wasm3, Node WASI; <code>126</code>-row transcript agreement <code>1.0</code></td>
+<td>WASI xcheck + fleet matrix</td>
+</tr>
+<tr>
+<td>Governance</td>
+<td>lineage <code>valid_dag</code>/<code>fully_verified</code>; CEG valid; decision ledger valid incl. negative results; <code>40/40</code> mechanisms with observable evidence</td>
+<td>kernel + run record</td>
+</tr>
+</tbody>
+</table>
+<h2>Phasing and exit criteria</h2>
+<ol>
+<li><strong>Phase 0 — close the RFC small.</strong> <code>#141876</code> + <code>#121</code> + seam merged or pinned; E8 <code>0/8</code>; <code>82</code> tests; pin <code>34/34</code>. Exit: core ask is frozen.</li>
+<li><strong>Phase 1 — harden the plugin route.</strong> CI active, install path tested, atomic-write callback extracted, core/adapter import test green, <code>3oltan-seo</code> trial on his contour. Exit: plugin is a reference adapter, not a fork of core logic.</li>
+<li><strong>Phase 2 — stand up the new repo skeleton.</strong> DP1–DP3 pure-stdlib core, schema, adapters (Hermes/CLI/MCP/WASI), can't-do list, cold tests, kernel lineage/CEG/decision ledgers. Exit: same bytes run cold and under WASI with identical receipts.</li>
+<li><strong>Phase 3 — failure-origin + pre-action enforcement.</strong> Failure-origin record schema, failure-time lookup, origin-authority planes, tombstones, revocation. Exit: lookup/move-on/resurrection metrics move against the baselines.</li>
+<li><strong>Phase 4 — field and bench.</strong> <code>3oltan-seo</code> contour, fleet matrix, <code>46</code>-session replay, independent red-team, ACES loop to the knee. Exit: every success criterion has a receipt.</li>
+<li><strong>Phase 5 — the comment.</strong> Written from the receipts, staged, word-gated.</li>
+</ol>
+<h2>Owners (proposed, not assumed)</h2>
+<ul>
+<li>Operator: scope, word gate, public surfaces.</li>
+<li>kvnloo: plugin/seam, failure-origin ledger, core cuts.</li>
+<li>3oltan-seo: field contour and falsifiers.</li>
+<li>ZacharyThomasStone: cold reruns and independent reads.</li>
+<li>Finn763: chain-doc design and provenance.</li>
+<li>jfugalde: read hardening and patch measurement.</li>
+<li>xngg1021: review, ingredients, kernel; public-domain input.</li>
+<li>This repo: strategy, stack plan, receipts, and the run record.</li>
+</ul>
+<h2>Open rows (UNKNOWN, not invented)</h2>
+<ul>
+<li>Final repo name, license, and governance.</li>
+<li>Indexed store choice (<code>SQLite WAL + FTS5</code> is the leading candidate; benchmark before committing).</li>
+<li><code>46</code>-session replay corpus availability and scrubbing; <code>hermes-compression-eval</code> ships 3 fixtures.</li>
+<li><code>hermes plugins install</code> path and CI activation.</li>
+<li>Atomic-write callback extraction from the host store engine.</li>
+<li>Windows WASI runtime path (github-windows, WSL <code>wasirun-node</code>) and avrea-windows Python <code>3.15.2</code> provisioning.</li>
+<li>Upstream merge timing for <code>#141876</code> and the seam.</li>
+</ul></article></main></body></html>

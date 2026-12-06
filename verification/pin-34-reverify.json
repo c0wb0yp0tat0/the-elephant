@@ -1,0 +1,35 @@
+{
+ "id": "pin-34-reverify-20261205",
+ "surface": "pve1 gate pass",
+ "at_pin": "1d3048d82d76d60cba50eabc0f5602b1544ac797",
+ "cwd": "/tmp/pin-34 (neutral dir; TMPDIR=/tmp, guard-clean)",
+ "commands": {
+  "acceptance": "PYTHONPATH=. python3 -m pytest tests/agent/test_pins_acceptance.py -q",
+  "frame": "PYTHONPATH=. python3 -m pytest tests/agent/test_pins_frame_acceptance.py -q",
+  "cross_session": "PYTHONPATH=. python3 -m pytest tests/agent/test_pins_cross_session.py -q",
+  "matrix": "PYTHONPATH=. python3 -m pytest tests/agent/test_pins_matrix.py -q"
+ },
+ "totals": {
+  "ACCEPTANCE": 12,
+  "FRAME": 5,
+  "CROSS-SESSION": 2,
+  "MATRIX": 15
+ },
+ "sum": 34,
+ "seconds": {
+  "ACCEPTANCE": 15.98,
+  "FRAME": 11.3,
+  "CROSS-SESSION": 5.67,
+  "MATRIX": 25.21
+ },
+ "cumulative_seconds": 58.16,
+ "exit_code": 0,
+ "test_sha256": {
+  "test_pins_frame_acceptance.py": "858559c7d373338ab8bc93aff3c5fa296ae9d1d5d0caac12b7ff3cb2691f57de",
+  "test_pins_cross_session.py": "ee25cfbfc3afef54f500551c0b66ed087f05fc95e0b3d73f8247c8b20eabf3e6",
+  "test_pins_matrix.py": "ddf7a8532d1bc93f55e13a023a42487bd8fc2ba68d3280b4ebe803665d98cb82",
+  "test_pins_acceptance.py": "fe517b3e6da1b327ce9ba464c0af8c9871ab623d6474644f701d92d6beacded5"
+ },
+ "stdout_sha256": "8c23ce10c963c41f10752ef99db65689cdc05b258cfda7353ca49f70e35e4351",
+ "python": "3.13.5 / pytest 9.1.1"
+}

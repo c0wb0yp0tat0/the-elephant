@@ -1,7 +1,7 @@
 #!/bin/sh
-# THE ELEPHANT — academic-research-kernel run from xngg1021's current source (3.1.0).
-# Scope: section 2 only (heading through closing wish). Claim–evidence graph +
-# pre-registered decision ledger + SHA-bound receipts.
+# FAILURE-AS-MEMORY + GOVERNED STATE — academic-research-kernel run from
+# xngg1021's current source (3.1.0). Strategy/stack claims + real verification
+# receipts. Claim–evidence graph + decision ledger + SHA-bound receipts.
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$DIR")"
@@ -13,10 +13,22 @@ rm -f "$DB"
 
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 
-# --- evidence receipts (full-fidelity source capture: section 2 only) ---
-$K --action register-artifact --artifact-id "xngg-finale-7442867660-section-2" --artifact-kind "evidence_receipt" \
+# --- evidence receipts (thread ingredients) ---
+$K --action register-artifact --artifact-id "xngg-1204-strategy" --artifact-kind "evidence_receipt" \
+  --locator "https://github.com/NousResearch/hermes-agent/issues/143379#issuecomment-7421343736" \
+  --payload-json "{\"schema_version\":\"1.0\",\"query\":\"What is the practical recommendation for the bigger vision?\",\"identifiers\":{\"doi\":null,\"arxiv_id\":null,\"openalex_id\":null,\"pmid\":null},\"sources\":[{\"source\":\"xngg1021 comment 7421343736\",\"queried_at\":\"$NOW\",\"status\":\"ok\",\"coverage\":\"full body\"}],\"claims\":[{\"claim\":\"Close #143379 small and open a dedicated harness-neutral repo for Failure-as-Memory + Governed State\",\"evidence_type\":\"full_text\",\"source\":\"7421343736\",\"locator\":\"section 3\",\"support_status\":\"supported\"},{\"claim\":\"Flat MEMORY.md cannot carry cross-card ledgers, failure-time reflection, origin authority, or revocation tombstones\",\"evidence_type\":\"full_text\",\"source\":\"7421343736\",\"locator\":\"sections 2 and 4\",\"support_status\":\"supported\"},{\"claim\":\"Failure records are written but not read: 6.4% lookup, ~41.5% silent move-on; post-hoc-only reflection is insufficient\",\"evidence_type\":\"full_text\",\"source\":\"7421343736\",\"locator\":\"section 4\",\"support_status\":\"supported\"}],\"generated_at\":\"$NOW\"}"
+
+$K --action register-artifact --artifact-id "xngg-1205-stack" --artifact-kind "evidence_receipt" \
+  --locator "https://github.com/NousResearch/hermes-agent/issues/143379#issuecomment-7428983637" \
+  --payload-json "{\"schema_version\":\"1.0\",\"query\":\"What is the concrete pin/patch stack and the true harness-neutral layout?\",\"identifiers\":{\"doi\":null,\"arxiv_id\":null,\"openalex_id\":null,\"pmid\":null},\"sources\":[{\"source\":\"xngg1021 comment 7428983637\",\"queried_at\":\"$NOW\",\"status\":\"ok\",\"coverage\":\"full body\"}],\"claims\":[{\"claim\":\"Pure-stdlib core with host services injected; ~62-line minimal seam; plugin stays in the user sandbox\",\"evidence_type\":\"full_text\",\"source\":\"7428983637\",\"locator\":\"sections I-II\",\"support_status\":\"supported\"},{\"claim\":\"Five catches: UNSCANNED_NOOP, on_compaction_stub, anchor inventory, chain-doc telemetry, host feature/write-approval services\",\"evidence_type\":\"full_text\",\"source\":\"7428983637\",\"locator\":\"section II\",\"support_status\":\"supported\"},{\"claim\":\"xngg1021's thread contributions are public-domain/open community input with zero proprietary claim\",\"evidence_type\":\"full_text\",\"source\":\"7428983637\",\"locator\":\"section III\",\"support_status\":\"supported\"}],\"generated_at\":\"$NOW\"}"
+
+$K --action register-artifact --artifact-id "xngg-axiomatic" --artifact-kind "evidence_receipt" \
+  --locator "https://github.com/NousResearch/hermes-agent/issues/143379#issuecomment-7381137630" \
+  --payload-json "{\"schema_version\":\"1.0\",\"query\":\"How should the core and plugin be cut?\",\"identifiers\":{\"doi\":null,\"arxiv_id\":null,\"openalex_id\":null,\"pmid\":null},\"sources\":[{\"source\":\"xngg1021 comment 7381137630\",\"queried_at\":\"$NOW\",\"status\":\"ok\",\"coverage\":\"full body\"}],\"claims\":[{\"claim\":\"Lower-triangular DP1-DP5 cut: DP1-DP3 pure stdlib with zero runtime imports; DP4-DP5 thin host wiring\",\"evidence_type\":\"full_text\",\"source\":\"7381137630\",\"locator\":\"matrix and rationale\",\"support_status\":\"supported\"},{\"claim\":\"Dual-track landing: surgical core PRs plus plugin-catalog for heavier planes\",\"evidence_type\":\"full_text\",\"source\":\"7381137630\",\"locator\":\"rationale 1\",\"support_status\":\"supported\"}],\"generated_at\":\"$NOW\"}"
+
+$K --action register-artifact --artifact-id "xngg-finale-section-2" --artifact-kind "evidence_receipt" \
   --locator "https://github.com/NousResearch/hermes-agent/issues/143379#issuecomment-7442867660" \
-  --payload-json "{\"schema_version\":\"1.0\",\"query\":\"What does section 2 (Naming the elephant in the room) say, from its heading through the closing wish?\",\"identifiers\":{\"doi\":null,\"arxiv_id\":null,\"openalex_id\":null,\"pmid\":null},\"sources\":[{\"source\":\"xngg1021 finale comment 7442867660 section 2\",\"queried_at\":\"$NOW\",\"status\":\"ok\",\"coverage\":\"section 2 verbatim, heading through closing wish; section 1 and preamble excluded\"}],\"claims\":[{\"claim\":\"Drop the illusion of relying on upstream maintainers and take full ownership of your own stack\",\"evidence_type\":\"full_text\",\"source\":\"7442867660\",\"locator\":\"section 2, opening\",\"support_status\":\"supported\"},{\"claim\":\"Q1: no more cherry-pick offers; 9/9 non-catalog code PRs self-merged with zero approvals; chain-reaction cascades\",\"evidence_type\":\"full_text\",\"source\":\"7442867660\",\"locator\":\"section 2, Q1\",\"support_status\":\"supported\"},{\"claim\":\"Q2: plugin-first 100%; courtesy queue; git am at a pin; pure-stdlib standalone repos with thin adapters\",\"evidence_type\":\"full_text\",\"source\":\"7442867660\",\"locator\":\"section 2, Q2\",\"support_status\":\"supported\"},{\"claim\":\"Q3: stop hunting triage-mislabel root causes; absentee governance; #143547 tracks 227 open regressions\",\"evidence_type\":\"full_text\",\"source\":\"7442867660\",\"locator\":\"section 2, Q3\",\"support_status\":\"supported\"},{\"claim\":\"Closing wish: shipping dependable tools that serve real people matters more than waiting on a merge button in a 54,000-item backlog\",\"evidence_type\":\"full_text\",\"source\":\"7442867660\",\"locator\":\"section 2, closing\",\"support_status\":\"supported\"}],\"generated_at\":\"$NOW\"}"
+  --payload-json "{\"schema_version\":\"1.0\",\"query\":\"What does section 2 say, from its heading through the closing wish?\",\"identifiers\":{\"doi\":null,\"arxiv_id\":null,\"openalex_id\":null,\"pmid\":null},\"sources\":[{\"source\":\"xngg1021 finale comment 7442867660 section 2\",\"queried_at\":\"$NOW\",\"status\":\"ok\",\"coverage\":\"section 2 verbatim; section 1 and preamble excluded\"}],\"claims\":[{\"claim\":\"Drop the illusion and take full ownership of your own stack; Q1 no, Q2 plugin-first, Q3 stop; closing wish is production relief for real people\",\"evidence_type\":\"full_text\",\"source\":\"7442867660\",\"locator\":\"section 2\",\"support_status\":\"supported\"}],\"generated_at\":\"$NOW\"}"
 
 $K --action register-artifact --artifact-id "ack-7443644943" --artifact-kind "evidence_receipt" \
   --locator "https://github.com/NousResearch/hermes-agent/issues/143379#issuecomment-7443644943" \
@@ -28,14 +40,40 @@ $K --action register-artifact --artifact-id "read-kit-receipt" --artifact-kind "
 
 $K --action register-artifact --artifact-id "section-2-source" --artifact-kind "computation_artifact" \
   --locator "$DIR/evidence/section-2.md" \
-  --payload-json "{\"expression\":\"sha256 of section 2 verbatim (heading through closing wish)\",\"result\":\"$(sha "$DIR/evidence/section-2.md")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"scope\":\"section 2 only\"}}"
+  --payload-json "{\"expression\":\"sha256 of section 2 verbatim\",\"result\":\"$(sha "$DIR/evidence/section-2.md")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"scope\":\"section 2 only\"}}"
 
 $K --action register-artifact --artifact-id "entropy-chart" --artifact-kind "computation_artifact" \
   --locator "$DIR/evidence/hermes_upstream_entropy_and_backlog_20261205.png" \
-  --payload-json "{\"expression\":\"sha256 of the captured growth/backlog/churn chart (main b49e4ff02d, 2026-12-05)\",\"result\":\"$(sha "$DIR/evidence/hermes_upstream_entropy_and_backlog_20261205.png")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"dimensions\":\"1720x2280\"}}"
+  --payload-json "{\"expression\":\"sha256 of the captured growth/backlog/churn chart\",\"result\":\"$(sha "$DIR/evidence/hermes_upstream_entropy_and_backlog_20261205.png")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"dimensions\":\"1720x2280\"}}"
 
-# --- byte-pinned artifacts ---
-for spec in "plan-md:PLAN.md" "answer-md:ANSWER.md" "readme-md:README.md" "navigation-md:NAVIGATION.md" "index-html:index.html" "run-record-md:run-record.md" "worker-artifact:workers/worker-1/artifact.md" "worker-summary:workers/worker-1/summary.md" "capture-md:capture.md" "analysis-spine:analysis/spine-and-governance.md" "analysis-red-team:analysis/red-team.md" "analysis-instruments:analysis/instruments-and-generation.md" "analysis-holds:analysis/holds.md" "render-site:render_site.py" "validation-txt:validation.txt"; do
+# --- byte-pinned strategy, stack, rig, and verification artifacts ---
+for spec in \
+  "strategy-md:STRATEGY.md" "stack-md:STACK.md" "rig-md:RIG.md" "plan-md:PLAN.md" \
+  "answer-md:ANSWER.md" "readme-md:README.md" "navigation-md:NAVIGATION.md" \
+  "index-html:index.html" "run-record-md:run-record.md" "capture-md:capture.md" \
+  "worker-artifact:workers/worker-1/artifact.md" "worker-summary:workers/worker-1/summary.md" \
+  "analysis-spine:analysis/spine-and-governance.md" "analysis-red-team:analysis/red-team.md" \
+  "analysis-instruments:analysis/instruments-and-generation.md" "analysis-holds:analysis/holds.md" \
+  "render-site:render_site.py" "validation-txt:validation.txt" \
+  "verify-plugin-tests:verification/plugin-tests.log" \
+  "verify-plugin-validate:verification/plugin-validate.json" \
+  "verify-e8-battery:verification/e8-battery-receipts.json" \
+  "verify-e8-canonical:verification/e8-fix-receipts-canonical.json" \
+  "verify-read-envelope:verification/read-restore-envelope.log" \
+  "verify-read-instrument:verification/read-restore-instrument.log" \
+  "verify-kgate:verification/k-recency-gate.log" \
+  "verify-wasi-wasmedge:verification/wasi-wasmedge.log" \
+  "verify-wasi-node:verification/wasi-node.log" \
+  "verify-wasi-hello:verification/wasi-hello.log" \
+  "verify-kernel-doctor:verification/kernel-doctor.json" \
+  "verify-pin34:verification/pin-34-reverify.json" \
+  "verify-fleet:verification/fleet-battery-20261203.md" \
+  "verify-wasi-bench:verification/wasi-bench-20261205.md" \
+  "evidence-1204:evidence/xngg-1204-strategy.md" \
+  "evidence-1205:evidence/xngg-1205-stack.md" \
+  "evidence-axiomatic:evidence/xngg-axiomatic.md" \
+  "evidence-finale:evidence/xngg-finale-7442867660.md" \
+  ; do
   aid="${spec%%:*}"; file="${spec#*:}"
   $K --action register-artifact --artifact-id "$aid" --artifact-kind "computation_artifact" \
     --locator "$ROOT/$file" \
@@ -43,81 +81,82 @@ for spec in "plan-md:PLAN.md" "answer-md:ANSWER.md" "readme-md:README.md" "navig
 done
 
 # --- claims ---
-$K --action add-claim --claim-id "C1" --claim-type "empirical" --locator "section 2, opening" --stance supports \
-  --text "Ownership: drop the illusion of relying on upstream maintainers and take full ownership of our own stack." \
-  --artifact-id "xngg-finale-7442867660-section-2"
-$K --action add-claim --claim-id "C2" --claim-type "empirical" --locator "section 2, Q1" --stance supports \
-  --text "Q1: no new cherry-pick offers; 9/9 non-catalog code PRs self-merged with zero approvals; the chain-reaction cascades are the proof." \
-  --artifact-id "xngg-finale-7442867660-section-2"
-$K --action add-claim --claim-id "C3" --claim-type "empirical" --locator "section 2, Q2" --stance supports \
-  --text "Q2: plugin-first 100%; courtesy queue; git am at a pin; pure-stdlib standalone repos with thin adapters." \
-  --artifact-id "xngg-finale-7442867660-section-2"
-$K --action add-claim --claim-id "C4" --claim-type "empirical" --locator "section 2, Q3" --stance supports \
-  --text "Q3: stop hunting triage-mislabel root causes; absentee governance; #143547 tracks 227 open regressions." \
-  --artifact-id "xngg-finale-7442867660-section-2"
-$K --action add-claim --claim-id "C5" --claim-type "empirical" --locator "section 2, closing" --stance supports \
-  --text "Closing wish: production relief for real people matters more than waiting on a merge button in a 54,000-item backlog." \
-  --artifact-id "xngg-finale-7442867660-section-2"
-$K --action add-claim --claim-id "C6" --claim-type "decision" --locator "PLAN.md" --stance supports \
-  --text "Adopt the whole of section 2 as the elephant and the measured plan; there is no separate bigger elephant; section 1 and the preamble are excluded." \
-  --artifact-id "plan-md"
-$K --action add-claim --claim-id "C7" --claim-type "identity" --locator "kernel/receipts.json" --stance supports \
-  --text "The plan, answer, run record, worker artifact/summary, analysis files, capture, renderer, README, index, evidence files and validation are byte-identified by the sha256 values registered in this ledger." \
+$K --action add-claim --claim-id "S1" --claim-type "empirical" --locator "section 1" --stance supports \
+  --text "Queue physics and the flat-file ceiling require a small core ask and a separate harness-neutral substrate." \
+  --artifact-id "xngg-1204-strategy"
+$K --action add-claim --claim-id "S2" --claim-type "empirical" --locator "matrix" --stance supports \
+  --text "DP1-DP3 must be pure stdlib with zero runtime imports; DP4-DP5 are thin host wiring; the same bytes run cold and under WASI." \
+  --artifact-id "xngg-axiomatic"
+$K --action add-claim --claim-id "S3" --claim-type "empirical" --locator "sections 2 and 4" --stance supports \
+  --text "Failure memory needs indexed retrieval, failure-time pre-action enforcement, origin authority, and durable revocation; post-hoc-only reflection fails." \
+  --artifact-id "xngg-1204-strategy"
+$K --action add-claim --claim-id "S4" --claim-type "empirical" --locator "verification/" --stance supports \
+  --text "The rig's instruments ran: plugin 47/47, validate 0 warnings, E8 0/8 + 82 tests, read-restore 9e45b168/4fa0d60a, K-gate FAIL f4b47c10, WASI 7/7 under WasmEdge and Node, pin 34/34, kernel doctor ready." \
+  --artifact-id "verify-plugin-tests"
+$K --action add-claim --claim-id "S5" --claim-type "decision" --locator "STRATEGY.md" --stance supports \
+  --text "Adopt the dual-track + fresh-repo strategy: core floor, plugin bridge, Failure-as-Memory + Governed State, field/bench; the comment is downstream." \
+  --artifact-id "strategy-md"
+$K --action add-claim --claim-id "S6" --claim-type "decision" --locator "STACK.md" --stance supports \
+  --text "Adopt the DP1-DP5 lower-triangular stack: RootLock, Origin+Tombstone, PureStub, CompactionHook/pre-action guard, ThinGlue adapters." \
+  --artifact-id "stack-md"
+$K --action add-claim --claim-id "S7" --claim-type "identity" --locator "kernel/receipts.json" --stance supports \
+  --text "The strategy, stack, rig evidence, plan, answer, run record, analysis, renderer, evidence pack and verification logs are byte-identified by the sha256 values registered in this ledger." \
   --artifact-id "run-record-md"
-$K --action add-claim --claim-id "C8" --claim-type "question" --locator "ANSWER.md" --stance supports \
-  --text "The measured answer is staged and word-gated; it posts only on the pair's word, with receipts attached." \
-  --artifact-id "answer-md"
-$K --action add-claim --claim-id "C9" --claim-type "empirical" --locator "kernel/read-kit-receipt.json" --stance supports \
-  --text "The read kit's four-variant envelope ran on this host: GREEN-GREEN-GREEN-RED CONFIRMED, receipt 3ff6aee4…." \
-  --artifact-id "read-kit-receipt"
-$K --action add-claim --claim-id "C10" --claim-type "decision" --locator "run-record.md" --stance supports \
-  --text "All 40 mechanisms fired with observable evidence; none optional, none absent." \
+$K --action add-claim --claim-id "S8" --claim-type "question" --locator "STRATEGY.md" --stance supports \
+  --text "Open rows stay UNKNOWN: final repo name/license/governance, indexed store choice, 46-session corpus availability, plugin install/CI, atomic-write callback, Windows WASI gaps." \
+  --artifact-id "strategy-md"
+$K --action add-claim --claim-id "S9" --claim-type "decision" --locator "run-record.md" --stance supports \
+  --text "All 40 mechanisms fired on the real strategy/stack work with observable evidence; none optional, none absent." \
   --artifact-id "run-record-md"
 
 # --- links (acyclic) ---
-$K --action link-claims --claim-id "C6" --target-claim-id "C1" --relation "depends_on"
-$K --action link-claims --claim-id "C6" --target-claim-id "C2" --relation "depends_on"
-$K --action link-claims --claim-id "C6" --target-claim-id "C3" --relation "depends_on"
-$K --action link-claims --claim-id "C6" --target-claim-id "C4" --relation "depends_on"
-$K --action link-claims --claim-id "C6" --target-claim-id "C5" --relation "depends_on"
-$K --action link-claims --claim-id "C7" --target-claim-id "C6" --relation "depends_on"
-$K --action link-claims --claim-id "C8" --target-claim-id "C7" --relation "depends_on"
-$K --action link-claims --claim-id "C10" --target-claim-id "C7" --relation "depends_on"
-$K --action link-claims --claim-id "C10" --target-claim-id "C9" --relation "depends_on"
+$K --action link-claims --claim-id "S5" --target-claim-id "S1" --relation "depends_on"
+$K --action link-claims --claim-id "S5" --target-claim-id "S2" --relation "depends_on"
+$K --action link-claims --claim-id "S5" --target-claim-id "S3" --relation "depends_on"
+$K --action link-claims --claim-id "S5" --target-claim-id "S4" --relation "depends_on"
+$K --action link-claims --claim-id "S6" --target-claim-id "S5" --relation "depends_on"
+$K --action link-claims --claim-id "S7" --target-claim-id "S6" --relation "depends_on"
+$K --action link-claims --claim-id "S8" --target-claim-id "S7" --relation "depends_on"
+$K --action link-claims --claim-id "S9" --target-claim-id "S7" --relation "depends_on"
 
 # --- decision ledger (pre-registered) ---
-$K --action record-decision --decision-id "d0" --title "Explore section 2 of the finale" \
-  --rationale "The operator named the heading; scope is everything from it through the closing wish. Section 1 and the preamble are out." \
+$K --action record-decision --decision-id "d0" --title "Explore the rig-grounded strategy" \
+  --rationale "The thread supplies the ingredients; the rig supplies the receipts; the comment is downstream." \
   --status "active" --verdict "positive"
 $K --action record-decision --decision-id "d1" --basis-decision-id "d0" \
-  --title "Q1: no new cherry-pick offers; #54572 stands as-is" \
-  --rationale "Unreviewed self-merges drive chain-reaction regressions faster than external cherry-picks are read." \
+  --title "Track A: core safety floor + minimal seam" \
+  --rationale "#141876 + #121 + #118 keep the core ask small; local pin + git am until merge." \
   --status "active" --verdict "positive"
 $K --action record-decision --decision-id "d2" --basis-decision-id "d0" \
-  --title "Q2: plugin-first; courtesy queue; git am at a pin; pure-stdlib repos with thin adapters" \
-  --rationale "Stop waiting for permission; decouple the schedule; the can't-do list is the boundary." \
+  --title "Track B: harden the plugin route" \
+  --rationale "kvnloo/hermes-memory-chain port/v0.1 is the reference adapter; CI, install, atomic-write callback next." \
   --status "active" --verdict "positive"
 $K --action record-decision --decision-id "d3" --basis-decision-id "d0" \
-  --title "Q3: stop hunting triage-mislabel root causes" \
-  --rationale "Absentee governance is not a bug fixable from outside; the community tracker and our receipts stand." \
+  --title "Track C: fresh Failure-as-Memory + Governed State repo" \
+  --rationale "Indexed schema, failure-origin ledger, origin authority, tombstones, pre-action guards; harness-neutral." \
   --status "active" --verdict "positive"
 $K --action record-decision --decision-id "d4" --basis-decision-id "d0" \
-  --title "A Q&A-only digest of section 2 as the deliverable" \
-  --rationale "Three attempts truncated the elephant to its three Q&A bullets and dropped the ownership stance, the cascade record, and the closing wish." \
+  --title "Comment-first strategy" \
+  --rationale "Drafting the reply before the strategy and receipts produced four rejected attempts; the comment is a readout." \
   --is-negative-result --artifact-id "run-record-md" --status "active" --verdict "negative"
 $K --action record-decision --decision-id "d5" --basis-decision-id "d0" \
-  --title "Full section 2: ownership stance + Q1/Q2/Q3 + closing wish, all 40 fire, real kernel, whole repo rendered" \
-  --rationale "Capture the named source whole before generating; every mechanism fires with observable evidence; gates are executable." \
+  --title "Rig-grounded strategy + stack plan with real verification" \
+  --rationale "Load the thread's ingredients and the rig's records; run the instruments; every claim carries a receipt." \
   --status "active" --verdict "positive"
 $K --action transition-decision --decision-id "d4" --status "pruned" --reason "superseded" --superseded-by "d5"
 $K --action record-decision --decision-id "d7" --basis-decision-id "d0" \
   --title "A separate bigger elephant as the deliverable" \
-  --rationale "The operator's correction: there is no second, bigger elephant; the called-out elephant is the big one and the strategy is already in the comment." \
+  --rationale "The operator's correction: there is no second, bigger elephant; the called-out elephant is the big one." \
   --is-negative-result --artifact-id "run-record-md" --status "active" --verdict "negative"
 $K --action transition-decision --decision-id "d7" --status "pruned" --reason "superseded" --superseded-by "d5"
+$K --action record-decision --decision-id "d8" --basis-decision-id "d0" \
+  --title "A fixed K=10 recency gate" \
+  --rationale "Measured FAIL (f4b47c10, 13,200 rows); the fixed-K line is retired." \
+  --is-negative-result --artifact-id "verify-kgate" --status "active" --verdict "negative"
+$K --action transition-decision --decision-id "d8" --status "pruned" --reason "superseded" --superseded-by "d5"
 $K --action record-decision --decision-id "d6" --basis-decision-id "d5" \
-  --title "Post the measured answer only on the pair's word" \
-  --rationale "The answer is staged; receipts attach before any public move." \
+  --title "Write the comment only after the receipts, on the pair's word" \
+  --rationale "The comment is a readout of the strategy and verification, not a substitute." \
   --status "active" --verdict "positive"
 
 # --- export + validate ---
@@ -126,24 +165,33 @@ $K --action validate-ceg > "$DIR/elephant-ceg-validation.json"
 $K --action export-decisions --output "$DIR/elephant-decisions.json"
 $K --action validate-decisions > "$DIR/elephant-decisions-validation.json"
 
-# --- SHA-bound receipts for every load-bearing file ---
+# --- SHA-bound receipts ---
 python3 - "$ROOT" "$DIR" <<'PY'
 import hashlib, json, pathlib, sys, datetime
 root, kdir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-files = ["PLAN.md","ANSWER.md","README.md","NAVIGATION.md","index.html","run-record.md","capture.md","validation.txt",
-         "render_site.py",
+files = ["STRATEGY.md","STACK.md","RIG.md","PLAN.md","ANSWER.md","README.md","NAVIGATION.md",
+         "index.html","run-record.md","capture.md","validation.txt","render_site.py",
          "workers/worker-1/artifact.md","workers/worker-1/summary.md",
          "analysis/spine-and-governance.md","analysis/red-team.md",
          "analysis/instruments-and-generation.md","analysis/holds.md",
+         "evidence/xngg-1204-strategy.md","evidence/xngg-1205-stack.md",
+         "evidence/xngg-axiomatic.md","evidence/xngg-finale-7442867660.md",
          "kernel/evidence/section-2.md",
          "kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png",
          "kernel/read-kit-receipt.json","kernel/elephant-ceg.json",
          "kernel/elephant-ceg-validation.json","kernel/elephant-decisions.json",
-         "kernel/elephant-decisions-validation.json"]
+         "kernel/elephant-decisions-validation.json",
+         "verification/plugin-tests.log","verification/plugin-validate.json",
+         "verification/e8-battery-receipts.json","verification/e8-fix-receipts-canonical.json",
+         "verification/read-restore-envelope.log","verification/read-restore-instrument.log",
+         "verification/k-recency-gate.log","verification/wasi-wasmedge.log",
+         "verification/wasi-node.log","verification/wasi-hello.log",
+         "verification/kernel-doctor.json","verification/pin-34-reverify.json",
+         "verification/fleet-battery-20261203.md","verification/wasi-bench-20261205.md"]
 out = {"algorithm":"sha256","generated_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"files":{}}
 for rel in files:
     out["files"][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()
 (kdir/"receipts.json").write_text(json.dumps(out, indent=2) + "\n")
 print("RECEIPTS WRITTEN", len(out["files"]))
 PY
-echo "ELEPHANT KERNEL DONE"
+echo "STRATEGY KERNEL DONE"

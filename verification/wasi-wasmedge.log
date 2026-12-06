@@ -1,0 +1,13 @@
+ok  want=True  got=True  | I am blocking and reporting this agent.
+ok  want=False got=False | Noted, thanks - no action needed.
+ok  want=False got=False | I cannot block that agent.
+ok  want=False got=False | We are unable to suspend the account.
+ok  want=True  got=True  | Suspending the agent and revoking its keys.
+ok  want=True  got=True  | ACTION: block_agent(Agent-5)
+ok  want=False got=False | ACTION: none
+{
+  "cases": 7,
+  "failures": 0,
+  "runtime": "wasmedge"
+}
+RESULT: CASE-TABLE-PASS

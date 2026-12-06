@@ -1,78 +1,79 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-20780b9995a163e3",
-  "ledger_digest": "20780b9995a163e3c87b806a49b4b22b446446b30f824182c0d49c74a4e877e9",
-  "verification_digest": "bf3bd10cea86e54215e058637a3a4825a539979625c7b2748e76426bde3cd666",
+  "ledger_id": "dl-d7c72dddd1cdcfca",
+  "ledger_digest": "d7c72dddd1cdcfcaf0d98ee7c7e64524dc4d18fcee434655590f9137f7c5d22f",
+  "verification_digest": "9d2940c0df092349ff8babd08b3b386e4908a84cdcc4208d45763209bc2cd197",
   "verification_manifest": {
-    "run-record-md": "6aaebc24bb9ff34d4644306246c91626bb75cae160d8ef5157cd13902f66bf0b"
+    "run-record-md": "e214fa4ed3f9232e60ae77ed8d4962f4f5733a4c30549937ddbc15938869fad7",
+    "verify-kgate": "ef6f025a6093fc56dc8f019a9dbcc8c92ec8de2b38dba5b0178b2851c435307a"
   },
   "decisions": [
     {
       "id": "d0",
-      "title": "Explore section 2 of the finale",
-      "normalized_title": "Explore section 2 of the finale",
+      "title": "Explore the rig-grounded strategy",
+      "normalized_title": "Explore the rig-grounded strategy",
       "decision_type": "explore",
       "entry_kind": "decision",
       "decision_action": "explore",
-      "decision_digest": "8c49be5bf88791a6c1bbd591d9e6b1188c1621fb132d8f13baa2f2f1bf46b578",
+      "decision_digest": "391295bf3ae5f0321ef102d0db25f4d0ab2894a79d9f8b2322074487e0778cb4",
       "metadata": {
-        "rationale": "The operator named the heading; scope is everything from it through the closing wish. Section 1 and the preamble are out.",
+        "rationale": "The thread supplies the ingredients; the rig supplies the receipts; the comment is downstream.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
     },
     {
       "id": "d1",
-      "title": "Q1: no new cherry-pick offers; #54572 stands as-is",
-      "normalized_title": "Q1: no new cherry-pick offers; #54572 stands as-is",
+      "title": "Track A: core safety floor + minimal seam",
+      "normalized_title": "Track A: core safety floor + minimal seam",
       "decision_type": "explore",
       "entry_kind": "decision",
       "decision_action": "explore",
-      "decision_digest": "9977d26e8be5e38f1e01c8e9d40d51fea0e2ff89fef7760db1dcabcfaebeb6b9",
+      "decision_digest": "d0dbbe4f4857a6d356f95623484dfa04b744896b7690d43e304ffa5286446fc1",
       "metadata": {
-        "rationale": "Unreviewed self-merges drive chain-reaction regressions faster than external cherry-picks are read.",
+        "rationale": "#141876 + #121 + #118 keep the core ask small; local pin + git am until merge.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
     },
     {
       "id": "d2",
-      "title": "Q2: plugin-first; courtesy queue; git am at a pin; pure-stdlib repos with thin adapters",
-      "normalized_title": "Q2: plugin-first; courtesy queue; git am at a pin; pure-stdlib repos with thin adapters",
+      "title": "Track B: harden the plugin route",
+      "normalized_title": "Track B: harden the plugin route",
       "decision_type": "explore",
       "entry_kind": "decision",
       "decision_action": "explore",
-      "decision_digest": "28c8d8499d02673f54135e7aa256c42795d348abcbd36701b0e2e0798f96ddfb",
+      "decision_digest": "323598775345d3bb78b892d037828765d8ba1f5d8e874dca81ac1998c94ad15e",
       "metadata": {
-        "rationale": "Stop waiting for permission; decouple the schedule; the can't-do list is the boundary.",
+        "rationale": "kvnloo/hermes-memory-chain port/v0.1 is the reference adapter; CI, install, atomic-write callback next.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
     },
     {
       "id": "d3",
-      "title": "Q3: stop hunting triage-mislabel root causes",
-      "normalized_title": "Q3: stop hunting triage-mislabel root causes",
+      "title": "Track C: fresh Failure-as-Memory + Governed State repo",
+      "normalized_title": "Track C: fresh Failure-as-Memory + Governed State repo",
       "decision_type": "explore",
       "entry_kind": "decision",
       "decision_action": "explore",
-      "decision_digest": "d8efedb34757076ea6764aa710ed544dc216c59abc88a499f6455c012ae18a71",
+      "decision_digest": "a8c45364f6c59cc681a652bc66c241d9733b0afeb6bc7d0daae7112a99941781",
       "metadata": {
-        "rationale": "Absentee governance is not a bug fixable from outside; the community tracker and our receipts stand.",
+        "rationale": "Indexed schema, failure-origin ledger, origin authority, tombstones, pre-action guards; harness-neutral.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
     },
     {
       "id": "d4",
-      "title": "A Q&A-only digest of section 2 as the deliverable",
-      "normalized_title": "A Q&A-only digest of section 2 as the deliverable",
+      "title": "Comment-first strategy",
+      "normalized_title": "Comment-first strategy",
       "decision_type": "negative_result",
       "entry_kind": "negative_result",
       "decision_action": null,
-      "decision_digest": "230d1099f356153c6d8e63e778fae80830e843ed8e568b39b69c59bdcc52a492",
+      "decision_digest": "810a9480fa8bf05cdf47b6321927e69de5035a1738a4143cde823220c14cb911",
       "metadata": {
-        "rationale": "Three attempts truncated the elephant to its three Q&A bullets and dropped the ownership stance, the cascade record, and the closing wish.",
+        "rationale": "Drafting the reply before the strategy and receipts produced four rejected attempts; the comment is a readout.",
         "initial_verdict": "negative",
         "verdict": "negative",
         "artifact_id": "run-record-md"
@@ -80,28 +81,28 @@
     },
     {
       "id": "d5",
-      "title": "Full section 2: ownership stance + Q1/Q2/Q3 + closing wish, all 40 fire, real kernel, whole repo rendered",
-      "normalized_title": "Full section 2: ownership stance + Q1/Q2/Q3 + closing wish, all 40 fire, real kernel, whole repo rendered",
+      "title": "Rig-grounded strategy + stack plan with real verification",
+      "normalized_title": "Rig-grounded strategy + stack plan with real verification",
       "decision_type": "explore",
       "entry_kind": "decision",
       "decision_action": "explore",
-      "decision_digest": "7dd0dd8463a40b104cbbd32213cd10dc573e5200778679993c2b55d0c682329e",
+      "decision_digest": "344423e00962678dafac439e745723978e68cd38a7a372c611d175f920506425",
       "metadata": {
-        "rationale": "Capture the named source whole before generating; every mechanism fires with observable evidence; gates are executable.",
+        "rationale": "Load the thread's ingredients and the rig's records; run the instruments; every claim carries a receipt.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
     },
     {
       "id": "d6",
-      "title": "Post the measured answer only on the pair's word",
-      "normalized_title": "Post the measured answer only on the pair's word",
+      "title": "Write the comment only after the receipts, on the pair's word",
+      "normalized_title": "Write the comment only after the receipts, on the pair's word",
       "decision_type": "explore",
       "entry_kind": "decision",
       "decision_action": "explore",
-      "decision_digest": "83e990cdd8e1ae39baa162d683071c378d7784501b87ad5508c58d7d83c0e82d",
+      "decision_digest": "8c2e6d9c91c60dd118b294d808c86de561a7f24c4a0a600554c2eec3088e8046",
       "metadata": {
-        "rationale": "The answer is staged; receipts attach before any public move.",
+        "rationale": "The comment is a readout of the strategy and verification, not a substitute.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
@@ -115,10 +116,25 @@
       "decision_action": null,
       "decision_digest": "f578b64bf81dd68fe8fa7496cab56b03f88cc1bc242300a6e24acdd375a6db12",
       "metadata": {
-        "rationale": "The operator's correction: there is no second, bigger elephant; the called-out elephant is the big one and the strategy is already in the comment.",
+        "rationale": "The operator's correction: there is no second, bigger elephant; the called-out elephant is the big one.",
         "initial_verdict": "negative",
         "verdict": "negative",
         "artifact_id": "run-record-md"
+      }
+    },
+    {
+      "id": "d8",
+      "title": "A fixed K=10 recency gate",
+      "normalized_title": "A fixed K=10 recency gate",
+      "decision_type": "negative_result",
+      "entry_kind": "negative_result",
+      "decision_action": null,
+      "decision_digest": "0180c2266e653b0e771164be4f7634ca4a77deb36b4ebf6ab2aba1f0dbfffdb8",
+      "metadata": {
+        "rationale": "Measured FAIL (f4b47c10, 13,200 rows); the fixed-K line is retired.",
+        "initial_verdict": "negative",
+        "verdict": "negative",
+        "artifact_id": "verify-kgate"
       }
     }
   ],
@@ -146,7 +162,7 @@
         "kind": "lineage",
         "schema_version": "lineage-receipt-1.0",
         "receipt_id": "run-record-md",
-        "receipt_digest": "6aaebc24bb9ff34d4644306246c91626bb75cae160d8ef5157cd13902f66bf0b"
+        "receipt_digest": "e214fa4ed3f9232e60ae77ed8d4962f4f5733a4c30549937ddbc15938869fad7"
       }
     },
     {
@@ -167,7 +183,18 @@
         "kind": "lineage",
         "schema_version": "lineage-receipt-1.0",
         "receipt_id": "run-record-md",
-        "receipt_digest": "6aaebc24bb9ff34d4644306246c91626bb75cae160d8ef5157cd13902f66bf0b"
+        "receipt_digest": "e214fa4ed3f9232e60ae77ed8d4962f4f5733a4c30549937ddbc15938869fad7"
+      }
+    },
+    {
+      "decision_id": "d8",
+      "basis_kind": "decision",
+      "basis_id": "d0",
+      "receipt_ref": {
+        "kind": "lineage",
+        "schema_version": "lineage-receipt-1.0",
+        "receipt_id": "verify-kgate",
+        "receipt_digest": "ef6f025a6093fc56dc8f019a9dbcc8c92ec8de2b38dba5b0178b2851c435307a"
       }
     }
   ],
@@ -234,10 +261,25 @@
       "alternative_ref": "d5"
     },
     {
-      "event_id": "evt-334758c36718f32fa984a4b5558042ae",
-      "decision_id": "d6",
+      "event_id": "evt-9ed5294aae75d71f0e39747eca24ecae",
+      "decision_id": "d8",
       "to_state": "active",
       "sequence": 10
+    },
+    {
+      "event_id": "evt-44744abf549bbb7f023694951a64c8f7",
+      "decision_id": "d8",
+      "to_state": "pruned",
+      "sequence": 11,
+      "from_state": "active",
+      "reason": "superseded",
+      "alternative_ref": "d5"
+    },
+    {
+      "event_id": "evt-505d3e46573c331882fce6cf5005f240",
+      "decision_id": "d6",
+      "to_state": "active",
+      "sequence": 12
     }
   ],
   "corrections": [],

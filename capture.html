@@ -27,22 +27,28 @@ img { max-width:100%; }
 .dirlist { list-style:none; padding:0; }
 .dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
-</style></head><body><nav><a href="./index.html">Home</a><a href="./NAVIGATION.html">Map</a><a href="./ANSWER.html">Answer</a><a href="./PLAN.html">Plan</a><a href="./run-record.html">Run record</a><a href="./kernel/receipts.json.html">Receipts</a></nav><main><article><p><a href="NAVIGATION.html">← map</a> · <a href="ANSWER.html">answer</a> · <a href="PLAN.html">plan</a> · <a href="run-record.html">run record</a> · <a href="kernel/index.html">kernel</a></p>
+</style></head><body><nav><a href="./index.html">Home</a><a href="./NAVIGATION.html">Map</a><a href="./ANSWER.html">Answer</a><a href="./PLAN.html">Plan</a><a href="./run-record.html">Run record</a><a href="./kernel/receipts.json.html">Receipts</a></nav><main><article><p><a href="NAVIGATION.html">← map</a> · <a href="STRATEGY.html">strategy</a> · <a href="STACK.html">stack</a> · <a href="RIG.html">rig</a> · <a href="run-record.html">run record</a> · <a href="kernel/index.html">kernel</a></p>
 <h1>Capture pipeline — source→artifact lineage (mechanism 24)</h1>
 <h2>Harvest (full fidelity)</h2>
 <ul>
-<li>xngg1021's finale, comment 7442867660, <strong>section 2 only</strong> — from "### 2. Naming the elephant in the room" through the closing wish — captured verbatim at <code>kernel/evidence/section-2.md</code> and registered as the evidence receipt <code>xngg-finale-7442867660-section-2</code>. Section 1 and the preamble are excluded.</li>
-<li>The growth/backlog/churn chart (<code>main b49e4ff02d</code>, 2026-12-05) captured at <code>kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png</code> (sha256 <code>23475084fa49…</code>).</li>
-<li>Our acknowledgment, comment 7443644943 — captured in evidence receipt <code>ack-7443644943</code>.</li>
+<li>xngg1021's practical recommendation (<code>7421343736</code>): close <code>#143379</code> small and open a dedicated harness-neutral repo for Failure-as-Memory + Governed State — <code>evidence/xngg-1204-strategy.md</code>.</li>
+<li>xngg1021's stack follow-up (<code>7428983637</code>): pin/patch stack, five catches, true harness-neutral layout, public-domain provenance — <code>evidence/xngg-1205-stack.md</code>.</li>
+<li>xngg1021's Axiomatic Design cut (<code>7381137630</code>): lower-triangular DP1–DP5, pure-stdlib core — <code>evidence/xngg-axiomatic.md</code>.</li>
+<li>xngg1021's finale (<code>7442867660</code>), section 2 only, heading through closing wish — <code>kernel/evidence/section-2.md</code>; the growth/backlog/churn chart — <code>kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png</code> (sha256 <code>23475084fa49…</code>).</li>
+<li>Our acknowledgment (<code>7443644943</code>) — evidence receipt <code>ack-7443644943</code>.</li>
 <li>The read kit's receipt — <code>kernel/read-kit-receipt.json</code> (sha256 <code>3ff6aee4…</code>).</li>
+<li>Live instrument output — <code>verification/</code>: read-restore envelope + 4-arm, K-gate, WASI hello/case tables, plugin tests + validation, E8 battery + head tests, pin reverify, kernel doctor, fleet/WASI records.</li>
 </ul>
 <h2>Refine</h2>
 <ul>
-<li><code>PLAN.md</code> — the full section 2 refined into the ownership stance, Q1 no, Q2 yes, Q3 stop, and the closing wish as the success criterion, each with receipts and honest limits.</li>
+<li><code>STRATEGY.md</code> — the ingredients refined into Tracks A–D, success criteria, phases, owners, and open rows.</li>
+<li><code>STACK.md</code> — DP1–DP5, components, repo layout, interfaces, data model, verification stack.</li>
+<li><code>RIG.md</code> — the evidence inventory and honest limits.</li>
 </ul>
 <h2>Full-Fidelity Distill</h2>
 <ul>
-<li><code>ANSWER.md</code> and <code>workers/worker-1/artifact.md</code> — the measured answer distilled without dropping the ownership frame, the cascade record, the absentee-governance evidence, or the closing wish.</li>
+<li><code>PLAN.md</code> — execution order and immediate next actions.</li>
+<li><code>ANSWER.md</code> and <code>workers/worker-1/artifact.md</code> — the staged comment, downstream of the receipts.</li>
 </ul>
 <h2>Fold</h2>
 <ul>
@@ -50,7 +56,7 @@ img { max-width:100%; }
 </ul>
 <h2>Retokenize-on-Save</h2>
 <ul>
-<li><code>README.md</code> and <code>index.html</code> are the human index: scope, stance, three answers, closing wish, gate status. Regenerated whenever the file set changes so a cold reader can orient without the source thread.</li>
+<li><code>README.md</code>, <code>NAVIGATION.md</code>, and <code>index.html</code> are the human index: strategy, stack, evidence, boundary, gate status. Regenerated whenever the file set changes so a cold reader can orient without the source thread.</li>
 </ul>
 <h2>Reconciliation</h2>
 <ul>

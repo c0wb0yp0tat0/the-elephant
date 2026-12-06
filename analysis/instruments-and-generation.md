@@ -1,67 +1,68 @@
-[← map](../NAVIGATION.md) · [answer](../ANSWER.md) · [plan](../PLAN.md) · [run record](../run-record.md) · [kernel](../kernel/)
+[← map](../NAVIGATION.md) · [strategy](../STRATEGY.md) · [stack](../STACK.md) · [rig](../RIG.md) · [run record](../run-record.md) · [kernel](../kernel/)
 
-# Optional instruments + generation — the elephant run (all required here)
+# Optional instruments + generation — the strategy run (all required here)
 
 ## 20. 3-Prong Envelope (assumed / counter / blind)
 
-| Question | Assumed path | Counter path | Blind path |
+| Track | Assumed path | Counter path | Blind path |
 |---|---|---|---|
-| Ownership | Drop the illusion; own the stack | Keep a courtesy queue upstream | A maintainer owner actually appears |
-| Q1 | No new offers; #54572 stands | Reviews only, no offers | A triage/merge bot changes queue economics |
-| Q2 | Plugin-first; `git am` at a pin; stdlib + thin adapters | Wait on the upstream queue | The host's plugin API shifts under us |
-| Q3 | Stop label hunts; receipts stand | Receipts-only watch on the labels | Governance changes and an owner appears |
+| A — core floor | #141876 + seam merges | Upstream stalls; local pin + `git am` | Seam drifts under us; pinned SHAs + CI catch it |
+| B — plugin | Core/adapter split holds; CI + install land | Plugin stays a side path | Host API changes; adapter is thin and tested |
+| C — fresh repo | DP1–DP3 + indexed schema + adapters | Keep everything in the plugin | Store choice wrong; benchmark before commit |
+| D — field/bench | Contour + fleet + replay confirm | Corpus unavailable; stage from sessions | Windows gaps widen; gaps stay named, never pooled |
 
-**Orthogonal option that surfaced:** the receipts-only watch — zero energy, but the labels and #143547 stay observable. Kept as Q3's blind-path instrument; it is not a commitment.
+**Orthogonal options that surfaced:** the receipts-only watch on upstream labels (zero energy, observable), and the local pin + `git am` stack (field relief without upstream). Both are kept; neither is a commitment beyond its evidence.
 
 ## 21. Run-Level Feedback (did the move help?)
 
 | Attempt | Move | Helped? | Decision linked |
 |---|---|---|---|
 | 1 | Private repo + 40/8 with content from outside the named section | No — wrong scope | Scope = section 2 only |
-| 2 | Re-scoped file, but a 40-row status list with an invented catalog | No — method as document | Canonical-source-first; execute, don't tabulate |
-| 3 | Canonical 40/8 + real kernel, but Q&A-only scope and a single page | No — truncated the elephant; one page is not the repo | Full section 2; every document rendered |
-| 4 | Full section 2 captured; all 40 fire; real kernel; whole repo rendered | Pending the gates | This run |
-| 5 | A separate "bigger elephant" surface | No — the called-out elephant is the big one; the strategy is already in the comment | No separate bigger elephant |
-| 6 | Whole section 2 understood as the elephant | Pending the gates | This run |
+| 2 | 40-row status list with an invented catalog | No — method as document | Canonical-source-first |
+| 3 | Canonical 40/8 + real kernel, Q&A-only scope, single page | No — truncated the elephant; one page is not the repo | Full section 2; every document rendered |
+| 4 | Full section 2 + real kernel + whole repo rendered | Partial — right source, still comment-shaped | Strategy must be real work |
+| 5 | A separate "bigger elephant" surface | No — the called-out elephant is the big one | No separate bigger elephant |
+| 6 | Whole section 2 understood as the elephant | Partial — right elephant, still comment-first | Real strategy + stack |
+| 7 | Rig-grounded strategy + stack plan + verification pack | Pending the gates | This run |
 
-Outcome links to decision: attempts 1–3 and 5 are pruned in the kernel decision ledger with the reason recorded; attempt 6 is the active decision.
+Outcome links to decision: attempts 1–3 and 5 are pruned in the kernel decision ledger; attempt 7 is the active decision.
 
 ## 22. Multi-Arm Cold-Held Synthesis
 
 Three framings were written independently before synthesis:
 
-- **Upstream-contribution frame:** the elephant is a maintainer-throughput answer; the move is to stop adding to the queue.
-- **Plugin-product frame:** the elephant is a roadmap-ownership answer; the move is stdlib + thin adapters with a can't-do list.
-- **Community-governance frame:** the elephant is an absentee-ownership answer; the move is to stop spending energy where no owner exists.
+- **Core-floor frame:** the elephant is a safety problem; the move is the small PR + seam.
+- **Plugin-product frame:** the elephant is a distribution problem; the move is the catalog route + thin adapters.
+- **Substrate frame:** the elephant is a state/authority problem; the move is the indexed, revocable, harness-neutral store.
 
-**Synthesis:** all three are the same answer at different layers — stop feeding unowned queues, own the stack, keep receipts, and measure production relief for real people. **Outlier retained:** the "do nothing at all" arm (no answer, no repo) — rejected because the acknowledgment already promised a measured answer, but kept visible so the choice is not anchored.
+**Synthesis:** all three are needed and they are not rivals — the floor protects everyone, the plugin reaches users now, and the fresh repo carries the heavy substrate. **Outlier retained:** "wait for upstream" — rejected as a schedule, kept as a courtesy queue.
 
 ## 25. Mode-Frame Multi-Arm (generation under varied frames)
 
-The answer was drafted under three frames and compared:
+The stack was drafted under three frames and compared:
 
-- **Maintainer frame:** leads with the queue numbers, the cascades, and the courtesy queue.
-- **Plugin-author frame:** leads with the pinned patch stack, the standalone repos, and the can't-do list.
-- **Community-member frame:** leads with the absentee-governance evidence, the community tracker, and the closing wish.
+- **Axiomatic Design frame:** lower-triangular DP1–DP5; DP1–DP3 pure stdlib, DP4–DP5 thin wiring.
+- **Harness frame:** one core, many adapters (Hermes, CLI, MCP, CI, WASI); the `Host` callback line is the contract.
+- **Adversarial frame:** fail-closed writes, `UNSCANNED_NOOP` opt-in, pre-action guard, tombstones, stale-mutant falsifier.
 
-Distinct useful mechanisms that emerged and were kept: the **can't-do list** (plugin-author frame), the **courtesy queue** (maintainer frame), the **receipts-only watch** (community frame), and **production relief as the success criterion** (community frame). No frame was adopted wholesale; the synthesis is the staged answer.
+Distinct useful mechanisms that emerged and were kept: the **lower-triangular import rule** (Axiomatic frame), the **Host callback line** (harness frame), the **pre-action guard + tombstones** (adversarial frame), and **pre-registration** (all three). No frame was adopted wholesale; the synthesis is `STACK.md`.
 
 ## 23. Unaligned Discovery Probe (cold reader)
 
-A fresh subagent (tencent/hy4, no conversation context) was given only the repo path and asked what the elephant is (Q&A digest or bigger; separate bigger elephant?), the three answers and closing wish, the surface boundary, and whether anything is public. **Result: oriented within budget (8 full reads + 1 grep, read-only; nothing modified).** Verbatim result:
+A fresh subagent (tencent/hy4, no conversation context) was given only the repo path and asked for the strategy, the stack, the real receipts, the boundary, and whether the comment is the deliverable. **Result: oriented within budget (4 tool rounds, ~10 file reads + one verification batch, read-only; nothing modified).** Verbatim result:
 
-> **(1) What is the elephant:** Not a Q&A digest. It is the whole of section 2 of xngg1021's comment 7442867660 — "an ecosystem whose contribution queue outruns its governance" — plus the answer already in that comment: drop the illusion, take full ownership of your stack, stop feeding the queue, ship dependable tools for real people. Scope = from "### 2. Naming the elephant in the room" through the closing wish; section 1 and the preamble are explicitly excluded.
+> **(1) Strategy — tracks and why:** close the RFC small, harden the plugin route, build a harness-neutral substrate that makes failure memory enforceable and revocation durable, then let the comment write itself from receipts. Track A — safety floor in core (#141876 + #121 + #118 seam), because the flat buffer cannot carry ledgers/tombstones and the queue cannot absorb heavy layers (3,483 tool/memory PRs, 15.7% merged). Track B — plugin route as bridge (kvnloo/hermes-memory-chain port/v0.1, pure-stdlib chain_core.py + thin hermes_adapter.py). Track C — the fresh repo: indexed schema, failure-origin/cross-card wall ledgers (#115–#116), origin-authority planes, enforced tombstones, pre-action guards. Track D — field and bench: 3oltan-seo contour, fleet, WASI bench, 46-session replay, ACES to the knee.
 >
-> **No separate "bigger elephant."** Stated verbatim in README, NAVIGATION, PLAN, run-record, index.html: "There is no second, bigger elephant; the strategy is already in the comment." The three questions are "the elephant's operational shape, not its boundary." It is recorded as a refused decision in kernel/run.sh ("A separate bigger elephant as the deliverable") and one of four rejected prior attempts.
+> **(2) Stack — DP1–DP5 + layout:** lower-triangular cut, DP1–DP3 pure stdlib, DP4–DP5 thin host wiring. DP1 RootLock/storage; DP2 Origin+Tombstone; DP3 PureStub/retrieval; DP4 CompactionHook/pre-action guard; DP5 ThinGlue adapters (hermes/cli/mcp/wasi/ci). Proposed layout core/, adapters/, schema/, tests/, bench/, receipts/, docs/. Verification stack: pre-registration, cold checkout, stale-mutant falsifier, cross-runtime 7/7 case table, fleet matrix with named gaps, independent judge, kernel lineage/CEG/decision ledgers, 40/8.
 >
-> **(2) Q1/Q2/Q3 and the closing wish:** Frame: ownership — own your stack; the measure is relief in production for real people, not movement in a 54,000-item backlog. Q1: NO new offers; unreviewed self-merges drive chain-reaction regressions; #54572 stands as-is. Q2: YES, 100%; decouple, pin + `git am`, pure-stdlib standalone repos with thin adapters; the can't-do list is the boundary. Q3: don't waste energy; absentee governance, not a labeling-script bug. Closing wish: take it out of the issue queue into the real world; land cleanly in production; serve the offline community and practitioners — shipping dependable tools for real people matters infinitely more than waiting on a merge button in a 54,000-item backlog. Adopted as the run's success criterion.
+> **(3) Real receipts present:** read-restore envelope 3ff6aee4… GREEN-GREEN-GREEN-RED; read-restore 4-arm 9e45b168… ALL PASS / 4fa0d60a… UNCHANGED / 14,480 bits; K-recency f4b47c10… RECEIPT MATCH, verdict FAIL, 13,200 rows; E8 0/8 leaks + 82 passed, store 34973b36…; pin 34/34 at 1d3048d82d; plugin 47 passed + validate ok:true warnings:[]; kernel doctor ok, 24 MCP tools, 26 schemas; WASI wasi-ok + case table 7/7 under WasmEdge and Node; kernel/receipts.json with 22 full digests; historical fleet/WASI/whole-lab/enforcement/compression records.
 >
-> **(3) Surface boundary:** This private repo is the surface for that elephant. "The RFC is where the RFC closes" / "the RFC closes on the RFC" — nothing posts to the RFC except on the pair's word. "the 3oltan-seo pilot is separate" — explicitly not in this repo.
+> **(4) Is the public comment the deliverable?** No — downstream and word-gated. Phase 5 is "the comment — written from the receipts, staged, word-gated." The deliverable is the strategy/stack/substrate; ANSWER.md is a staged @xngg1021 Q1/Q2/Q3 draft, unposted.
 >
-> **(4) Posted publicly or gated:** Nothing is posted publicly. Gate status everywhere: "Public posting: none — the answer posts only on the pair's word." The measured answer is "staged, word-gated." Only public items referenced are pre-existing upstream ones (the standing #54572 offer), not this repo's answer.
+> **(5) Surface boundary:** "The RFC closes on the RFC. The 3oltan-seo pilot is separate. This repo is the strategy and stack for the fresh harness-neutral substrate." Public surfaces move only on the operator's word; no private repo names in public comments; no secrets in receipts.
 >
-> **Files used:** README.md, ANSWER.md, NAVIGATION.md, capture.md, kernel/evidence/section-2.md, PLAN.md, analysis/holds.md, run-record.md (+ one repo-wide grep). 8 full reads + 1 grep.
+> **Files used:** README.md, STRATEGY.md, STACK.md, RIG.md, ANSWER.md, NAVIGATION.md, kernel/receipts.json; spot-verified verification/{e8-battery-receipts.json, pin-34-reverify.json, plugin-validate.json, kernel-doctor.json, k-recency-gate.log, read-restore-instrument.log, plugin-tests.log}; git log/status.
 >
-> **Issues:** none. No network used, nothing modified.
+> **Issues / caveats:** one stale-cwd git call recovered with an explicit workdir. Working tree had pre-existing uncommitted edits, so receipts.json digests were of a prior state (not reconciled by the probe). Discrepancy flagged: the repo frames the RFC comment as staged/unposted, while the external AGENTS.md context says an RFC reply (7441120986) was posted 2026-12-05. The probe reported the repo's internal framing and did not invent a link.
 
-Probe verdict: **PASS** — a cold reader found the whole elephant (not a Q&A digest), no separate bigger elephant, the surface boundary, and the gate.
+Probe verdict: **PASS** — a cold reader found the strategy, the stack, the real receipts, the boundary, and that the comment is downstream. The caveat is resolved in the repo: the 2026-12-05 assembled reply is a separate, already-posted artifact; the measured answer to the finale remains staged.
