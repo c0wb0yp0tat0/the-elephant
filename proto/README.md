@@ -11,7 +11,7 @@ fork) and add the substrate the plugin deliberately lacks:
 
 ## Result (2026-12-06)
 
-`python3 -m pytest proto -q` → **12 passed** (`verification/proto-tests.log`).
+`python3 -m pytest proto -q` → **18 passed** (`verification/proto-tests.log`).
 
 Integration finding: `chain_core.py` lives in the plugin's `memory-chain/`
 subdirectory, not the repo root. The dependency path is
@@ -21,9 +21,11 @@ exists to surface.
 
 The probe also covers the pre-action guard (prior failure warns, tombstoned ref
 blocks, revocation survives a simulated summary re-insert, cross-card
-occurrences share one failure) and the atomic-write callback (doc writes use
-the host callback, threats block, no scanner fails closed, `allow_unscanned`
-is explicit).
+occurrences share one failure), the atomic-write callback (doc writes use the
+host callback, threats block, no scanner fails closed, `allow_unscanned` is
+explicit), derived-artifact revocation (summary/embedding/profile sweep),
+concurrency guards (stale generation, phantom tool, append reorder), and
+differential/metamorphic/round-trip admission against a trusted flat scan.
 
 The probe does not claim the Python core runs under WASI. The WASI claim is
 for the classifier/decision-rule module; this probe tests the core cold.

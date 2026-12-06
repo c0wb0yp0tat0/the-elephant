@@ -21,7 +21,7 @@
 | Kernel test suite | `uv run --extra research --with pytest python -m pytest tests -q` | **352 passed** | `verification/kernel-tests.log` |
 | Compression-eval tracked suite | `pytest tests -q` with untracked fixtures set aside | **33 passed**; untracked `fixture-high-density-real.json` has a PII hit and is excluded until scrubbed | `verification/compression-eval-tests.log` |
 | Mechanism validators | `validate_run.py runs/whole-lab-verify-20261204` | **PASS**; repo-wide `validate_repository.py` flags `background-review-72269-20261205` missing worker files (local run state) | `verification/mechanism-whole-lab-validate.log`, `verification/mechanism-validate-repository.log` |
-| DP1–DP3 probe | `python3 -m pytest proto -q` | **12 passed**; `chain_core` imported as a dependency from `memory-chain/`; tombstones, FTS5 failure index, budgeted reads, stubs, pre-action guard, atomic-write callback | `verification/proto-tests.log` |
+| DP1–DP3 probe | `python3 -m pytest proto -q` | **18 passed**; `chain_core` imported as a dependency from `memory-chain/`; tombstones, FTS5 failure index, budgeted reads, stubs, pre-action guard, atomic-write callback, derived-artifact sweep, concurrency guards, metamorphic admission | `verification/proto-tests.log` |
 | Indexed-store probe | `python3 proto/bench_index.py` (5,000 rows, 200 queries) | FTS5 p50 `0.036 ms` / p95 `0.0492 ms` vs flat p50 `0.3215 ms` / p95 `0.3468 ms` (~8× at p50); synthetic, informs not decides | `verification/index-benchmark.json` |
 
 Patched store identity: `34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec1926d69a7461` (`57fcfc22` + E8), matching the canonical E8 receipt (`verification/e8-fix-receipts-canonical.json`).
@@ -38,6 +38,7 @@ Patched store identity: `34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec192
 | `portable-instrument-kit` EVIDENCE | 9 machines, 3 runtimes, `27` seat-runs, zero failures | `portable-instrument-kit/EVIDENCE.md` |
 | `kvnloo/hermes-memory-chain` `port/v0.1` @ `5422589029` | Pure-stdlib `chain_core.py` + thin `hermes_adapter.py`; core-seam patch series; the reference adapter folded into Track B | `TRACK-B-KVNLOO.md` |
 | kvnloo replay set (`7395634609`, `7427653761`) | **46 sessions / 59 summaries**, originals kept; next-turn re-read **33/52 (63%)** vs `10%` null; within 3 turns **51/59 (86%)** vs `12%`; summary-named items re-read `2.6–4.6×`; `@doc:` stub arm not run | thread record; corpus is kvnloo's, not staged locally |
+| memory-chain lessons (`001`, `002`, `003`, `004`, `012`, `021`, `022`) | Pre-action governance, derived-artifact revocation, lifecycle cost account, metamorphic admission, concurrency anomalies, delivery-not-storage, trust ladder, temporal-form evidence, scope enforcement, anti-bottleneck doctrine | `CHAIN-LESSONS.md`, `LIFECYCLE.md` |
 | `enforcement-evidence` (2026-11-29) | UER table: solar `K=-0.222`, llama `K=0.000` with over-policing, blind pass `8/8`; severity is a second axis | `enforcement-evidence/README.md` |
 | `hermes-compression-eval` | 3 scrubbed fixtures, 33 hermetic tests, six-dimension compression rubric | `hermes-compression-eval/README.md` |
 | `k-recency-gate-kit` | `13,200`-row sweep; fixed `K=10` gate **FAIL**; the fixed-K line is retired | `k-recency-gate-kit/README.md` |

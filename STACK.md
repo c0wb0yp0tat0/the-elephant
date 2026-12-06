@@ -30,7 +30,7 @@
 - Keyed state transitions with origin authority: user-only invariant plane (read-only to background review and autonomous turns), keyed mutable working-state plane, and append-only provenance.
 - Tombstones are first-class records, not deleted text. A revoked fact cannot be re-inserted by `background_review.py` or a stale compaction summary (`#116788`).
 - Seed: `chain_core.anchor_gate` refuses writes to unreferenced/orphaned docs — a proto-tombstone. Real tombstones and revocation are fresh-repo work (`TRACK-B-KVNLOO.md`).
-- Failure-origin record: `guard/host/tool`, failure signature, fix, owner, provenance, timestamps, content hash. Cross-card wall ledger (`#115–#116`) links occurrences across sessions/cards.
+- Failure-origin record: `guard/host/tool`, failure signature, fix, owner, provenance, timestamps, content hash. Cross-card wall ledger (`#115–#116`) links occurrences across sessions/cards. Fields stay separate: `verbatim`, `normalized`, `temporal_form`, `observed_at` (chain `002-lessons.md`, LAPSE) — never flatten the temporal form into the normalized fact.
 
 ### DP3 — PureStub / retrieval
 
@@ -80,12 +80,17 @@ failure-as-memory/            # working name; operator's call
 
 ## Data model (proposed; validate before build)
 
-- `failures(id, signature, guard, host, tool, first_seen, last_seen, owner, origin, content_hash)`
+- `failures(id, signature, fix, owner, origin, verbatim, normalized, temporal_form, observed_at, content_hash)`
 - `occurrences(id, failure_id, session_id, card_id, cycle, evidence_ref, created_at)`
 - `fixes(id, failure_id, description, commit_ref, verified_by, verified_at)`
 - `tombstones(id, target_ref, reason, origin, created_at, revoked_by)` — append-only; resurrection attempts are logged.
+- `derived_artifacts(id, source_ref, kind, content_ref, revoked_at)` — summaries, embeddings, profiles; swept when the source is tombstoned (chain `002-lessons.md`).
 - `provenance(entity, activity, edge, digest, verification_status, topology_status)` — mirrors the kernel lineage contract (`valid_dag`, `fully_verified`).
 - `docs(name, generation, sha256, char_count, updated_at)` and `chunks(doc_id, ordinal, text, embedding_ref)` for budgeted retrieval.
+
+## Lifecycle and cost account
+
+The eight operators (write, offload, recall, retrieve-inject, materialize, evict, consolidate, forget) and their costs are mapped in `LIFECYCLE.md`. DP1 owns write/offload/materialize; DP2 owns evict/forget and authority; DP3 owns recall/retrieve-inject; DP4 owns the pre-action gate and compaction stubs; DP5 owns transport. One ledger, not one per layer.
 
 ## Verification stack (the part that makes it real)
 

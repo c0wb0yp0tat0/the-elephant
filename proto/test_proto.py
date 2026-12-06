@@ -11,6 +11,15 @@ from fams.index import FailureIndex  # noqa: E402
 from fams.retrieval import make_stub, read_budget, stub_matches  # noqa: E402
 from fams.guard import PreActionGuard  # noqa: E402
 from fams.host import Host, ScannerMissing, ThreatBlocked, write_doc  # noqa: E402
+from fams.derived import DerivedRegistry  # noqa: E402
+from fams.concurrency import (  # noqa: E402
+    AppendLog,
+    PhantomTool,
+    Reorder,
+    StaleGeneration,
+    ToolRegistry,
+    VersionedStore,
+)
 
 
 def test_core_imports_only_stdlib():
@@ -124,3 +133,180 @@ def test_doc_write_fails_closed_without_scanner(tmp_path):
         write_doc(host, tmp_path / "doc.md", "unscanned")
     write_doc(host, tmp_path / "doc.md", "explicitly unscanned", allow_unscanned=True)
     assert (tmp_path / "doc.md").read_text() == "explicitly unscanned"
+
+
+# --- derived-artifact revocation -------------------------------------------
+
+
+def test_derived_sweep_marks_all_kinds_when_source_tombstoned(tmp_path):
+    tomb = Tombstones(tmp_path / "tombstones.jsonl")
+    reg = DerivedRegistry()
+    reg.register("sum-1", "summary", "doc")
+    reg.register("emb-1", "embedding", "doc")
+    reg.register("prof-1", "profile", "doc")
+
+    # authoritative source is tombstoned -> writes refused, reads survive
+    tomb.revoke("doc", "user revoked", "user")
+    with pytest.raises(RevokedWrite):
+        tomb.assert_writable("doc")
+
+    assert reg.sweep("doc") == 3
+    assert reg.is_revoked("sum-1")
+    assert reg.is_revoked("emb-1")
+    assert reg.is_revoked("prof-1")
+    # reads still return the rows, now flagged revoked (no silent deletion)
+    rows = reg.rows()
+    assert len(rows) == 3
+    assert all(r["revoked"] is True for r in rows)
+    assert {r["kind"] for r in rows} == {"summary", "embedding", "profile"}
+
+
+def test_derived_sweep_is_scoped_and_validates_kind():
+    reg = DerivedRegistry()
+    reg.register("s1", "summary", "doc-a")
+    reg.register("s2", "embedding", "doc-b")
+    with pytest.raises(ValueError):
+        reg.register("s3", "bogus-kind", "doc-a")
+    with pytest.raises(ValueError):
+        reg.register("s1", "profile", "doc-a")  # duplicate ref
+    assert reg.sweep("doc-a") == 1
+    assert reg.is_revoked("s1")
+    assert not reg.is_revoked("s2")  # other source untouched
+    # idempotent: count of rows for the source, still all present as rows
+    assert reg.sweep("doc-a") == 1
+    assert len(reg.rows()) == 2
+
+
+# --- concurrency guards ----------------------------------------------------
+
+
+def test_stale_generation_detects_lost_update():
+    store = VersionedStore({"count": 0})
+    gen_a, _ = store.read()
+    gen_b, _ = store.read()  # two readers both see generation 0
+
+    store.write(gen_a, lambda d: {**d, "count": d["count"] + 1})  # A commits
+    with pytest.raises(StaleGeneration):
+        store.write(gen_b, lambda d: {**d, "count": d["count"] + 1})  # B is stale
+
+    gen, data = store.read()
+    assert gen == 1 and data["count"] == 1
+    # a fresh read + write is accepted
+    gen, _ = store.read()
+    store.write(gen, lambda d: {**d, "count": d["count"] + 1})
+    assert store.read() == (2, {"count": 2})
+
+
+def test_phantom_tool_mutation_detected():
+    reg = ToolRegistry({"search": "search_impl", "summarize": "sum_impl"})
+    gen, tools = reg.snapshot()
+    assert set(tools) == {"search", "summarize"}
+
+    # registry changes mid-turn (a tool is withdrawn and another replaced)
+    reg.unregister("search")
+    reg.register("summarize", "sum_impl_v2")
+    with pytest.raises(PhantomTool):
+        reg.apply(gen, lambda t: {**t, "new_tool": "impl"})  # stale snapshot
+
+    # a fresh snapshot + apply succeeds
+    gen2, _ = reg.snapshot()
+    new_gen, new_tools = reg.apply(gen2, lambda t: {**t, "new_tool": "impl"})
+    assert new_gen > gen2
+    assert new_tools["new_tool"] == "impl" and "search" not in new_tools
+
+
+def test_append_log_rejects_reorder():
+    log = AppendLog()
+    log.append(0, "a")
+    log.append(1, "b")
+    log.append(2, "c")
+    with pytest.raises(Reorder):
+        log.append(2, "duplicate")  # reused sequence
+    with pytest.raises(Reorder):
+        log.append(4, "gap")  # skipped sequence
+    with pytest.raises(Reorder):
+        log.append(-1, "backwards")  # out-of-order
+    log.append(3, "d")  # correct next still works
+    assert log.records() == ["a", "b", "c", "d"]
+    assert [seq for seq, _ in log.entries()] == [0, 1, 2, 3]
+
+
+# --- differential / metamorphic admission ----------------------------------
+# A trusted, FTS5-independent flat substring scan over an insertion-ordered
+# list of records. Vocabulary words are chosen so none is a substring of
+# another and no ref contains a query word: that makes "query is a substring
+# of the joined text" exactly coincide with FTS5's whole-token MATCH, and both
+# operators select the first `limit` matches in insertion order.
+
+
+_VOCAB = [
+    "alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel",
+    "india", "juliet", "kilo", "lima", "mike", "november", "oscar", "papa",
+    "quebec", "romeo", "sierra", "tango", "uniform", "victor", "whiskey",
+    "xray", "yankee", "zulu",
+]
+
+
+def _flat_scan(records, query, limit):
+    out = []
+    for r in records:
+        blob = " ".join((r["signature"], r["fix"], r["owner"], r["ref"]))
+        if query in blob:
+            out.append(r["ref"])
+            if len(out) == limit:
+                break
+    return out
+
+
+def _build_index(records):
+    idx = FailureIndex()
+    for r in records:
+        idx.add(r["signature"], r["fix"], r["owner"], r["ref"])
+    return idx
+
+
+def _assert_index_matches_trusted(records, queries, limits, label):
+    idx = _build_index(records)
+    for q in queries:
+        for lim in limits:
+            got = [row["ref"] for row in idx.search(q, budget=lim)]
+            want = _flat_scan(records, q, lim)
+            assert got == want, (label, q, lim, got, want)
+
+
+def test_failure_index_matches_trusted_flat_scan_differential():
+    import json
+    import random
+
+    limits = [1, 3, 5, 30]
+    for seed in (20261206, 7, 424242):
+        rng = random.Random(seed)
+
+        def phrase():
+            return " ".join(rng.choice(_VOCAB) for _ in range(rng.randint(1, 4)))
+
+        records = [
+            {
+                "signature": phrase(),
+                "fix": phrase(),
+                "owner": rng.choice(_VOCAB),
+                "ref": f"r{i:04d}",
+            }
+            for i in range(30)
+        ]
+        # seeded random queries, plus guaranteed-present / guaranteed-absent words
+        queries = [rng.choice(_VOCAB) for _ in range(20)]
+        queries += ["alpha", "zulu", "notaword"]
+
+        # (1) forward insertion order, (2) reversed insertion order
+        _assert_index_matches_trusted(records, queries, limits, f"forward/{seed}")
+        _assert_index_matches_trusted(
+            list(reversed(records)), queries, limits, f"reversed/{seed}"
+        )
+
+        # (3) round-trip: serialize the admitted records to JSON and back
+        # before re-admission; the index must still answer like the trusted op.
+        roundtripped = json.loads(json.dumps(records))
+        _assert_index_matches_trusted(
+            roundtripped, queries, limits, f"roundtrip/{seed}"
+        )

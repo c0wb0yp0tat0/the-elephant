@@ -1,11 +1,11 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-00b7a56ae26236cf",
-  "ledger_digest": "00b7a56ae26236cf55e7ab7206dcc364cf3791570ddfd2da5d55a96e1a8ceaca",
-  "verification_digest": "584e3c3df2c22b62ecacc346d7e3191a8a909287dd20f7ca9ccc7cb30b98bf1f",
+  "ledger_id": "dl-c4f8d81707ecd57d",
+  "ledger_digest": "c4f8d81707ecd57d8fa16bf9c042d1eb35ad35b8b1dfe5f82ad2cc005b686bc4",
+  "verification_digest": "a74166d4f4f9c66762835acc87d8c35e49f867136aa140e9437f7d28edb7b764",
   "verification_manifest": {
     "verify-compression-tests": "5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f",
-    "run-record-md": "4595d7d4464691eb20cfd20b80af6f71808abd14a19b6630f91930766afbe985",
+    "run-record-md": "81b6d57fa43f4265d7e465f728a15755558b54ef97f9b2d010d981af01f15525",
     "verify-kgate": "ef6f025a6093fc56dc8f019a9dbcc8c92ec8de2b38dba5b0178b2851c435307a"
   },
   "decisions": [
@@ -46,7 +46,7 @@
       "decision_action": "explore",
       "decision_digest": "69c24406c3ffbee4517c72f3f8999fe59b8a57749c70f0f9995de801beaff244",
       "metadata": {
-        "rationale": "chain_core imported from memory-chain/; 5/5 tests for tombstones, FTS5 failure index, budgeted reads, and stubs.",
+        "rationale": "chain_core imported from memory-chain/; the probe suite passes for tombstones, FTS5 failure index, budgeted reads, and stubs (see verification/proto-tests.log).",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
@@ -146,6 +146,34 @@
       "decision_digest": "84c1bcd7760952431078108f0d33682f0b9272eb97d5d9e37bc2e799edf92db3",
       "metadata": {
         "rationale": "Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; 12/12 tests.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d18",
+      "title": "Chain lessons folded into the stack and probes",
+      "normalized_title": "Chain lessons folded into the stack and probes",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "d469dce9be546ef390319fb3839ee6939bc127d890db6979c9deaf5b16aa11f9",
+      "metadata": {
+        "rationale": "Derived-artifact revocation, lifecycle cost account, metamorphic admission, concurrency anomalies, and pre-action governance now have artifacts and tests.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d19",
+      "title": "Chain probes passed",
+      "normalized_title": "Chain probes passed",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "210ade6e49863682c858f92139ea37c7ab820bd2ce9266bf3b89f38b99ea1c03",
+      "metadata": {
+        "rationale": "18/18 tests: derived sweep, stale-generation, phantom-tool, reorder, and differential/metamorphic/round-trip admission.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
@@ -319,6 +347,16 @@
       "basis_id": "d5"
     },
     {
+      "decision_id": "d18",
+      "basis_kind": "decision",
+      "basis_id": "d5"
+    },
+    {
+      "decision_id": "d19",
+      "basis_kind": "decision",
+      "basis_id": "d5"
+    },
+    {
       "decision_id": "d2",
       "basis_kind": "decision",
       "basis_id": "d0"
@@ -336,7 +374,7 @@
         "kind": "lineage",
         "schema_version": "lineage-receipt-1.0",
         "receipt_id": "run-record-md",
-        "receipt_digest": "4595d7d4464691eb20cfd20b80af6f71808abd14a19b6630f91930766afbe985"
+        "receipt_digest": "81b6d57fa43f4265d7e465f728a15755558b54ef97f9b2d010d981af01f15525"
       }
     },
     {
@@ -357,7 +395,7 @@
         "kind": "lineage",
         "schema_version": "lineage-receipt-1.0",
         "receipt_id": "run-record-md",
-        "receipt_digest": "4595d7d4464691eb20cfd20b80af6f71808abd14a19b6630f91930766afbe985"
+        "receipt_digest": "81b6d57fa43f4265d7e465f728a15755558b54ef97f9b2d010d981af01f15525"
       }
     },
     {
@@ -522,6 +560,18 @@
       "decision_id": "d17",
       "to_state": "active",
       "sequence": 22
+    },
+    {
+      "event_id": "evt-3c07eb13a2db28fdf112efc915a8a81d",
+      "decision_id": "d18",
+      "to_state": "active",
+      "sequence": 23
+    },
+    {
+      "event_id": "evt-c6984ff6134ef989508606affa1d1e63",
+      "decision_id": "d19",
+      "to_state": "active",
+      "sequence": 24
     }
   ],
   "corrections": [],

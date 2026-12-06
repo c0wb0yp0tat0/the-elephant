@@ -29,12 +29,12 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-decisions.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;decision-ledger-1.0&quot;,
-  &quot;ledger_id&quot;: &quot;dl-00b7a56ae26236cf&quot;,
-  &quot;ledger_digest&quot;: &quot;00b7a56ae26236cf55e7ab7206dcc364cf3791570ddfd2da5d55a96e1a8ceaca&quot;,
-  &quot;verification_digest&quot;: &quot;584e3c3df2c22b62ecacc346d7e3191a8a909287dd20f7ca9ccc7cb30b98bf1f&quot;,
+  &quot;ledger_id&quot;: &quot;dl-c4f8d81707ecd57d&quot;,
+  &quot;ledger_digest&quot;: &quot;c4f8d81707ecd57d8fa16bf9c042d1eb35ad35b8b1dfe5f82ad2cc005b686bc4&quot;,
+  &quot;verification_digest&quot;: &quot;a74166d4f4f9c66762835acc87d8c35e49f867136aa140e9437f7d28edb7b764&quot;,
   &quot;verification_manifest&quot;: {
     &quot;verify-compression-tests&quot;: &quot;5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f&quot;,
-    &quot;run-record-md&quot;: &quot;4595d7d4464691eb20cfd20b80af6f71808abd14a19b6630f91930766afbe985&quot;,
+    &quot;run-record-md&quot;: &quot;81b6d57fa43f4265d7e465f728a15755558b54ef97f9b2d010d981af01f15525&quot;,
     &quot;verify-kgate&quot;: &quot;ef6f025a6093fc56dc8f019a9dbcc8c92ec8de2b38dba5b0178b2851c435307a&quot;
   },
   &quot;decisions&quot;: [
@@ -75,7 +75,7 @@ img { max-width:100%; }
       &quot;decision_action&quot;: &quot;explore&quot;,
       &quot;decision_digest&quot;: &quot;69c24406c3ffbee4517c72f3f8999fe59b8a57749c70f0f9995de801beaff244&quot;,
       &quot;metadata&quot;: {
-        &quot;rationale&quot;: &quot;chain_core imported from memory-chain/; 5/5 tests for tombstones, FTS5 failure index, budgeted reads, and stubs.&quot;,
+        &quot;rationale&quot;: &quot;chain_core imported from memory-chain/; the probe suite passes for tombstones, FTS5 failure index, budgeted reads, and stubs (see verification/proto-tests.log).&quot;,
         &quot;initial_verdict&quot;: &quot;positive&quot;,
         &quot;verdict&quot;: &quot;positive&quot;
       }
@@ -175,6 +175,34 @@ img { max-width:100%; }
       &quot;decision_digest&quot;: &quot;84c1bcd7760952431078108f0d33682f0b9272eb97d5d9e37bc2e799edf92db3&quot;,
       &quot;metadata&quot;: {
         &quot;rationale&quot;: &quot;Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; 12/12 tests.&quot;,
+        &quot;initial_verdict&quot;: &quot;positive&quot;,
+        &quot;verdict&quot;: &quot;positive&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;d18&quot;,
+      &quot;title&quot;: &quot;Chain lessons folded into the stack and probes&quot;,
+      &quot;normalized_title&quot;: &quot;Chain lessons folded into the stack and probes&quot;,
+      &quot;decision_type&quot;: &quot;explore&quot;,
+      &quot;entry_kind&quot;: &quot;decision&quot;,
+      &quot;decision_action&quot;: &quot;explore&quot;,
+      &quot;decision_digest&quot;: &quot;d469dce9be546ef390319fb3839ee6939bc127d890db6979c9deaf5b16aa11f9&quot;,
+      &quot;metadata&quot;: {
+        &quot;rationale&quot;: &quot;Derived-artifact revocation, lifecycle cost account, metamorphic admission, concurrency anomalies, and pre-action governance now have artifacts and tests.&quot;,
+        &quot;initial_verdict&quot;: &quot;positive&quot;,
+        &quot;verdict&quot;: &quot;positive&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;d19&quot;,
+      &quot;title&quot;: &quot;Chain probes passed&quot;,
+      &quot;normalized_title&quot;: &quot;Chain probes passed&quot;,
+      &quot;decision_type&quot;: &quot;explore&quot;,
+      &quot;entry_kind&quot;: &quot;decision&quot;,
+      &quot;decision_action&quot;: &quot;explore&quot;,
+      &quot;decision_digest&quot;: &quot;210ade6e49863682c858f92139ea37c7ab820bd2ce9266bf3b89f38b99ea1c03&quot;,
+      &quot;metadata&quot;: {
+        &quot;rationale&quot;: &quot;18/18 tests: derived sweep, stale-generation, phantom-tool, reorder, and differential/metamorphic/round-trip admission.&quot;,
         &quot;initial_verdict&quot;: &quot;positive&quot;,
         &quot;verdict&quot;: &quot;positive&quot;
       }
@@ -348,6 +376,16 @@ img { max-width:100%; }
       &quot;basis_id&quot;: &quot;d5&quot;
     },
     {
+      &quot;decision_id&quot;: &quot;d18&quot;,
+      &quot;basis_kind&quot;: &quot;decision&quot;,
+      &quot;basis_id&quot;: &quot;d5&quot;
+    },
+    {
+      &quot;decision_id&quot;: &quot;d19&quot;,
+      &quot;basis_kind&quot;: &quot;decision&quot;,
+      &quot;basis_id&quot;: &quot;d5&quot;
+    },
+    {
       &quot;decision_id&quot;: &quot;d2&quot;,
       &quot;basis_kind&quot;: &quot;decision&quot;,
       &quot;basis_id&quot;: &quot;d0&quot;
@@ -365,7 +403,7 @@ img { max-width:100%; }
         &quot;kind&quot;: &quot;lineage&quot;,
         &quot;schema_version&quot;: &quot;lineage-receipt-1.0&quot;,
         &quot;receipt_id&quot;: &quot;run-record-md&quot;,
-        &quot;receipt_digest&quot;: &quot;4595d7d4464691eb20cfd20b80af6f71808abd14a19b6630f91930766afbe985&quot;
+        &quot;receipt_digest&quot;: &quot;81b6d57fa43f4265d7e465f728a15755558b54ef97f9b2d010d981af01f15525&quot;
       }
     },
     {
@@ -386,7 +424,7 @@ img { max-width:100%; }
         &quot;kind&quot;: &quot;lineage&quot;,
         &quot;schema_version&quot;: &quot;lineage-receipt-1.0&quot;,
         &quot;receipt_id&quot;: &quot;run-record-md&quot;,
-        &quot;receipt_digest&quot;: &quot;4595d7d4464691eb20cfd20b80af6f71808abd14a19b6630f91930766afbe985&quot;
+        &quot;receipt_digest&quot;: &quot;81b6d57fa43f4265d7e465f728a15755558b54ef97f9b2d010d981af01f15525&quot;
       }
     },
     {
@@ -551,6 +589,18 @@ img { max-width:100%; }
       &quot;decision_id&quot;: &quot;d17&quot;,
       &quot;to_state&quot;: &quot;active&quot;,
       &quot;sequence&quot;: 22
+    },
+    {
+      &quot;event_id&quot;: &quot;evt-3c07eb13a2db28fdf112efc915a8a81d&quot;,
+      &quot;decision_id&quot;: &quot;d18&quot;,
+      &quot;to_state&quot;: &quot;active&quot;,
+      &quot;sequence&quot;: 23
+    },
+    {
+      &quot;event_id&quot;: &quot;evt-c6984ff6134ef989508606affa1d1e63&quot;,
+      &quot;decision_id&quot;: &quot;d19&quot;,
+      &quot;to_state&quot;: &quot;active&quot;,
+      &quot;sequence&quot;: 24
     }
   ],
   &quot;corrections&quot;: [],

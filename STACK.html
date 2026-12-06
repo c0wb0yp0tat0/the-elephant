@@ -102,7 +102,7 @@ img { max-width:100%; }
 <li>Keyed state transitions with origin authority: user-only invariant plane (read-only to background review and autonomous turns), keyed mutable working-state plane, and append-only provenance.</li>
 <li>Tombstones are first-class records, not deleted text. A revoked fact cannot be re-inserted by <code>background_review.py</code> or a stale compaction summary (<code>#116788</code>).</li>
 <li>Seed: <code>chain_core.anchor_gate</code> refuses writes to unreferenced/orphaned docs — a proto-tombstone. Real tombstones and revocation are fresh-repo work (<code>TRACK-B-KVNLOO.md</code>).</li>
-<li>Failure-origin record: <code>guard/host/tool</code>, failure signature, fix, owner, provenance, timestamps, content hash. Cross-card wall ledger (<code>#115–#116</code>) links occurrences across sessions/cards.</li>
+<li>Failure-origin record: <code>guard/host/tool</code>, failure signature, fix, owner, provenance, timestamps, content hash. Cross-card wall ledger (<code>#115–#116</code>) links occurrences across sessions/cards. Fields stay separate: <code>verbatim</code>, <code>normalized</code>, <code>temporal_form</code>, <code>observed_at</code> (chain <code>002-lessons.md</code>, LAPSE) — never flatten the temporal form into the normalized fact.</li>
 </ul>
 <h3>DP3 — PureStub / retrieval</h3>
 <ul>
@@ -149,13 +149,16 @@ img { max-width:100%; }
 </ul>
 <h2>Data model (proposed; validate before build)</h2>
 <ul>
-<li><code>failures(id, signature, guard, host, tool, first_seen, last_seen, owner, origin, content_hash)</code></li>
+<li><code>failures(id, signature, fix, owner, origin, verbatim, normalized, temporal_form, observed_at, content_hash)</code></li>
 <li><code>occurrences(id, failure_id, session_id, card_id, cycle, evidence_ref, created_at)</code></li>
 <li><code>fixes(id, failure_id, description, commit_ref, verified_by, verified_at)</code></li>
 <li><code>tombstones(id, target_ref, reason, origin, created_at, revoked_by)</code> — append-only; resurrection attempts are logged.</li>
+<li><code>derived_artifacts(id, source_ref, kind, content_ref, revoked_at)</code> — summaries, embeddings, profiles; swept when the source is tombstoned (chain <code>002-lessons.md</code>).</li>
 <li><code>provenance(entity, activity, edge, digest, verification_status, topology_status)</code> — mirrors the kernel lineage contract (<code>valid_dag</code>, <code>fully_verified</code>).</li>
 <li><code>docs(name, generation, sha256, char_count, updated_at)</code> and <code>chunks(doc_id, ordinal, text, embedding_ref)</code> for budgeted retrieval.</li>
 </ul>
+<h2>Lifecycle and cost account</h2>
+<p>The eight operators (write, offload, recall, retrieve-inject, materialize, evict, consolidate, forget) and their costs are mapped in <code>LIFECYCLE.md</code>. DP1 owns write/offload/materialize; DP2 owns evict/forget and authority; DP3 owns recall/retrieve-inject; DP4 owns the pre-action gate and compaction stubs; DP5 owns transport. One ledger, not one per layer.</p>
 <h2>Verification stack (the part that makes it real)</h2>
 <ul>
 <li><strong>Pre-registration:</strong> expected receipts committed before runs (<code>PRE-REGISTRATION.json</code> pattern); divergence is a finding, never an edited expectation.</li>

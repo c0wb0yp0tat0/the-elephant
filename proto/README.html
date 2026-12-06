@@ -38,7 +38,7 @@ fork) and add the substrate the plugin deliberately lacks:</p>
 <li>compaction stubs with a re-read call.</li>
 </ul>
 <h2>Result (2026-12-06)</h2>
-<p><code>python3 -m pytest proto -q</code> → <strong>12 passed</strong> (<code>verification/proto-tests.log</code>).</p>
+<p><code>python3 -m pytest proto -q</code> → <strong>18 passed</strong> (<code>verification/proto-tests.log</code>).</p>
 <p>Integration finding: <code>chain_core.py</code> lives in the plugin's <code>memory-chain/</code>
 subdirectory, not the repo root. The dependency path is
 <code>/root/workspace/repos/hermes-memory-chain/memory-chain</code>; the first probe run
@@ -46,9 +46,11 @@ failed on that path and the rerun passed. That is the kind of detail the probe
 exists to surface.</p>
 <p>The probe also covers the pre-action guard (prior failure warns, tombstoned ref
 blocks, revocation survives a simulated summary re-insert, cross-card
-occurrences share one failure) and the atomic-write callback (doc writes use
-the host callback, threats block, no scanner fails closed, <code>allow_unscanned</code>
-is explicit).</p>
+occurrences share one failure), the atomic-write callback (doc writes use the
+host callback, threats block, no scanner fails closed, <code>allow_unscanned</code> is
+explicit), derived-artifact revocation (summary/embedding/profile sweep),
+concurrency guards (stale generation, phantom tool, append reorder), and
+differential/metamorphic/round-trip admission against a trusted flat scan.</p>
 <p>The probe does not claim the Python core runs under WASI. The WASI claim is
 for the classifier/decision-rule module; this probe tests the core cold.</p>
 <h2>Indexed-store probe (2026-12-06)</h2>

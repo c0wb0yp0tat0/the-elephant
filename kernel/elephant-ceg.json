@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-57d52c755d483130",
-  "graph_digest": "57d52c755d48313079333998fbc3ba056e580a08542b20fafda13133e2bbc9ce",
+  "graph_id": "ceg-4a184e603f30ac77",
+  "graph_digest": "4a184e603f30ac7778c6e5fc58e6fd66334c3263ead3d259cd1d863453c04975",
   "claims": [
     {
       "id": "S1",
@@ -27,10 +27,10 @@
     },
     {
       "id": "S11",
-      "text": "DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; 5/5 tests pass for tombstones, FTS5 failure index, budgeted reads, and stubs.",
-      "normalized_text": "DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; 5/5 tests pass for tombstones, FTS5 failure index, budgeted reads, and stubs.",
+      "text": "DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; the probe suite passes for tombstones, FTS5 failure index, budgeted reads, and stubs.",
+      "normalized_text": "DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; the probe suite passes for tombstones, FTS5 failure index, budgeted reads, and stubs.",
       "claim_type": "generic_claim",
-      "claim_digest": "02730f9a043e361b488acb5d7b10b8033c329e2b40c5999bd8b9b5c8016875b7",
+      "claim_digest": "d538d173b4b236a531e4a73979ae087c91cf53a33dd3110a21b2fa988ae975fb",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"
@@ -130,6 +130,28 @@
       "normalized_text": "DP1-DP3 must be pure stdlib with zero runtime imports; DP4-DP5 are thin host wiring; the same bytes run cold and under WASI.",
       "claim_type": "generic_claim",
       "claim_digest": "108aba5c68ad09ea13c27421625fffc94039fdc408cf637c71c503f1be3424a3",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "S20",
+      "text": "Chain lessons folded into the stack: pre-action governance, derived-artifact revocation, lifecycle cost account, metamorphic admission, concurrency anomalies, delivery-not-storage, trust ladder, temporal-form evidence.",
+      "normalized_text": "Chain lessons folded into the stack: pre-action governance, derived-artifact revocation, lifecycle cost account, metamorphic admission, concurrency anomalies, delivery-not-storage, trust ladder, temporal-form evidence.",
+      "claim_type": "generic_claim",
+      "claim_digest": "fbd7e79ecc46b32720bf39fa072214f0fe90445750360060195761030ff65f94",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "S21",
+      "text": "Chain probes: 18/18 tests; derived-artifact sweep flags summaries/embeddings/profiles; stale-generation, phantom-tool and reorder guards; FTS5 matches a trusted flat scan under differential, reversed-order, and round-trip admission.",
+      "normalized_text": "Chain probes: 18/18 tests; derived-artifact sweep flags summaries/embeddings/profiles; stale-generation, phantom-tool and reorder guards; FTS5 matches a trusted flat scan under differential, reversed-order, and round-trip admission.",
+      "claim_type": "generic_claim",
+      "claim_digest": "8c12d3a05a6d493802e4ec2d5a62ca9f72525ab4c0e4840bd88f92db5d5f87c4",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"
@@ -312,6 +334,16 @@
         "artifact_id": "xngg-axiomatic",
         "artifact_provenance_tier": "external_unverified",
         "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-73fb6c5b1a39f85673b1",
+      "anchor_type": "evidence_receipt",
+      "locator": "CHAIN-LESSONS.md",
+      "metadata": {
+        "artifact_id": "chain-lessons",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
       }
     },
     {
@@ -509,6 +541,28 @@
       }
     },
     {
+      "evidence_id": "ev-73fb6c5b1a39f85673b1",
+      "claim_id": "S20",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-cb16506861d763d1e1c7",
+      "claim_id": "S21",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
       "evidence_id": "ev-bbb6d5df3230207e18fc",
       "claim_id": "S3",
       "support_status": "supported",
@@ -635,6 +689,16 @@
     {
       "source_claim_id": "S19",
       "target_claim_id": "S11",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "S20",
+      "target_claim_id": "S6",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "S21",
+      "target_claim_id": "S20",
       "relation_type": "depends_on"
     },
     {

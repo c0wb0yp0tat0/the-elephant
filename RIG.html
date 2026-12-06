@@ -133,7 +133,7 @@ img { max-width:100%; }
 <tr>
 <td>DP1–DP3 probe</td>
 <td><code>python3 -m pytest proto -q</code></td>
-<td><strong>12 passed</strong>; <code>chain_core</code> imported as a dependency from <code>memory-chain/</code>; tombstones, FTS5 failure index, budgeted reads, stubs, pre-action guard, atomic-write callback</td>
+<td><strong>18 passed</strong>; <code>chain_core</code> imported as a dependency from <code>memory-chain/</code>; tombstones, FTS5 failure index, budgeted reads, stubs, pre-action guard, atomic-write callback, derived-artifact sweep, concurrency guards, metamorphic admission</td>
 <td><code>verification/proto-tests.log</code></td>
 </tr>
 <tr>
@@ -194,6 +194,11 @@ img { max-width:100%; }
 <td>kvnloo replay set (<code>7395634609</code>, <code>7427653761</code>)</td>
 <td><strong>46 sessions / 59 summaries</strong>, originals kept; next-turn re-read <strong>33/52 (63%)</strong> vs <code>10%</code> null; within 3 turns <strong>51/59 (86%)</strong> vs <code>12%</code>; summary-named items re-read <code>2.6–4.6×</code>; <code>@doc:</code> stub arm not run</td>
 <td>thread record; corpus is kvnloo's, not staged locally</td>
+</tr>
+<tr>
+<td>memory-chain lessons (<code>001</code>, <code>002</code>, <code>003</code>, <code>004</code>, <code>012</code>, <code>021</code>, <code>022</code>)</td>
+<td>Pre-action governance, derived-artifact revocation, lifecycle cost account, metamorphic admission, concurrency anomalies, delivery-not-storage, trust ladder, temporal-form evidence, scope enforcement, anti-bottleneck doctrine</td>
+<td><code>CHAIN-LESSONS.md</code>, <code>LIFECYCLE.md</code></td>
 </tr>
 <tr>
 <td><code>enforcement-evidence</code> (2026-11-29)</td>

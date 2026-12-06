@@ -50,6 +50,7 @@ $K --action register-artifact --artifact-id "entropy-chart" --artifact-kind "com
 for spec in \
   "strategy-md:STRATEGY.md" "stack-md:STACK.md" "rig-md:RIG.md" "plan-md:PLAN.md" \
   "track-b-doc:TRACK-B-KVNLOO.md" \
+  "chain-lessons:CHAIN-LESSONS.md" "lifecycle-md:LIFECYCLE.md" \
   "answer-md:ANSWER.md" "readme-md:README.md" "navigation-md:NAVIGATION.md" \
   "index-html:index.html" "run-record-md:run-record.md" "capture-md:capture.md" \
   "worker-artifact:workers/worker-1/artifact.md" "worker-summary:workers/worker-1/summary.md" \
@@ -60,6 +61,8 @@ for spec in \
   "proto-index:proto/fams/index.py" "proto-retrieval:proto/fams/retrieval.py" \
   "proto-guard:proto/fams/guard.py" \
   "proto-host:proto/fams/host.py" \
+  "proto-derived:proto/fams/derived.py" \
+  "proto-concurrency:proto/fams/concurrency.py" \
   "proto-test:proto/test_proto.py" "proto-bench:proto/bench_index.py" \
   "verify-proto-tests:verification/proto-tests.log" \
   "verify-index-bench:verification/index-benchmark.json" \
@@ -131,7 +134,7 @@ $K --action add-claim --claim-id "S10" --claim-type "decision" --locator "TRACK-
   --text "Fold kvnloo/hermes-memory-chain@5422589029 port/v0.1 as the Track B reference adapter; no parallel plugin; the fresh repo adds the failure-origin/provenance substrate." \
   --artifact-id "track-b-doc"
 $K --action add-claim --claim-id "S11" --claim-type "empirical" --locator "verification/proto-tests.log" --stance supports \
-  --text "DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; 5/5 tests pass for tombstones, FTS5 failure index, budgeted reads, and stubs." \
+  --text "DP1-DP3 probe: chain_core imported as a dependency from memory-chain/; the probe suite passes for tombstones, FTS5 failure index, budgeted reads, and stubs." \
   --artifact-id "verify-proto-tests"
 $K --action add-claim --claim-id "S12" --claim-type "empirical" --locator "verification/index-benchmark.json" --stance supports \
   --text "Indexed-store probe: FTS5 p50 0.036 ms vs flat 0.3215 ms on 5,000 synthetic rows; informs, does not decide." \
@@ -157,6 +160,12 @@ $K --action add-claim --claim-id "S18" --claim-type "empirical" --locator "verif
 $K --action add-claim --claim-id "S19" --claim-type "empirical" --locator "verification/proto-tests.log" --stance supports \
   --text "Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; 12/12 tests." \
   --artifact-id "verify-proto-tests"
+$K --action add-claim --claim-id "S20" --claim-type "empirical" --locator "CHAIN-LESSONS.md" --stance supports \
+  --text "Chain lessons folded into the stack: pre-action governance, derived-artifact revocation, lifecycle cost account, metamorphic admission, concurrency anomalies, delivery-not-storage, trust ladder, temporal-form evidence." \
+  --artifact-id "chain-lessons"
+$K --action add-claim --claim-id "S21" --claim-type "empirical" --locator "verification/proto-tests.log" --stance supports \
+  --text "Chain probes: 18/18 tests; derived-artifact sweep flags summaries/embeddings/profiles; stale-generation, phantom-tool and reorder guards; FTS5 matches a trusted flat scan under differential, reversed-order, and round-trip admission." \
+  --artifact-id "verify-proto-tests"
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id "S5" --target-claim-id "S1" --relation "depends_on"
@@ -177,6 +186,8 @@ $K --action link-claims --claim-id "S16" --target-claim-id "S4" --relation "depe
 $K --action link-claims --claim-id "S17" --target-claim-id "S11" --relation "depends_on"
 $K --action link-claims --claim-id "S18" --target-claim-id "S10" --relation "depends_on"
 $K --action link-claims --claim-id "S19" --target-claim-id "S11" --relation "depends_on"
+$K --action link-claims --claim-id "S20" --target-claim-id "S6" --relation "depends_on"
+$K --action link-claims --claim-id "S21" --target-claim-id "S20" --relation "depends_on"
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id "d0" --title "Explore the rig-grounded strategy" \
@@ -223,7 +234,7 @@ $K --action record-decision --decision-id "d9" --basis-decision-id "d5" \
   --status "active" --verdict "positive"
 $K --action record-decision --decision-id "d10" --basis-decision-id "d5" \
   --title "DP1-DP3 dependency probe passed" \
-  --rationale "chain_core imported from memory-chain/; 5/5 tests for tombstones, FTS5 failure index, budgeted reads, and stubs." \
+  --rationale "chain_core imported from memory-chain/; the probe suite passes for tombstones, FTS5 failure index, budgeted reads, and stubs (see verification/proto-tests.log)." \
   --status "active" --verdict "positive"
 $K --action record-decision --decision-id "d11" --basis-decision-id "d5" \
   --title "Indexed-store probe: FTS5 leads on the synthetic benchmark" \
@@ -254,6 +265,14 @@ $K --action record-decision --decision-id "d17" --basis-decision-id "d5" \
   --title "Atomic-write callback probe passed" \
   --rationale "Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; 12/12 tests." \
   --status "active" --verdict "positive"
+$K --action record-decision --decision-id "d18" --basis-decision-id "d5" \
+  --title "Chain lessons folded into the stack and probes" \
+  --rationale "Derived-artifact revocation, lifecycle cost account, metamorphic admission, concurrency anomalies, and pre-action governance now have artifacts and tests." \
+  --status "active" --verdict "positive"
+$K --action record-decision --decision-id "d19" --basis-decision-id "d5" \
+  --title "Chain probes passed" \
+  --rationale "18/18 tests: derived sweep, stale-generation, phantom-tool, reorder, and differential/metamorphic/round-trip admission." \
+  --status "active" --verdict "positive"
 
 # --- export + validate ---
 $K --action export-ceg --output "$DIR/elephant-ceg.json"
@@ -265,7 +284,7 @@ $K --action validate-decisions > "$DIR/elephant-decisions-validation.json"
 python3 - "$ROOT" "$DIR" <<'PY'
 import hashlib, json, pathlib, sys, datetime
 root, kdir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","PLAN.md","ANSWER.md","README.md","NAVIGATION.md",
+files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","CHAIN-LESSONS.md","LIFECYCLE.md","PLAN.md","ANSWER.md","README.md","NAVIGATION.md",
          "index.html","run-record.md","capture.md","validation.txt","render_site.py",
          "workers/worker-1/artifact.md","workers/worker-1/summary.md",
          "analysis/spine-and-governance.md","analysis/red-team.md",
@@ -297,7 +316,8 @@ files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","PLAN.md","ANSWER
          "proto/README.md","proto/fams/authority.py","proto/fams/index.py",
          "proto/fams/retrieval.py","proto/test_proto.py",
          "proto/bench_index.py","verification/index-benchmark.json",
-         "proto/fams/guard.py","proto/fams/host.py"]
+         "proto/fams/guard.py","proto/fams/host.py",
+         "proto/fams/derived.py","proto/fams/concurrency.py"]
 out = {"algorithm":"sha256","generated_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"files":{}}
 for rel in files:
     out["files"][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()

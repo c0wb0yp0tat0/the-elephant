@@ -49,9 +49,9 @@ One report (this record) at the cadence boundary; one adopted change (real-work-
 | 4 | Cynefin Sense-Making | FIRED | analysis/spine-and-governance.md §4 + this record's Problem domain |
 | 5 | Red Team | FIRED | analysis/red-team.md (seven counters, residuals, what would change the plan) |
 | 6 | Value of Information | FIRED | analysis/spine-and-governance.md §6 (recovery metric + baselines high VOI; comment low VOI) |
-| 7 | Double-Loop Escalation Gate | FIRED | analysis/spine-and-governance.md §7 (goal changed from comment to real strategy) |
-| 8 | Deutero-Learning | FIRED | analysis/spine-and-governance.md §8 (real-work-first process change) |
-| 9 | SDCA / Hold-the-Gain | FIRED | analysis/spine-and-governance.md §9 (strategy + stack + rig + pre-registration standard) |
+| 7 | Double-Loop Escalation Gate | FIRED | analysis/spine-and-governance.md §7 (goal changed from comment to real strategy) + CHAIN-LESSONS.md (write-guard, night-shift failure class) |
+| 8 | Deutero-Learning | FIRED | analysis/spine-and-governance.md §8 (real-work-first process change) + CHAIN-LESSONS.md |
+| 9 | SDCA / Hold-the-Gain | FIRED | analysis/spine-and-governance.md §9 (strategy + stack + rig + pre-registration standard) + LIFECYCLE.md |
 | 10 | Base-Rate Sharpening | FIRED | analysis/spine-and-governance.md §10 + this record's 0/4 base-rate assumption |
 | 11 | Schema Envelope | FIRED | workers/worker-1/summary.md (five sections) + validation.txt |
 | 12 | Two-Way Door | FIRED | analysis/spine-and-governance.md §12 + this record's rollback note |
@@ -59,30 +59,30 @@ One report (this record) at the cadence boundary; one adopted change (real-work-
 | 14 | Rollback-Note Debt Ledger | FIRED | analysis/spine-and-governance.md §14 (dependencies named per withdrawal) |
 | 15 | Schema-Primed Dispatch | FIRED | workers/worker-1/ holds the artifact + summary; heavy work stays on disk |
 | 16 | Specialized Orchestrator | FIRED | This record's orchestration note (parent coordinates; no nested delegation) |
-| 17 | Stack Composition Check | FIRED | This table + validation.txt + renderer link-check + cold-reader result + toolchain logs (kernel 352, compression 33, mechanism whole-lab PASS) |
+| 17 | Stack Composition Check | FIRED | This table + validation.txt + renderer link-check + cold-reader result + toolchain logs (kernel 352, compression 33, mechanism whole-lab PASS) + CHAIN-LESSONS.md |
 | 18 | SRC Check S/T | FIRED | This record's SRC check (no dormant/absent cells; rollback exactness; validator) |
 | 19 | Consolidated Cadenced Event | FIRED | This record's consolidated cadence (one report, one change) |
 | 20 | 3-Prong Envelope | FIRED | analysis/instruments-and-generation.md §20 (four tracks, assumed/counter/blind) |
 | 21 | Run-Level Feedback | FIRED | analysis/instruments-and-generation.md §21 (attempts 1–7) + kernel negative decisions |
 | 22 | Multi-Arm Cold-Held Synthesis | FIRED | analysis/instruments-and-generation.md §22 (core/plugin/substrate frames, outlier retained) |
 | 23 | Unaligned Discovery Probe | FIRED | analysis/instruments-and-generation.md §23 (cold reader, verbatim result) |
-| 24 | Capture Pipeline | FIRED | capture.md + evidence/ + verification/ (source→artifact lineage, incl. toolchain findings) |
+| 24 | Capture Pipeline | FIRED | capture.md + evidence/ + verification/ (source→artifact lineage, incl. toolchain findings) + CHAIN-LESSONS.md + LIFECYCLE.md |
 | 25 | Mode-Frame Multi-Arm | FIRED | analysis/instruments-and-generation.md §25 (Axiomatic/harness/adversarial frames) |
-| 26 | Poka-Yoke | FIRED | analysis/holds.md §26 (AST import rule, fail-closed, pre-registration, stale mutant) |
-| 27 | Transactive Memory | FIRED | analysis/holds.md §27 (routing table incl. seam, plugin, kernel, contour, bench) + TRACK-B-KVNLOO.md |
+| 26 | Poka-Yoke | FIRED | analysis/holds.md §26 (AST import rule, fail-closed, pre-registration, stale mutant) + metamorphic admission and concurrency probes |
+| 27 | Transactive Memory | FIRED | analysis/holds.md §27 (routing table incl. seam, plugin, kernel, contour, bench) + TRACK-B-KVNLOO.md + CHAIN-LESSONS.md |
 | 28 | Team Mental Models | FIRED | analysis/red-team.md §28 (shared model + reopen trigger) |
 | 29 | Pre-Mortem | FIRED | analysis/holds.md §29 (seven failure modes with owned mitigations) |
 | 30 | A3 Problem-Solving | FIRED | analysis/holds.md §30 (context → root cause → countermeasure → follow-up) |
 | 31 | Improvement Kata | FIRED | analysis/holds.md §31 (target condition, current condition, next experiment) |
-| 32 | Theory of Constraints | FIRED | analysis/holds.md §32 (verified substrate work named as the bottleneck) |
+| 32 | Theory of Constraints | FIRED | analysis/holds.md §32 (verified substrate work named as the bottleneck) + LIFECYCLE.md cost account |
 | 33 | Lean Flow / JIT / Andon | FIRED | analysis/holds.md §33 (pull order + the andon on the invalid enum) |
 | 34 | OODA Loop | FIRED | analysis/holds.md §34 (observe → orient → decide → act, with a quality metric) |
 | 35 | Lean Startup | FIRED | analysis/holds.md §35 (hypothesis, minimum experiment, pivot/persevere metric) |
-| 36 | Senge Learning Organization | FIRED | analysis/holds.md §36 (comment-first pattern + structural intervention) |
+| 36 | Senge Learning Organization | FIRED | analysis/holds.md §36 (comment-first pattern + structural intervention) + CHAIN-LESSONS.md (night-shift failure class) |
 | 37 | Psychological Safety | FIRED | analysis/red-team.md §37 (six corrections adopted without defense) |
 | 38 | Retrospective / Prime Directive | FIRED | analysis/holds.md §38 (time-boxed, owned, one scheduled change) |
 | 39 | OKRs | FIRED | analysis/holds.md §39 (strategy objective + six key results) |
-| 40 | TWI Job Instruction | FIRED | analysis/holds.md §40 + the cold-reader probe (teach / test / follow-up) |
+| 40 | TWI Job Instruction | FIRED | analysis/holds.md §40 + the cold-reader probe (teach / test / follow-up) + CHAIN-LESSONS.md |
 
 ## Honest limits
 
