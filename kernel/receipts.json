@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-06T06:32:08Z",
+  "generated_at": "2026-12-06T06:32:54Z",
   "files": {
     "STRATEGY.md": "9fbd9a49e7ac007305d6039326d0f49686774900e5fb54247cb957af2233a991",
     "STACK.md": "d2c7d63e7c059a5efc019e71b2e0b49a96837525eb68c6f5990c6ae9e115225d",
@@ -14,7 +14,7 @@
     "run-record.md": "8f9194277e384b4c9fb9edee9302f21e99252a1e7a8883f7e91eb722e07e68f8",
     "capture.md": "91d3b074faed45207e1ef153cd4cc598429bfa46b312522818f541fa1333cef2",
     "validation.txt": "a2f3c3965c6d16fbe9b700fd8a1efcd0cbe6150904e5e13b9a9404efd2346819",
-    "render_site.py": "4890a83d0ffe69b109479a1f65a3dd61e4ed4289740d780cb2eedd9ea3538dee",
+    "render_site.py": "7e92e9d8c9785f87eafd09fc4b1baf46a17e852bffaa364dcf9e639365b0a914",
     "workers/worker-1/artifact.md": "5fe941dd6270bde14f4ba1dad39b2601ae1d009c0e4573db2803c8cd45ef478e",
     "workers/worker-1/summary.md": "548590d83cbdeaaf3a0177feaa7695abe8543592bd656f2955473dd434f72291",
     "analysis/spine-and-governance.md": "b478e8a08777f7a32d70419334a7aa615ab09ff69249b794d3b3a5d5058e4601",
