@@ -42,6 +42,6 @@
 ## Open rows
 
 - Dependency vs. credited copy for `chain_core.py` (decide at the schema probe).
-- Atomic-write callback extraction so doc writes do not need the host store engine. Probe: `proto/fams/host.py` passes 12/12 tests with a callback-only write path; the adapter still uses the host engine today.
+- Atomic-write callback extraction so doc writes do not need the host store engine. Probe: `proto/fams/host.py` exercises a callback-only write path in the 18/18 suite; the adapter still uses the host engine today.
 - CI activation and `hermes plugins install` path: install works; repo-root manifest warning and doctor id lookup are packaging rows for kvnloo's repo.
 - Whether the fresh repo's index is `SQLite WAL + FTS5` (candidate, not decided).

@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-4a184e603f30ac77",
-  "graph_digest": "4a184e603f30ac7778c6e5fc58e6fd66334c3263ead3d259cd1d863453c04975",
+  "graph_id": "ceg-279eec42f2e0598e",
+  "graph_digest": "279eec42f2e0598eac0da55919ac9fce4a57ec852ed3c46a6568eaee6af0a4b2",
   "claims": [
     {
       "id": "S1",
@@ -93,10 +93,10 @@
     },
     {
       "id": "S17",
-      "text": "Pre-action guard probe: 9/9 tests; prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.",
-      "normalized_text": "Pre-action guard probe: 9/9 tests; prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.",
+      "text": "Pre-action guard probe: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure; covered in the 18/18 suite.",
+      "normalized_text": "Pre-action guard probe: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure; covered in the 18/18 suite.",
       "claim_type": "generic_claim",
-      "claim_digest": "7da72fd71edb8869f6c8f698a743e87ef091e0287b43a810d19a863b8d14574e",
+      "claim_digest": "c16099e9e838a99c286f0cfae995ac6f5946147665062e902b0bc2ad1eb8d5d5",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"
@@ -115,10 +115,10 @@
     },
     {
       "id": "S19",
-      "text": "Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; 12/12 tests.",
-      "normalized_text": "Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; 12/12 tests.",
+      "text": "Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; covered in the 18/18 suite.",
+      "normalized_text": "Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; covered in the 18/18 suite.",
       "claim_type": "generic_claim",
-      "claim_digest": "aad91f22de9dcfd3ad8df6fb8c90438b55afe83711872e2745cdbe4d4ab6513a",
+      "claim_digest": "1812aaa3d140fa244329a1c8f4211f60d861043e70a4ef75de0224e486738c33",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"

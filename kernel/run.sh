@@ -152,13 +152,13 @@ $K --action add-claim --claim-id "S16" --claim-type "empirical" --locator "verif
   --text "Native Windows host c0wb0y via WSL2 UbuntuProbe: KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL is the named Windows-stratum gap." \
   --artifact-id "verify-native-kit"
 $K --action add-claim --claim-id "S17" --claim-type "empirical" --locator "verification/proto-tests.log" --stance supports \
-  --text "Pre-action guard probe: 9/9 tests; prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure." \
+  --text "Pre-action guard probe: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure; covered in the 18/18 suite." \
   --artifact-id "verify-proto-tests"
 $K --action add-claim --claim-id "S18" --claim-type "empirical" --locator "verification/plugin-doctor-patched.log" --stance supports \
   --text "Plugin install path works and enables by name; repo-root plugin.yaml warning and doctor id-lookup miss are packaging rows; doctor by path with the seam on PYTHONPATH passes 5 hooks." \
   --artifact-id "verify-plugin-doctor"
 $K --action add-claim --claim-id "S19" --claim-type "empirical" --locator "verification/proto-tests.log" --stance supports \
-  --text "Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; 12/12 tests." \
+  --text "Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; covered in the 18/18 suite." \
   --artifact-id "verify-proto-tests"
 $K --action add-claim --claim-id "S20" --claim-type "empirical" --locator "CHAIN-LESSONS.md" --stance supports \
   --text "Chain lessons folded into the stack: pre-action governance, derived-artifact revocation, lifecycle cost account, metamorphic admission, concurrency anomalies, delivery-not-storage, trust ladder, temporal-form evidence." \
@@ -255,7 +255,7 @@ $K --action record-decision --decision-id "d14" --basis-decision-id "d5" \
   --status "active" --verdict "positive"
 $K --action record-decision --decision-id "d15" --basis-decision-id "d5" \
   --title "Pre-action guard probe passed" \
-  --rationale "9/9 tests: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure." \
+  --rationale "Prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure; covered in the 18/18 suite." \
   --status "active" --verdict "positive"
 $K --action record-decision --decision-id "d16" --basis-decision-id "d5" \
   --title "Plugin install verified; packaging rows named" \
@@ -263,7 +263,7 @@ $K --action record-decision --decision-id "d16" --basis-decision-id "d5" \
   --status "active" --verdict "positive"
 $K --action record-decision --decision-id "d17" --basis-decision-id "d5" \
   --title "Atomic-write callback probe passed" \
-  --rationale "Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; 12/12 tests." \
+  --rationale "Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; covered in the 18/18 suite." \
   --status "active" --verdict "positive"
 $K --action record-decision --decision-id "d18" --basis-decision-id "d5" \
   --title "Chain lessons folded into the stack and probes" \

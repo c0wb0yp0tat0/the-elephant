@@ -181,13 +181,13 @@ $K --action add-claim --claim-id &quot;S16&quot; --claim-type &quot;empirical&qu
   --text &quot;Native Windows host c0wb0y via WSL2 UbuntuProbe: KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL is the named Windows-stratum gap.&quot; \
   --artifact-id &quot;verify-native-kit&quot;
 $K --action add-claim --claim-id &quot;S17&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/proto-tests.log&quot; --stance supports \
-  --text &quot;Pre-action guard probe: 9/9 tests; prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.&quot; \
+  --text &quot;Pre-action guard probe: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure; covered in the 18/18 suite.&quot; \
   --artifact-id &quot;verify-proto-tests&quot;
 $K --action add-claim --claim-id &quot;S18&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/plugin-doctor-patched.log&quot; --stance supports \
   --text &quot;Plugin install path works and enables by name; repo-root plugin.yaml warning and doctor id-lookup miss are packaging rows; doctor by path with the seam on PYTHONPATH passes 5 hooks.&quot; \
   --artifact-id &quot;verify-plugin-doctor&quot;
 $K --action add-claim --claim-id &quot;S19&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/proto-tests.log&quot; --stance supports \
-  --text &quot;Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; 12/12 tests.&quot; \
+  --text &quot;Atomic-write callback probe: doc writes use the host callback with no host runtime import; threats block, no scanner fails closed, allow_unscanned is explicit; covered in the 18/18 suite.&quot; \
   --artifact-id &quot;verify-proto-tests&quot;
 $K --action add-claim --claim-id &quot;S20&quot; --claim-type &quot;empirical&quot; --locator &quot;CHAIN-LESSONS.md&quot; --stance supports \
   --text &quot;Chain lessons folded into the stack: pre-action governance, derived-artifact revocation, lifecycle cost account, metamorphic admission, concurrency anomalies, delivery-not-storage, trust ladder, temporal-form evidence.&quot; \
@@ -284,7 +284,7 @@ $K --action record-decision --decision-id &quot;d14&quot; --basis-decision-id &q
   --status &quot;active&quot; --verdict &quot;positive&quot;
 $K --action record-decision --decision-id &quot;d15&quot; --basis-decision-id &quot;d5&quot; \
   --title &quot;Pre-action guard probe passed&quot; \
-  --rationale &quot;9/9 tests: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.&quot; \
+  --rationale &quot;Prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure; covered in the 18/18 suite.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
 $K --action record-decision --decision-id &quot;d16&quot; --basis-decision-id &quot;d5&quot; \
   --title &quot;Plugin install verified; packaging rows named&quot; \
@@ -292,7 +292,7 @@ $K --action record-decision --decision-id &quot;d16&quot; --basis-decision-id &q
   --status &quot;active&quot; --verdict &quot;positive&quot;
 $K --action record-decision --decision-id &quot;d17&quot; --basis-decision-id &quot;d5&quot; \
   --title &quot;Atomic-write callback probe passed&quot; \
-  --rationale &quot;Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; 12/12 tests.&quot; \
+  --rationale &quot;Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; covered in the 18/18 suite.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
 $K --action record-decision --decision-id &quot;d18&quot; --basis-decision-id &quot;d5&quot; \
   --title &quot;Chain lessons folded into the stack and probes&quot; \

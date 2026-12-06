@@ -95,7 +95,7 @@ img { max-width:100%; }
 <h2>Open rows</h2>
 <ul>
 <li>Dependency vs. credited copy for <code>chain_core.py</code> (decide at the schema probe).</li>
-<li>Atomic-write callback extraction so doc writes do not need the host store engine. Probe: <code>proto/fams/host.py</code> passes 12/12 tests with a callback-only write path; the adapter still uses the host engine today.</li>
+<li>Atomic-write callback extraction so doc writes do not need the host store engine. Probe: <code>proto/fams/host.py</code> exercises a callback-only write path in the 18/18 suite; the adapter still uses the host engine today.</li>
 <li>CI activation and <code>hermes plugins install</code> path: install works; repo-root manifest warning and doctor id lookup are packaging rows for kvnloo's repo.</li>
 <li>Whether the fresh repo's index is <code>SQLite WAL + FTS5</code> (candidate, not decided).</li>
 </ul></article></main></body></html>

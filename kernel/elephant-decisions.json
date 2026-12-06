@@ -1,7 +1,7 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-c4f8d81707ecd57d",
-  "ledger_digest": "c4f8d81707ecd57d8fa16bf9c042d1eb35ad35b8b1dfe5f82ad2cc005b686bc4",
+  "ledger_id": "dl-285acba2d569983b",
+  "ledger_digest": "285acba2d569983b9776eb9cbca91c042efe95ca19207e0f80ab355db41b5a73",
   "verification_digest": "a74166d4f4f9c66762835acc87d8c35e49f867136aa140e9437f7d28edb7b764",
   "verification_manifest": {
     "verify-compression-tests": "5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f",
@@ -117,7 +117,7 @@
       "decision_action": "explore",
       "decision_digest": "352e2b3e053eaf3eead8bc5e0c13713231f572b4b9a611003bed6a03cec62ab7",
       "metadata": {
-        "rationale": "9/9 tests: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.",
+        "rationale": "Prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure; covered in the 18/18 suite.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
@@ -145,7 +145,7 @@
       "decision_action": "explore",
       "decision_digest": "84c1bcd7760952431078108f0d33682f0b9272eb97d5d9e37bc2e799edf92db3",
       "metadata": {
-        "rationale": "Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; 12/12 tests.",
+        "rationale": "Doc writes use a host callback with no host runtime import; threats block; no scanner fails closed; allow_unscanned is explicit; covered in the 18/18 suite.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
