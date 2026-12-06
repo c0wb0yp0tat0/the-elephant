@@ -29,11 +29,11 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-decisions.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;decision-ledger-1.0&quot;,
-  &quot;ledger_id&quot;: &quot;dl-1ad374569d9b88e1&quot;,
-  &quot;ledger_digest&quot;: &quot;1ad374569d9b88e1a36c3479affd82992c0bbd5c669c2c6d84fe0d4f4cfeafc7&quot;,
-  &quot;verification_digest&quot;: &quot;b4cc1864e33170155ed30cfa62ddd95eb30db6179d2bfca2e66f59b2c1d2cad6&quot;,
+  &quot;ledger_id&quot;: &quot;dl-20780b9995a163e3&quot;,
+  &quot;ledger_digest&quot;: &quot;20780b9995a163e3c87b806a49b4b22b446446b30f824182c0d49c74a4e877e9&quot;,
+  &quot;verification_digest&quot;: &quot;bf3bd10cea86e54215e058637a3a4825a539979625c7b2748e76426bde3cd666&quot;,
   &quot;verification_manifest&quot;: {
-    &quot;run-record-md&quot;: &quot;45bf4fa42e80a2e3b961fc8966756b5754f25fe5c8603df933dca1f03e992451&quot;
+    &quot;run-record-md&quot;: &quot;6aaebc24bb9ff34d4644306246c91626bb75cae160d8ef5157cd13902f66bf0b&quot;
   },
   &quot;decisions&quot;: [
     {
@@ -134,6 +134,21 @@ img { max-width:100%; }
         &quot;initial_verdict&quot;: &quot;positive&quot;,
         &quot;verdict&quot;: &quot;positive&quot;
       }
+    },
+    {
+      &quot;id&quot;: &quot;d7&quot;,
+      &quot;title&quot;: &quot;A separate bigger elephant as the deliverable&quot;,
+      &quot;normalized_title&quot;: &quot;A separate bigger elephant as the deliverable&quot;,
+      &quot;decision_type&quot;: &quot;negative_result&quot;,
+      &quot;entry_kind&quot;: &quot;negative_result&quot;,
+      &quot;decision_action&quot;: null,
+      &quot;decision_digest&quot;: &quot;f578b64bf81dd68fe8fa7496cab56b03f88cc1bc242300a6e24acdd375a6db12&quot;,
+      &quot;metadata&quot;: {
+        &quot;rationale&quot;: &quot;The operator&#x27;s correction: there is no second, bigger elephant; the called-out elephant is the big one and the strategy is already in the comment.&quot;,
+        &quot;initial_verdict&quot;: &quot;negative&quot;,
+        &quot;verdict&quot;: &quot;negative&quot;,
+        &quot;artifact_id&quot;: &quot;run-record-md&quot;
+      }
     }
   ],
   &quot;bases&quot;: [
@@ -160,7 +175,7 @@ img { max-width:100%; }
         &quot;kind&quot;: &quot;lineage&quot;,
         &quot;schema_version&quot;: &quot;lineage-receipt-1.0&quot;,
         &quot;receipt_id&quot;: &quot;run-record-md&quot;,
-        &quot;receipt_digest&quot;: &quot;45bf4fa42e80a2e3b961fc8966756b5754f25fe5c8603df933dca1f03e992451&quot;
+        &quot;receipt_digest&quot;: &quot;6aaebc24bb9ff34d4644306246c91626bb75cae160d8ef5157cd13902f66bf0b&quot;
       }
     },
     {
@@ -172,6 +187,17 @@ img { max-width:100%; }
       &quot;decision_id&quot;: &quot;d6&quot;,
       &quot;basis_kind&quot;: &quot;decision&quot;,
       &quot;basis_id&quot;: &quot;d5&quot;
+    },
+    {
+      &quot;decision_id&quot;: &quot;d7&quot;,
+      &quot;basis_kind&quot;: &quot;decision&quot;,
+      &quot;basis_id&quot;: &quot;d0&quot;,
+      &quot;receipt_ref&quot;: {
+        &quot;kind&quot;: &quot;lineage&quot;,
+        &quot;schema_version&quot;: &quot;lineage-receipt-1.0&quot;,
+        &quot;receipt_id&quot;: &quot;run-record-md&quot;,
+        &quot;receipt_digest&quot;: &quot;6aaebc24bb9ff34d4644306246c91626bb75cae160d8ef5157cd13902f66bf0b&quot;
+      }
     }
   ],
   &quot;forks&quot;: [],
@@ -222,10 +248,25 @@ img { max-width:100%; }
       &quot;alternative_ref&quot;: &quot;d5&quot;
     },
     {
-      &quot;event_id&quot;: &quot;evt-b772eb39a6eb5791dd9e66de5ff821e2&quot;,
-      &quot;decision_id&quot;: &quot;d6&quot;,
+      &quot;event_id&quot;: &quot;evt-19943bd9b291ffe8dd183bb8ec241aca&quot;,
+      &quot;decision_id&quot;: &quot;d7&quot;,
       &quot;to_state&quot;: &quot;active&quot;,
       &quot;sequence&quot;: 8
+    },
+    {
+      &quot;event_id&quot;: &quot;evt-4b084446cb12d22f7ddaafca61b0e0c3&quot;,
+      &quot;decision_id&quot;: &quot;d7&quot;,
+      &quot;to_state&quot;: &quot;pruned&quot;,
+      &quot;sequence&quot;: 9,
+      &quot;from_state&quot;: &quot;active&quot;,
+      &quot;reason&quot;: &quot;superseded&quot;,
+      &quot;alternative_ref&quot;: &quot;d5&quot;
+    },
+    {
+      &quot;event_id&quot;: &quot;evt-334758c36718f32fa984a4b5558042ae&quot;,
+      &quot;decision_id&quot;: &quot;d6&quot;,
+      &quot;to_state&quot;: &quot;active&quot;,
+      &quot;sequence&quot;: 10
     }
   ],
   &quot;corrections&quot;: [],

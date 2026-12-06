@@ -1,10 +1,10 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-1ad374569d9b88e1",
-  "ledger_digest": "1ad374569d9b88e1a36c3479affd82992c0bbd5c669c2c6d84fe0d4f4cfeafc7",
-  "verification_digest": "b4cc1864e33170155ed30cfa62ddd95eb30db6179d2bfca2e66f59b2c1d2cad6",
+  "ledger_id": "dl-20780b9995a163e3",
+  "ledger_digest": "20780b9995a163e3c87b806a49b4b22b446446b30f824182c0d49c74a4e877e9",
+  "verification_digest": "bf3bd10cea86e54215e058637a3a4825a539979625c7b2748e76426bde3cd666",
   "verification_manifest": {
-    "run-record-md": "45bf4fa42e80a2e3b961fc8966756b5754f25fe5c8603df933dca1f03e992451"
+    "run-record-md": "6aaebc24bb9ff34d4644306246c91626bb75cae160d8ef5157cd13902f66bf0b"
   },
   "decisions": [
     {
@@ -105,6 +105,21 @@
         "initial_verdict": "positive",
         "verdict": "positive"
       }
+    },
+    {
+      "id": "d7",
+      "title": "A separate bigger elephant as the deliverable",
+      "normalized_title": "A separate bigger elephant as the deliverable",
+      "decision_type": "negative_result",
+      "entry_kind": "negative_result",
+      "decision_action": null,
+      "decision_digest": "f578b64bf81dd68fe8fa7496cab56b03f88cc1bc242300a6e24acdd375a6db12",
+      "metadata": {
+        "rationale": "The operator's correction: there is no second, bigger elephant; the called-out elephant is the big one and the strategy is already in the comment.",
+        "initial_verdict": "negative",
+        "verdict": "negative",
+        "artifact_id": "run-record-md"
+      }
     }
   ],
   "bases": [
@@ -131,7 +146,7 @@
         "kind": "lineage",
         "schema_version": "lineage-receipt-1.0",
         "receipt_id": "run-record-md",
-        "receipt_digest": "45bf4fa42e80a2e3b961fc8966756b5754f25fe5c8603df933dca1f03e992451"
+        "receipt_digest": "6aaebc24bb9ff34d4644306246c91626bb75cae160d8ef5157cd13902f66bf0b"
       }
     },
     {
@@ -143,6 +158,17 @@
       "decision_id": "d6",
       "basis_kind": "decision",
       "basis_id": "d5"
+    },
+    {
+      "decision_id": "d7",
+      "basis_kind": "decision",
+      "basis_id": "d0",
+      "receipt_ref": {
+        "kind": "lineage",
+        "schema_version": "lineage-receipt-1.0",
+        "receipt_id": "run-record-md",
+        "receipt_digest": "6aaebc24bb9ff34d4644306246c91626bb75cae160d8ef5157cd13902f66bf0b"
+      }
     }
   ],
   "forks": [],
@@ -193,10 +219,25 @@
       "alternative_ref": "d5"
     },
     {
-      "event_id": "evt-b772eb39a6eb5791dd9e66de5ff821e2",
-      "decision_id": "d6",
+      "event_id": "evt-19943bd9b291ffe8dd183bb8ec241aca",
+      "decision_id": "d7",
       "to_state": "active",
       "sequence": 8
+    },
+    {
+      "event_id": "evt-4b084446cb12d22f7ddaafca61b0e0c3",
+      "decision_id": "d7",
+      "to_state": "pruned",
+      "sequence": 9,
+      "from_state": "active",
+      "reason": "superseded",
+      "alternative_ref": "d5"
+    },
+    {
+      "event_id": "evt-334758c36718f32fa984a4b5558042ae",
+      "decision_id": "d6",
+      "to_state": "active",
+      "sequence": 10
     }
   ],
   "corrections": [],

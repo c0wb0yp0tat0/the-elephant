@@ -1,6 +1,8 @@
 # The Elephant
 
-**The measured answer to xngg1021's "elephant in the room"** on NousResearch/hermes-agent#143379 — everything from "Naming the elephant in the room" through the closing wish. Private, word-gated.
+**The elephant is the whole thing xngg1021 named in section 2 — not a Q&A digest.** It is an ecosystem whose contribution queue outruns its governance, and the answer already in the comment: drop the illusion, take full ownership of your own stack, stop feeding the queue, and ship dependable tools for real people. There is no second, bigger elephant; the strategy is already in the comment.
+
+**This private repo is the surface for that elephant** — everything from "Naming the elephant in the room" through the closing wish. The RFC is where the RFC closes; the 3oltan-seo pilot is separate. Private, word-gated.
 
 **Read it rendered:** [index.html](index.html) is the hub. Every document has a human-readable HTML twin — [ANSWER.html](ANSWER.html), [PLAN.html](PLAN.html), [NAVIGATION.html](NAVIGATION.html), [run-record.html](run-record.html), [capture.html](capture.html), [analysis/](analysis/), [workers/](workers/), and the [kernel/](kernel/) evidence and receipts. The markdown sources sit next to them.
 

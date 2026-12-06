@@ -2,6 +2,8 @@
 
 # THE ELEPHANT — what it takes (measured plan, 2026-12-06)
 
+**What the elephant is:** the whole of section 2 — an ecosystem whose contribution queue outruns its governance, and the answer already in the comment: own your stack, stop feeding the queue, ship for real people. It is not a Q&A digest, and there is no separate bigger elephant.
+
 **Scope:** everything from "### 2. Naming the elephant in the room — a candid personal answer to your three backlog questions" through the end of xngg1021's comment 7442867660. Section 1 and the preamble are out of scope. The source is captured at `kernel/evidence/section-2.md`; the chart at `kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png`.
 
 ## The stance — ownership

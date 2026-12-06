@@ -1,6 +1,6 @@
 # Navigation — the-elephant
 
-**Scope:** everything from "### 2. Naming the elephant in the room — a candid personal answer to your three backlog questions" through the end of xngg1021's comment 7442867660. Section 1 and the preamble are out. **Gate:** nothing posts publicly except on the pair's word.
+**Scope:** everything from "### 2. Naming the elephant in the room — a candid personal answer to your three backlog questions" through the end of xngg1021's comment 7442867660. Section 1 and the preamble are out. **The elephant is the whole section, not a Q&A digest; there is no separate bigger elephant.** **Surface:** this private repo is the elephant's surface; the RFC closes on the RFC; the 3oltan-seo pilot is separate. **Gate:** nothing posts publicly except on the pair's word.
 
 ## Start here
 

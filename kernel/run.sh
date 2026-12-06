@@ -59,7 +59,7 @@ $K --action add-claim --claim-id "C5" --claim-type "empirical" --locator "sectio
   --text "Closing wish: production relief for real people matters more than waiting on a merge button in a 54,000-item backlog." \
   --artifact-id "xngg-finale-7442867660-section-2"
 $K --action add-claim --claim-id "C6" --claim-type "decision" --locator "PLAN.md" --stance supports \
-  --text "Adopt the whole of section 2 as the measured plan; section 1 and the preamble are excluded." \
+  --text "Adopt the whole of section 2 as the elephant and the measured plan; there is no separate bigger elephant; section 1 and the preamble are excluded." \
   --artifact-id "plan-md"
 $K --action add-claim --claim-id "C7" --claim-type "identity" --locator "kernel/receipts.json" --stance supports \
   --text "The plan, answer, run record, worker artifact/summary, analysis files, capture, renderer, README, index, evidence files and validation are byte-identified by the sha256 values registered in this ledger." \
@@ -110,6 +110,11 @@ $K --action record-decision --decision-id "d5" --basis-decision-id "d0" \
   --rationale "Capture the named source whole before generating; every mechanism fires with observable evidence; gates are executable." \
   --status "active" --verdict "positive"
 $K --action transition-decision --decision-id "d4" --status "pruned" --reason "superseded" --superseded-by "d5"
+$K --action record-decision --decision-id "d7" --basis-decision-id "d0" \
+  --title "A separate bigger elephant as the deliverable" \
+  --rationale "The operator's correction: there is no second, bigger elephant; the called-out elephant is the big one and the strategy is already in the comment." \
+  --is-negative-result --artifact-id "run-record-md" --status "active" --verdict "negative"
+$K --action transition-decision --decision-id "d7" --status "pruned" --reason "superseded" --superseded-by "d5"
 $K --action record-decision --decision-id "d6" --basis-decision-id "d5" \
   --title "Post the measured answer only on the pair's word" \
   --rationale "The answer is staged; receipts attach before any public move." \

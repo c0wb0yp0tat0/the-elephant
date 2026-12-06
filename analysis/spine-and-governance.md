@@ -5,8 +5,8 @@
 ## 1. Calibration Ledger (pre-committed)
 
 - **Decision:** the measured answer to the whole of section 2 — the ownership stance, Q1 no, Q2 yes, Q3 stop, and the closing wish — is ready to be staged for the pair's word.
-- **Confidence before outcome:** 0.6. Three prior attempts at this deliverable were rejected (scope, method-as-document, Q&A-only truncation); the full source is now captured and the gates are executable.
-- **Base rate:** 0/3 first-pass acceptances for this deliverable in this session line.
+- **Confidence before outcome:** 0.55. Four prior attempts at this deliverable were rejected (scope, method-as-document, Q&A-only truncation, and a separate "bigger elephant" surface); the full source is now captured and the gates are executable.
+- **Base rate:** 0/4 first-pass acceptances for this deliverable in this session line.
 - **Counter-evidence:** the answer could still over-promise Q2's timeline; the ownership frame could be stated as a footnote instead of the frame; a cold reader could miss the closing wish. Each has a check (red team, scope rule, discovery probe).
 - **Scoring rule:** after the pair's review, score the outcome against this pre-commit in the run record. No post-hoc re-framing.
 
@@ -50,7 +50,7 @@
 
 ## 10. Base-Rate Sharpening
 
-- Prior folded in: 0/3 accepted first passes for this deliverable. Confidence is set at 0.6, not 0.9, and the gates are mandatory before the answer is shown.
+- Prior folded in: 0/4 accepted first passes for this deliverable. Confidence is set at 0.55, not 0.9, and the gates are mandatory before the answer is shown.
 - Next fold: the pair's verdict on this run becomes the next prior; the raw attempts stay in the record.
 
 ## 11. Schema Envelope

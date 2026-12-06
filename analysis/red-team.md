@@ -33,4 +33,5 @@ Response: the gates are executable — the validator, the kernel CEG/decision va
 - "In this case there are no optional mechanisms" — adopted; all 40 fire, none marked absent or dormant.
 - "the elephant is everything after this: '2. Naming the elephant in the room'" — adopted; the full section is captured, including the ownership stance, the cascade record, and the closing wish.
 - "Only include what I asked you" — adopted; section 1 and the preamble are excluded entirely.
+- "I still think it was you who was misunderstanding the elephant… I don't think I'm actually taking anything to the next level that wasn't already suggested in the comment" — adopted; there is no separate bigger elephant. The called-out elephant is the big one, and the strategy is already in the comment.
 - Each correction is recorded as evidence of where the prior model failed, not as an attack to be defended against.

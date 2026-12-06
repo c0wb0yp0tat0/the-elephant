@@ -7,13 +7,14 @@
 - Provider/model: amazon/ergo-1.0 via Nous Portal (Hermes Agent)
 - Workspace: /root/workspace/repos/the-elephant
 - Task: the measured answer to everything from "### 2. Naming the elephant in the room — a candid personal answer to your three backlog questions" through the end of xngg1021's comment 7442867660 — the ownership stance, Q1 no, Q2 yes, Q3 stop, and the closing wish.
+- Elephant definition: the whole of section 2 — the ownership/governance failure and the real-world answer, not a Q&A digest. The three questions are the elephant's operational shape, not its boundary. There is no separate bigger elephant; the strategy is already in the comment.
 - Scope rule: section 2 only, from the named heading through the closing wish. Everything outside the named section is excluded entirely.
 - Success criterion: `validation/validate_run.py` PASS; kernel CEG + decision ledger validate PASS; `render_site.py` produces every HTML twin with zero broken links; a cold reader finds the full section 2 scope; the pair accepts the answer.
 - Problem domain: Complicated — the obligations are legible in the captured section and the work is expert execution; not complex, not chaotic, not merely clear.
 - Selected mechanism: the full 40/8 — all 40 mechanisms required, none optional, none absent — on the minimum spine (classify → choose → calibrate → probe → evaluate → record), with the academic-research-kernel as the verification layer.
 - Alternatives deferred: a 40-row status list as deliverable (rejected as drift); a Q&A-only digest (rejected as truncation); a single-page site (rejected — the whole repo must be readable); new upstream cherry-pick offers (Q1); re-deriving xngg's numbers (low VOI).
-- Confidence before outcome: 0.6 — three prior attempts at this deliverable were rejected; the full source is now captured and the gates are executable.
-- Base-rate assumption: 0/3 first-pass acceptances for this deliverable in this session line; the gates exist to catch the rest.
+- Confidence before outcome: 0.55 — four prior attempts at this deliverable were rejected; the full source is now captured and the gates are executable.
+- Base-rate assumption: 0/4 first-pass acceptances for this deliverable in this session line; the gates exist to catch the rest.
 - Counter-evidence: the ownership frame could be footnoted instead of framing; Q2's timeline could be over-promised; the closing wish could be dropped; a cold reader could miss the full scope. Each has a named check (red team, scope rule, discovery probe).
 - Artifact path: workers/worker-1/artifact.md
 - Result: gate outputs are recorded in their own artifacts — validator stdout in `validation.txt`; kernel CEG/decision validations in `kernel/`; the renderer's link-check in the commit record; the cold reader's verbatim result in `analysis/instruments-and-generation.md` §23. This record does not self-certify.
@@ -57,7 +58,7 @@ One report (this record) at the cadence boundary; one adopted change (capture th
 | 18 | SRC Check S/T | FIRED | This record's SRC check (no dormant/absent cells; rollback exactness; validator) |
 | 19 | Consolidated Cadenced Event | FIRED | This record's consolidated cadence (one report, one change) |
 | 20 | 3-Prong Envelope | FIRED | analysis/instruments-and-generation.md §20 (ownership + Q1–Q3, assumed/counter/blind) |
-| 21 | Run-Level Feedback | FIRED | analysis/instruments-and-generation.md §21 (attempts 1–4) + kernel decision d4 pruned |
+| 21 | Run-Level Feedback | FIRED | analysis/instruments-and-generation.md §21 (attempts 1–6) + kernel decisions d4/d7 pruned |
 | 22 | Multi-Arm Cold-Held Synthesis | FIRED | analysis/instruments-and-generation.md §22 (three cold frames, outlier retained) |
 | 23 | Unaligned Discovery Probe | FIRED | analysis/instruments-and-generation.md §23 (cold reader, verbatim result) |
 | 24 | Capture Pipeline | FIRED | capture.md + kernel/evidence/ (section 2 verbatim + chart) + kernel receipts |
@@ -73,7 +74,7 @@ One report (this record) at the cadence boundary; one adopted change (capture th
 | 34 | OODA Loop | FIRED | analysis/holds.md §34 (observe → orient → decide → act, with a quality metric) |
 | 35 | Lean Startup | FIRED | analysis/holds.md §35 (hypothesis, minimum experiment, pivot/persevere metric) |
 | 36 | Senge Learning Organization | FIRED | analysis/holds.md §36 (confident-truncation pattern + structural intervention) |
-| 37 | Psychological Safety | FIRED | analysis/red-team.md §37 (five corrections adopted without defense) |
+| 37 | Psychological Safety | FIRED | analysis/red-team.md §37 (six corrections adopted without defense) |
 | 38 | Retrospective / Prime Directive | FIRED | analysis/holds.md §38 (time-boxed, owned, one scheduled change) |
 | 39 | OKRs | FIRED | analysis/holds.md §39 (full-section-2 objective + five key results) |
 | 40 | TWI Job Instruction | FIRED | analysis/holds.md §40 + the cold-reader probe (teach / test / follow-up) |

@@ -88,7 +88,7 @@ $K --action add-claim --claim-id &quot;C5&quot; --claim-type &quot;empirical&quo
   --text &quot;Closing wish: production relief for real people matters more than waiting on a merge button in a 54,000-item backlog.&quot; \
   --artifact-id &quot;xngg-finale-7442867660-section-2&quot;
 $K --action add-claim --claim-id &quot;C6&quot; --claim-type &quot;decision&quot; --locator &quot;PLAN.md&quot; --stance supports \
-  --text &quot;Adopt the whole of section 2 as the measured plan; section 1 and the preamble are excluded.&quot; \
+  --text &quot;Adopt the whole of section 2 as the elephant and the measured plan; there is no separate bigger elephant; section 1 and the preamble are excluded.&quot; \
   --artifact-id &quot;plan-md&quot;
 $K --action add-claim --claim-id &quot;C7&quot; --claim-type &quot;identity&quot; --locator &quot;kernel/receipts.json&quot; --stance supports \
   --text &quot;The plan, answer, run record, worker artifact/summary, analysis files, capture, renderer, README, index, evidence files and validation are byte-identified by the sha256 values registered in this ledger.&quot; \
@@ -139,6 +139,11 @@ $K --action record-decision --decision-id &quot;d5&quot; --basis-decision-id &qu
   --rationale &quot;Capture the named source whole before generating; every mechanism fires with observable evidence; gates are executable.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
 $K --action transition-decision --decision-id &quot;d4&quot; --status &quot;pruned&quot; --reason &quot;superseded&quot; --superseded-by &quot;d5&quot;
+$K --action record-decision --decision-id &quot;d7&quot; --basis-decision-id &quot;d0&quot; \
+  --title &quot;A separate bigger elephant as the deliverable&quot; \
+  --rationale &quot;The operator&#x27;s correction: there is no second, bigger elephant; the called-out elephant is the big one and the strategy is already in the comment.&quot; \
+  --is-negative-result --artifact-id &quot;run-record-md&quot; --status &quot;active&quot; --verdict &quot;negative&quot;
+$K --action transition-decision --decision-id &quot;d7&quot; --status &quot;pruned&quot; --reason &quot;superseded&quot; --superseded-by &quot;d5&quot;
 $K --action record-decision --decision-id &quot;d6&quot; --basis-decision-id &quot;d5&quot; \
   --title &quot;Post the measured answer only on the pair&#x27;s word&quot; \
   --rationale &quot;The answer is staged; receipts attach before any public move.&quot; \

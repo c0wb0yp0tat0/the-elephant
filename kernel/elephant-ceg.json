@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-3ba44caf8109918c",
-  "graph_digest": "3ba44caf8109918c7a51036245fe6646cad2fb8523f73274995a4bf43eef318f",
+  "graph_id": "ceg-ab1f6d6385dc71fd",
+  "graph_digest": "ab1f6d6385dc71fd6f6b02676012e0c8a59d8dbd21438e2345d735e715882d08",
   "claims": [
     {
       "id": "C1",
@@ -71,10 +71,10 @@
     },
     {
       "id": "C6",
-      "text": "Adopt the whole of section 2 as the measured plan; section 1 and the preamble are excluded.",
-      "normalized_text": "Adopt the whole of section 2 as the measured plan; section 1 and the preamble are excluded.",
+      "text": "Adopt the whole of section 2 as the elephant and the measured plan; there is no separate bigger elephant; section 1 and the preamble are excluded.",
+      "normalized_text": "Adopt the whole of section 2 as the elephant and the measured plan; there is no separate bigger elephant; section 1 and the preamble are excluded.",
       "claim_type": "generic_claim",
-      "claim_digest": "feeee794959a039283225abb6208dd101deea3167af220bcda0c18276eb69b85",
+      "claim_digest": "b011da4ddb291ed455474ed5a6cc70cce39b4b3da0b36cb1fec438cf277e6551",
       "metadata": {
         "claim_type": "decision",
         "status": "supported"
