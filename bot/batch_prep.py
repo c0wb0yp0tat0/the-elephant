@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""Batch-prep: turn backlog issues into reviewable conversion packets.
+
+The pipeline (the operator's design):
+  1. Watch the backlog (backlog_watch.py) — issues land, expecting maintainers.
+  2. THIS script: prepare a BATCH of conversion packets — for each issue, what
+     the fix shape is, whether it maps to a standalone pure-stdlib plugin, and
+     whether the 40/8 + kernel stack needs to be applied more thoroughly first.
+  3. The human reviews the batch (private issue / repo page).
+  4. Approved packets go to plugin land; the waiting author gets updated.
+
+No credit is taken: the packet names the issue author and their work. The bot
+only clears the road. Nothing here writes upstream.
+
+The improver loop: each batch is recorded in the academic-research-kernel
+ledger (CEG + decision ledger + 40/8 verification card) via record_digest.py,
+so the batch itself is a checked computation artifact, not a loose file.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import re
+from pathlib import Path
+import subprocess
+import sys
+
+UPSTREAM = "NousResearch/hermes-agent"
+PRIVATE_REPO = "c0wb0yp0tat0/the-elephant"
+ROOT = Path(__file__).resolve().parents[1]
+BATCHES_DIR = ROOT / "bot" / "batches"
+STATE_PATH = ROOT / "bot" / "batch-state.json"
+
+# Area heuristics: label/area -> likely fix shape. Honest guesses, not verdicts.
+AREA_SHAPES = {
+    "tool/memory": "memory read/write path (tools/memory_tool_store.py family)",
+    "area/compression": "compaction/summary path (agent/context_compressor family)",
+    "comp/agent": "agent loop / tool execution (agent/*)",
+    "comp/tools": "tool surface (tools/*)",
+    "tool/file": "file tooling (tools/file_* family)",
+    "area/auth": "auth/credential handling (auth.json, provider adapters)",
+    "type/security": "security-sensitive surface — needs the full stack before any conversion",
+    "type/bug": "bug — fix shape depends on the component labels",
+}
+STACK_HEAVY_LABELS = {"type/security", "area/auth", "type/regression"}
+
+
+def _run(cmd: list[str], timeout: int = 90) -> subprocess.CompletedProcess:
+    out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    if out.returncode != 0:
+        raise RuntimeError(f"command failed: {' '.join(cmd)}: {out.stderr.strip()[:400]}")
+    return out
+
+
+def gh_json(args: list[str]):
+    return json.loads(_run(["gh", "api", *args]).stdout)
+
+
+def now_utc() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def fetch_issue(number: int) -> dict:
+    issue = gh_json([f"repos/{UPSTREAM}/issues/{number}"])
+    comments = gh_json([f"repos/{UPSTREAM}/issues/{number}/comments?per_page=100"])
+    return {
+        "number": number,
+        "title": issue["title"],
+        "state": issue["state"],
+        "labels": sorted(label["name"] for label in issue.get("labels", [])),
+        "created_at": issue["created_at"],
+        "updated_at": issue["updated_at"],
+        "author": (issue.get("user") or {}).get("login", "unknown"),
+        "body": (issue.get("body") or "")[:2000],
+        "comment_count": len(comments),
+        "last_comment": (comments[-1].get("body") or "")[:500] if comments else "",
+        "last_comment_user": (comments[-1].get("user") or {}).get("login", "") if comments else "",
+        "html_url": issue["html_url"],
+    }
+
+
+def assess(issue: dict) -> dict:
+    """Produce the conversion packet fields for one issue."""
+    labels = set(issue["labels"])
+    shape = None
+    for label in sorted(labels):
+        if label in AREA_SHAPES:
+            shape = AREA_SHAPES[label]
+            break
+    if shape is None:
+        shape = "unclassified — needs a human read of the body"
+
+    stack_heavy = bool(labels & STACK_HEAVY_LABELS)
+    # A packet is plugin-ready when the fix shape is a bounded, standalone-able
+    # surface and no stack-heavy label is present. This is a heuristic gate for
+    # the human, never a verdict.
+    plugin_ready = (not stack_heavy) and shape and not shape.startswith("unclassified")
+
+    body = issue.get("body", "")
+    has_repro = bool(re.search(r"(repro|steps to reproduce|expected|actual)", body, re.I))
+    has_patch = bool(re.search(r"(patch|diff|fix|pr)", body, re.I))
+
+    return {
+        "number": issue["number"],
+        "title": issue["title"],
+        "author": issue["author"],
+        "labels": issue["labels"],
+        "fix_shape": shape,
+        "stack_heavy": stack_heavy,
+        "plugin_ready": plugin_ready,
+        "has_repro": has_repro,
+        "has_patch_hint": has_patch,
+        "recommendation": (
+            "plugin land" if plugin_ready and has_repro
+            else "needs stack work first" if stack_heavy
+            else "human read required"
+        ),
+    }
+
+
+def render_batch(packets: list[dict], generated_at: str) -> str:
+    lines = [
+        f"# Conversion batch — {generated_at}",
+        "",
+        f"**{len(packets)} packet(s)** prepared for human review. No credit taken: each packet names its author.",
+        "",
+    ]
+    for p in packets:
+        lines += [
+            f"## #{p['number']} — {p['title']}",
+            "",
+            f"- Author: **{p['author']}** · Labels: {', '.join(p['labels']) or 'none'}",
+            f"- Fix shape: {p['fix_shape']}",
+            f"- Stack-heavy: {'yes' if p['stack_heavy'] else 'no'} · Repro: {'yes' if p['has_repro'] else 'no'} · Patch hint: {'yes' if p['has_patch_hint'] else 'no'}",
+            f"- **Recommendation: {p['recommendation']}**",
+            "",
+        ]
+    lines += [
+        "---",
+        "",
+        "To act on a packet, comment on this issue:",
+        "",
+        "```",
+        "/packet <issue-number> approve      # send to plugin land",
+        "/packet <issue-number> stack        # apply the 40/8 + kernel stack first",
+        "/packet <issue-number> hold         # leave it for later",
+        "```",
+        "",
+        "@c0wb0yp0tat0",
+    ]
+    return "\n".join(lines)
+
+
+def load_state() -> dict:
+    if not STATE_PATH.exists():
+        return {"processed": {}}
+    return json.loads(STATE_PATH.read_text(encoding="utf-8"))
+
+
+def save_state(state: dict) -> None:
+    STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_PATH.with_name(STATE_PATH.name + ".tmp")
+    tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.replace(STATE_PATH)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--numbers", type=int, nargs="*", help="explicit issue numbers (else: tracked + open search scope)")
+    ap.add_argument("--out", type=Path, default=BATCHES_DIR)
+    ap.add_argument("--no-issue", action="store_true", help="write the batch file only, no private-issue comment")
+    args = ap.parse_args()
+
+    state = load_state()
+    if args.numbers:
+        numbers = args.numbers
+    else:
+        # Default scope: the tracked set plus open tool/memory + compression issues.
+        tracked = [143379, 141876, 54572, 72269, 116673, 118, 115, 116, 139606, 121543]
+        search = set()
+        for q in [
+            "repo:NousResearch/hermes-agent is:open label:tool/memory",
+            "repo:NousResearch/hermes-agent is:open label:area/compression",
+        ]:
+            out = _run(["gh", "api", "search/issues", "--method", "GET", "-f", f"q={q}", "--jq", ".items[:25] | map(.number)"])
+            search.update(json.loads(out.stdout or "[]"))
+        numbers = sorted(set(tracked) | search)
+
+    packets = []
+    for number in numbers:
+        key = str(number)
+        if state["processed"].get(key, {}).get("status") in ("approved", "hold"):
+            continue  # already decided by the human
+        try:
+            issue = fetch_issue(number)
+        except RuntimeError as e:
+            print(f"[skip #{number}] {e}", file=sys.stderr)
+            continue
+        if issue["state"] != "open":
+            continue
+        packet = assess(issue)
+        packets.append(packet)
+        state["processed"][key] = {"status": "prepared", "prepared_at": now_utc(), "packet": packet}
+
+    if not packets:
+        print("no new packets to prepare")
+        return 0
+
+    generated_at = now_utc()
+    body = render_batch(packets, generated_at)
+    args.out.mkdir(parents=True, exist_ok=True)
+    stamp = generated_at.replace(":", "").replace("-", "")
+    batch_path = args.out / f"batch-{stamp}.md"
+    batch_path.write_text(body, encoding="utf-8")
+    (args.out / "latest.md").write_text(body, encoding="utf-8")
+
+    # The improver loop: the batch is a computation artifact — record it in
+    # the academic-research-kernel ledger (CEG + decision ledger + 40/8 card).
+    batch_json = {
+        "generated_at": generated_at,
+        "item_count": len(packets),
+        "changes": packets,
+        "receipts": {},
+    }
+    json_path = args.out / f"batch-{stamp}.json"
+    json_path.write_text(json.dumps(batch_json, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (args.out / "latest.json").write_text(json.dumps(batch_json, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    try:
+        subprocess.run(
+            [sys.executable, str(ROOT / "bot" / "record_digest.py"), str(json_path), str(ROOT / "bot" / "receipts")],
+            check=True, timeout=300,
+        )
+        print("[kernel: batch recorded — CEG + decisions + 40/8 card]")
+    except subprocess.CalledProcessError as e:
+        print(f"[kernel: record failed ({e.returncode}) — batch file still written]", file=sys.stderr)
+
+    if not args.no_issue:
+        out = _run(["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST",
+                    "-f", f"title=Conversion batch — {generated_at[:10]}", "-f", f"body={body}",
+                    "-f", "assignees[]=c0wb0yp0tat0"])
+        issue = json.loads(out.stdout)
+        print(f"[batch issue: {issue['html_url']}]")
+
+    save_state(state)
+    print(body)
+    print(f"\n[batch written to {batch_path}]")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
