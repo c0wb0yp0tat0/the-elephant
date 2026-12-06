@@ -38,4 +38,4 @@
 - Kernel: CEG **valid**; decision ledger **valid**; receipts match.
 - Cold-reader discovery probe: **PASS**.
 - Renderer: **every document, zero broken links**.
-- Public posting from this strategy run: **none** — the 2026-12-05 assembled reply is already live (`7441120986`); the measured answer to the finale is staged and word-gated.
+- Public posting from this strategy run: **none** — the 2026-12-05 assembled reply is already live (`7441120986`); the short update is live (`7452932415`, 2026-12-06 06:22:24 UTC); the measured answer to the finale is staged and word-gated.

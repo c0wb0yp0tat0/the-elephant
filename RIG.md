@@ -20,7 +20,7 @@
 | Kernel test suite | `uv run --extra research --with pytest python -m pytest tests -q` | **352 passed** | `verification/kernel-tests.log` |
 | Compression-eval tracked suite | `pytest tests -q` with untracked fixtures set aside | **33 passed**; untracked `fixture-high-density-real.json` has a PII hit and is excluded until scrubbed | `verification/compression-eval-tests.log` |
 | Mechanism validators | `validate_run.py runs/whole-lab-verify-20261204` | **PASS**; repo-wide `validate_repository.py` flags `background-review-72269-20261205` missing worker files (local run state) | `verification/mechanism-whole-lab-validate.log`, `verification/mechanism-validate-repository.log` |
-| DP1–DP3 probe | `python3 -m pytest proto -q` | **5 passed**; `chain_core` imported as a dependency from `memory-chain/`; tombstones, FTS5 failure index, budgeted reads, stubs | `verification/proto-tests.log` |
+| DP1–DP3 probe | `python3 -m pytest proto -q` | **9 passed**; `chain_core` imported as a dependency from `memory-chain/`; tombstones, FTS5 failure index, budgeted reads, stubs, pre-action guard | `verification/proto-tests.log` |
 | Indexed-store probe | `python3 proto/bench_index.py` (5,000 rows, 200 queries) | FTS5 p50 `0.036 ms` / p95 `0.0492 ms` vs flat p50 `0.3215 ms` / p95 `0.3468 ms` (~8× at p50); synthetic, informs not decides | `verification/index-benchmark.json` |
 
 Patched store identity: `34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec1926d69a7461` (`57fcfc22` + E8), matching the canonical E8 receipt (`verification/e8-fix-receipts-canonical.json`).
@@ -59,4 +59,4 @@ Patched store identity: `34973b36eb09200f836dca58d4909dd50dd6b533a37b3377cdec192
 - The kernel is the carriage, not the evidence. Its schemas are learned by contact; the receipts are the spine. Its test suite needs the `[research]` extras: `352 passed` with them; without them, two pdf-readiness tests fail on the missing optional dependency, not on code.
 - Compression-eval's tracked suite is `33/33`; the untracked `fixture-high-density-real.json` contains a maintainer-handle PII hit and is excluded until scrubbed. Untracked fixtures are not evidence.
 - `mechanism-of-mechanisms` passes `validate_run.py` for `whole-lab-verify-20261204`. The repo-wide validator flags `background-review-72269-20261205` for missing worker artifacts — a local run in progress, not a clean-repo failure.
-- No public surface has been touched by this strategy run. The 2026-12-05 assembled reply is already posted (`7441120986`); the measured answer to the finale remains staged and word-gated. The comment is downstream.
+- No public surface has been touched by this strategy run. The 2026-12-05 assembled reply is already posted (`7441120986`); the short update is live (`7452932415`, 2026-12-06 06:22:24 UTC); the measured answer to the finale remains staged and word-gated. The comment is downstream.

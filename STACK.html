@@ -116,7 +116,7 @@ img { max-width:100%; }
 <li><code>pre_tool_call</code> enforcement: at failure time, look up prior occurrences before rerouting or escalating. Post-hoc reflection alone is explicitly rejected (<code>#41963</code>).</li>
 <li>Compaction hook writes provenance-bearing stubs; <code>on_compaction_stub</code> normalizes <code>target</code>/<code>action</code> so the taught call form actually triggers (<code>7428983637</code> §II.B.1).</li>
 <li>Telemetry denominator closed: plugin-handled reads and anchor-gate refusals are recorded before early returns (<code>7428983637</code> §II.B.4).</li>
-<li>Seed: <code>chain_core.transform_stub</code> + <code>veto</code>, <code>hermes_adapter.on_compaction_stub</code> / <code>on_pre_tool_call</code>, and the core-seam telemetry/host-service patches. The failure-time lookup is fresh-repo work (<code>TRACK-B-KVNLOO.md</code>).</li>
+<li>Seed: <code>chain_core.transform_stub</code> + <code>veto</code>, <code>hermes_adapter.on_compaction_stub</code> / <code>on_pre_tool_call</code>, and the core-seam telemetry/host-service patches. The failure-time lookup is fresh-repo work (<code>TRACK-B-KVNLOO.md</code>). Probe: <code>proto/fams/guard.py</code> warns on a prior failure, blocks a tombstoned ref, survives a simulated summary re-insert, and links cross-card occurrences — 9/9 tests (<code>verification/proto-tests.log</code>).</li>
 </ul>
 <h3>DP5 — ThinGlue / adapters</h3>
 <ul>

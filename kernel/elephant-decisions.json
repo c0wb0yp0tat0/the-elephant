@@ -1,7 +1,7 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-3e87331f4a13c11c",
-  "ledger_digest": "3e87331f4a13c11c2488aa0df4426d7fe30d7ce78726476f2684f8f2d67c3b5b",
+  "ledger_id": "dl-136d13f09867ec99",
+  "ledger_digest": "136d13f09867ec993e7df310ca4e6679544bab81b1297dc6d7d96d1312450f08",
   "verification_digest": "584e3c3df2c22b62ecacc346d7e3191a8a909287dd20f7ca9ccc7cb30b98bf1f",
   "verification_manifest": {
     "verify-compression-tests": "5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f",
@@ -104,6 +104,20 @@
       "decision_digest": "f9d3ee74b31f4dc6d18bdf1e7c08029ec414b4d647e44a3021ee607e550608a1",
       "metadata": {
         "rationale": "KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL stays a named gap.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d15",
+      "title": "Pre-action guard probe passed",
+      "normalized_title": "Pre-action guard probe passed",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "352e2b3e053eaf3eead8bc5e0c13713231f572b4b9a611003bed6a03cec62ab7",
+      "metadata": {
+        "rationale": "9/9 tests: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.",
         "initial_verdict": "positive",
         "verdict": "positive"
       }
@@ -258,6 +272,11 @@
     },
     {
       "decision_id": "d14",
+      "basis_kind": "decision",
+      "basis_id": "d5"
+    },
+    {
+      "decision_id": "d15",
       "basis_kind": "decision",
       "basis_id": "d5"
     },
@@ -447,6 +466,12 @@
       "decision_id": "d14",
       "to_state": "active",
       "sequence": 19
+    },
+    {
+      "event_id": "evt-4e7573eed81264ff12679c12ff759b34",
+      "decision_id": "d15",
+      "to_state": "active",
+      "sequence": 20
     }
   ],
   "corrections": [],

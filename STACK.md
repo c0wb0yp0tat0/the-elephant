@@ -44,7 +44,7 @@
 - `pre_tool_call` enforcement: at failure time, look up prior occurrences before rerouting or escalating. Post-hoc reflection alone is explicitly rejected (`#41963`).
 - Compaction hook writes provenance-bearing stubs; `on_compaction_stub` normalizes `target`/`action` so the taught call form actually triggers (`7428983637` §II.B.1).
 - Telemetry denominator closed: plugin-handled reads and anchor-gate refusals are recorded before early returns (`7428983637` §II.B.4).
-- Seed: `chain_core.transform_stub` + `veto`, `hermes_adapter.on_compaction_stub` / `on_pre_tool_call`, and the core-seam telemetry/host-service patches. The failure-time lookup is fresh-repo work (`TRACK-B-KVNLOO.md`).
+- Seed: `chain_core.transform_stub` + `veto`, `hermes_adapter.on_compaction_stub` / `on_pre_tool_call`, and the core-seam telemetry/host-service patches. The failure-time lookup is fresh-repo work (`TRACK-B-KVNLOO.md`). Probe: `proto/fams/guard.py` warns on a prior failure, blocks a tombstoned ref, survives a simulated summary re-insert, and links cross-card occurrences — 9/9 tests (`verification/proto-tests.log`).
 
 ### DP5 — ThinGlue / adapters
 

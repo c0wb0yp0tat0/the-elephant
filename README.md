@@ -20,7 +20,7 @@
 - E8 safety floor: **0/8 leaks**, **82 tests passed**, patched store `34973b36…`.
 - Pin framework: **34/34** at `1d3048d82d`.
 - Kernel: `ok`, **24** MCP tools, **26** schemas.
-- Public posting from this strategy run: **none** — the 2026-12-05 assembled reply is already live (`7441120986`); the measured answer to the finale is staged and word-gated.
+- Public posting from this strategy run: **none** — the 2026-12-05 assembled reply is already live (`7441120986`); the short update is live (`7452932415`, 2026-12-06 06:22:24 UTC); the measured answer to the finale is staged and word-gated.
 
 ## Boundary
 

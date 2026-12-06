@@ -87,6 +87,7 @@ for spec in \
   &quot;render-site:render_site.py&quot; &quot;validation-txt:validation.txt&quot; \
   &quot;proto-readme:proto/README.md&quot; &quot;proto-authority:proto/fams/authority.py&quot; \
   &quot;proto-index:proto/fams/index.py&quot; &quot;proto-retrieval:proto/fams/retrieval.py&quot; \
+  &quot;proto-guard:proto/fams/guard.py&quot; \
   &quot;proto-test:proto/test_proto.py&quot; &quot;proto-bench:proto/bench_index.py&quot; \
   &quot;verify-proto-tests:verification/proto-tests.log&quot; \
   &quot;verify-index-bench:verification/index-benchmark.json&quot; \
@@ -172,6 +173,9 @@ $K --action add-claim --claim-id &quot;S15&quot; --claim-type &quot;empirical&qu
 $K --action add-claim --claim-id &quot;S16&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/native-windows/kit-native-windows-wsl.log&quot; --stance supports \
   --text &quot;Native Windows host c0wb0y via WSL2 UbuntuProbe: KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL is the named Windows-stratum gap.&quot; \
   --artifact-id &quot;verify-native-kit&quot;
+$K --action add-claim --claim-id &quot;S17&quot; --claim-type &quot;empirical&quot; --locator &quot;verification/proto-tests.log&quot; --stance supports \
+  --text &quot;Pre-action guard probe: 9/9 tests; prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.&quot; \
+  --artifact-id &quot;verify-proto-tests&quot;
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id &quot;S5&quot; --target-claim-id &quot;S1&quot; --relation &quot;depends_on&quot;
@@ -189,6 +193,7 @@ $K --action link-claims --claim-id &quot;S13&quot; --target-claim-id &quot;S4&qu
 $K --action link-claims --claim-id &quot;S14&quot; --target-claim-id &quot;S4&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S15&quot; --target-claim-id &quot;S4&quot; --relation &quot;depends_on&quot;
 $K --action link-claims --claim-id &quot;S16&quot; --target-claim-id &quot;S4&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;S17&quot; --target-claim-id &quot;S11&quot; --relation &quot;depends_on&quot;
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id &quot;d0&quot; --title &quot;Explore the rig-grounded strategy&quot; \
@@ -254,6 +259,10 @@ $K --action record-decision --decision-id &quot;d14&quot; --basis-decision-id &q
   --title &quot;Native Windows seat verified via WSL2 on c0wb0y&quot; \
   --rationale &quot;KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL stays a named gap.&quot; \
   --status &quot;active&quot; --verdict &quot;positive&quot;
+$K --action record-decision --decision-id &quot;d15&quot; --basis-decision-id &quot;d5&quot; \
+  --title &quot;Pre-action guard probe passed&quot; \
+  --rationale &quot;9/9 tests: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
 
 # --- export + validate ---
 $K --action export-ceg --output &quot;$DIR/elephant-ceg.json&quot;
@@ -294,7 +303,8 @@ files = [&quot;STRATEGY.md&quot;,&quot;STACK.md&quot;,&quot;RIG.md&quot;,&quot;T
          &quot;verification/native-windows/run-47618115020.log&quot;,
          &quot;proto/README.md&quot;,&quot;proto/fams/authority.py&quot;,&quot;proto/fams/index.py&quot;,
          &quot;proto/fams/retrieval.py&quot;,&quot;proto/test_proto.py&quot;,
-         &quot;proto/bench_index.py&quot;,&quot;verification/index-benchmark.json&quot;]
+         &quot;proto/bench_index.py&quot;,&quot;verification/index-benchmark.json&quot;,
+         &quot;proto/fams/guard.py&quot;]
 out = {&quot;algorithm&quot;:&quot;sha256&quot;,&quot;generated_at&quot;:datetime.datetime.now(datetime.timezone.utc).strftime(&quot;%Y-%m-%dT%H:%M:%SZ&quot;),&quot;files&quot;:{}}
 for rel in files:
     out[&quot;files&quot;][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()

@@ -29,8 +29,8 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-ceg.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;claim-evidence-graph-1.0&quot;,
-  &quot;graph_id&quot;: &quot;ceg-cb0c7385edf920c8&quot;,
-  &quot;graph_digest&quot;: &quot;cb0c7385edf920c88e2f8cc375731aef9d4f8b1f345347f8dca8851c362a7ffd&quot;,
+  &quot;graph_id&quot;: &quot;ceg-43c00f70ba29bf3b&quot;,
+  &quot;graph_digest&quot;: &quot;43c00f70ba29bf3bd06ff21bb2dcf14958a1cd49681f9286f7dace830496ce27&quot;,
   &quot;claims&quot;: [
     {
       &quot;id&quot;: &quot;S1&quot;,
@@ -115,6 +115,17 @@ img { max-width:100%; }
       &quot;normalized_text&quot;: &quot;Native Windows host c0wb0y via WSL2 UbuntuProbe: KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL is the named Windows-stratum gap.&quot;,
       &quot;claim_type&quot;: &quot;generic_claim&quot;,
       &quot;claim_digest&quot;: &quot;3689ec9b6eb30224b8c098112c5464f77906682b416e48099a324b009dbe6049&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;empirical&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;S17&quot;,
+      &quot;text&quot;: &quot;Pre-action guard probe: 9/9 tests; prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.&quot;,
+      &quot;normalized_text&quot;: &quot;Pre-action guard probe: 9/9 tests; prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;7da72fd71edb8869f6c8f698a743e87ef091e0287b43a810d19a863b8d14574e&quot;,
       &quot;metadata&quot;: {
         &quot;claim_type&quot;: &quot;empirical&quot;,
         &quot;status&quot;: &quot;supported&quot;
@@ -451,6 +462,17 @@ img { max-width:100%; }
       }
     },
     {
+      &quot;evidence_id&quot;: &quot;ev-cb16506861d763d1e1c7&quot;,
+      &quot;claim_id&quot;: &quot;S17&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
       &quot;evidence_id&quot;: &quot;ev-31aaac22e98d310dec57&quot;,
       &quot;claim_id&quot;: &quot;S2&quot;,
       &quot;support_status&quot;: &quot;supported&quot;,
@@ -573,6 +595,11 @@ img { max-width:100%; }
     {
       &quot;source_claim_id&quot;: &quot;S16&quot;,
       &quot;target_claim_id&quot;: &quot;S4&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;S17&quot;,
+      &quot;target_claim_id&quot;: &quot;S11&quot;,
       &quot;relation_type&quot;: &quot;depends_on&quot;
     },
     {

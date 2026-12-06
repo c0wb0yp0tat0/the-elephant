@@ -38,12 +38,15 @@ fork) and add the substrate the plugin deliberately lacks:</p>
 <li>compaction stubs with a re-read call.</li>
 </ul>
 <h2>Result (2026-12-06)</h2>
-<p><code>python3 -m pytest proto -q</code> → <strong>5 passed</strong> (<code>verification/proto-tests.log</code>).</p>
+<p><code>python3 -m pytest proto -q</code> → <strong>9 passed</strong> (<code>verification/proto-tests.log</code>).</p>
 <p>Integration finding: <code>chain_core.py</code> lives in the plugin's <code>memory-chain/</code>
 subdirectory, not the repo root. The dependency path is
 <code>/root/workspace/repos/hermes-memory-chain/memory-chain</code>; the first probe run
 failed on that path and the rerun passed. That is the kind of detail the probe
 exists to surface.</p>
+<p>The probe also covers the pre-action guard: a prior failure returns <code>warn</code>
+with the fix, a tombstoned ref returns <code>block</code>, revocation survives a simulated
+summary re-insert, and occurrences across cards share one failure record.</p>
 <p>The probe does not claim the Python core runs under WASI. The WASI claim is
 for the classifier/decision-rule module; this probe tests the core cold.</p>
 <h2>Indexed-store probe (2026-12-06)</h2>

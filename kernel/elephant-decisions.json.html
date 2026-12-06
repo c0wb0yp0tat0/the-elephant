@@ -29,8 +29,8 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-decisions.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;decision-ledger-1.0&quot;,
-  &quot;ledger_id&quot;: &quot;dl-3e87331f4a13c11c&quot;,
-  &quot;ledger_digest&quot;: &quot;3e87331f4a13c11c2488aa0df4426d7fe30d7ce78726476f2684f8f2d67c3b5b&quot;,
+  &quot;ledger_id&quot;: &quot;dl-136d13f09867ec99&quot;,
+  &quot;ledger_digest&quot;: &quot;136d13f09867ec993e7df310ca4e6679544bab81b1297dc6d7d96d1312450f08&quot;,
   &quot;verification_digest&quot;: &quot;584e3c3df2c22b62ecacc346d7e3191a8a909287dd20f7ca9ccc7cb30b98bf1f&quot;,
   &quot;verification_manifest&quot;: {
     &quot;verify-compression-tests&quot;: &quot;5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f&quot;,
@@ -133,6 +133,20 @@ img { max-width:100%; }
       &quot;decision_digest&quot;: &quot;f9d3ee74b31f4dc6d18bdf1e7c08029ec414b4d647e44a3021ee607e550608a1&quot;,
       &quot;metadata&quot;: {
         &quot;rationale&quot;: &quot;KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL stays a named gap.&quot;,
+        &quot;initial_verdict&quot;: &quot;positive&quot;,
+        &quot;verdict&quot;: &quot;positive&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;d15&quot;,
+      &quot;title&quot;: &quot;Pre-action guard probe passed&quot;,
+      &quot;normalized_title&quot;: &quot;Pre-action guard probe passed&quot;,
+      &quot;decision_type&quot;: &quot;explore&quot;,
+      &quot;entry_kind&quot;: &quot;decision&quot;,
+      &quot;decision_action&quot;: &quot;explore&quot;,
+      &quot;decision_digest&quot;: &quot;352e2b3e053eaf3eead8bc5e0c13713231f572b4b9a611003bed6a03cec62ab7&quot;,
+      &quot;metadata&quot;: {
+        &quot;rationale&quot;: &quot;9/9 tests: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure.&quot;,
         &quot;initial_verdict&quot;: &quot;positive&quot;,
         &quot;verdict&quot;: &quot;positive&quot;
       }
@@ -287,6 +301,11 @@ img { max-width:100%; }
     },
     {
       &quot;decision_id&quot;: &quot;d14&quot;,
+      &quot;basis_kind&quot;: &quot;decision&quot;,
+      &quot;basis_id&quot;: &quot;d5&quot;
+    },
+    {
+      &quot;decision_id&quot;: &quot;d15&quot;,
       &quot;basis_kind&quot;: &quot;decision&quot;,
       &quot;basis_id&quot;: &quot;d5&quot;
     },
@@ -476,6 +495,12 @@ img { max-width:100%; }
       &quot;decision_id&quot;: &quot;d14&quot;,
       &quot;to_state&quot;: &quot;active&quot;,
       &quot;sequence&quot;: 19
+    },
+    {
+      &quot;event_id&quot;: &quot;evt-4e7573eed81264ff12679c12ff759b34&quot;,
+      &quot;decision_id&quot;: &quot;d15&quot;,
+      &quot;to_state&quot;: &quot;active&quot;,
+      &quot;sequence&quot;: 20
     }
   ],
   &quot;corrections&quot;: [],

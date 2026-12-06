@@ -58,6 +58,7 @@ for spec in \
   "render-site:render_site.py" "validation-txt:validation.txt" \
   "proto-readme:proto/README.md" "proto-authority:proto/fams/authority.py" \
   "proto-index:proto/fams/index.py" "proto-retrieval:proto/fams/retrieval.py" \
+  "proto-guard:proto/fams/guard.py" \
   "proto-test:proto/test_proto.py" "proto-bench:proto/bench_index.py" \
   "verify-proto-tests:verification/proto-tests.log" \
   "verify-index-bench:verification/index-benchmark.json" \
@@ -143,6 +144,9 @@ $K --action add-claim --claim-id "S15" --claim-type "empirical" --locator "verif
 $K --action add-claim --claim-id "S16" --claim-type "empirical" --locator "verification/native-windows/kit-native-windows-wsl.log" --stance supports \
   --text "Native Windows host c0wb0y via WSL2 UbuntuProbe: KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL is the named Windows-stratum gap." \
   --artifact-id "verify-native-kit"
+$K --action add-claim --claim-id "S17" --claim-type "empirical" --locator "verification/proto-tests.log" --stance supports \
+  --text "Pre-action guard probe: 9/9 tests; prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure." \
+  --artifact-id "verify-proto-tests"
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id "S5" --target-claim-id "S1" --relation "depends_on"
@@ -160,6 +164,7 @@ $K --action link-claims --claim-id "S13" --target-claim-id "S4" --relation "depe
 $K --action link-claims --claim-id "S14" --target-claim-id "S4" --relation "depends_on"
 $K --action link-claims --claim-id "S15" --target-claim-id "S4" --relation "depends_on"
 $K --action link-claims --claim-id "S16" --target-claim-id "S4" --relation "depends_on"
+$K --action link-claims --claim-id "S17" --target-claim-id "S11" --relation "depends_on"
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id "d0" --title "Explore the rig-grounded strategy" \
@@ -225,6 +230,10 @@ $K --action record-decision --decision-id "d14" --basis-decision-id "d5" \
   --title "Native Windows seat verified via WSL2 on c0wb0y" \
   --rationale "KITTED, 400 files, read-restore 9ae32fde ALL PASS, attack battery 14/14, SEAT_RECEIPT 9bf2a76c; wasirun-node CASE-TABLE-FAIL stays a named gap." \
   --status "active" --verdict "positive"
+$K --action record-decision --decision-id "d15" --basis-decision-id "d5" \
+  --title "Pre-action guard probe passed" \
+  --rationale "9/9 tests: prior failure warns with the fix, tombstoned ref blocks, revocation survives a simulated summary re-insert, cross-card occurrences share one failure." \
+  --status "active" --verdict "positive"
 
 # --- export + validate ---
 $K --action export-ceg --output "$DIR/elephant-ceg.json"
@@ -265,7 +274,8 @@ files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","PLAN.md","ANSWER
          "verification/native-windows/run-47618115020.log",
          "proto/README.md","proto/fams/authority.py","proto/fams/index.py",
          "proto/fams/retrieval.py","proto/test_proto.py",
-         "proto/bench_index.py","verification/index-benchmark.json"]
+         "proto/bench_index.py","verification/index-benchmark.json",
+         "proto/fams/guard.py"]
 out = {"algorithm":"sha256","generated_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"files":{}}
 for rel in files:
     out["files"][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()
