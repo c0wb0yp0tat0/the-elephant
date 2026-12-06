@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Record a backlog digest in the academic-research-kernel ledger."""
+"""Record a backlog digest in the academic-research-kernel ledger and emit a
+verification card (40/8 composition + kernel verdicts) for the human gate."""
 from __future__ import annotations
 
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import sys
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> int:
@@ -24,8 +28,11 @@ def main() -> int:
     ark = shlex.split(os.environ.get("ARK", "/root/workspace/repos/academic-research-kernel/.venv/bin/academic-research-kernel"))
     db = str(Path(__file__).resolve().parent / "ledger.db")
 
-    def run(*args: str) -> None:
-        subprocess.run([*ark, "ledger", "--db", db, *args], check=True, timeout=180)
+    def run(*args: str) -> str:
+        out = subprocess.run([*ark, "ledger", "--db", db, *args], capture_output=True, text=True, timeout=180)
+        if out.returncode != 0:
+            raise RuntimeError(out.stderr.strip() or out.stdout.strip())
+        return out.stdout
 
     run("--action", "register-artifact", "--artifact-id", f"digest-{short}",
         "--artifact-kind", "computation_artifact", "--locator", str(digest_path),
@@ -45,11 +52,34 @@ def main() -> int:
         "--rationale", "Read-only upstream digest; no comments, labels, closes, or assignments were written.",
         "--status", "active", "--verdict", "positive")
     run("--action", "export-ceg", "--output", str(receipts_dir / f"digest-{short}-ceg.json"))
-    run("--action", "validate-ceg")
+    ceg = json.loads(run("--action", "validate-ceg"))
     run("--action", "export-decisions", "--output", str(receipts_dir / f"digest-{short}-decisions.json"))
-    run("--action", "validate-decisions")
-    print(f"recorded digest {short}")
-    return 0
+    decisions = json.loads(run("--action", "validate-decisions"))
+
+    run_record = ROOT / "run-record.md"
+    text = run_record.read_text(encoding="utf-8") if run_record.exists() else ""
+    fired = len(re.findall(r"^\|\s*\d+\s*\|[^|]*\|\s*FIRED\s*\|", text, re.M))
+    run_record_sha = hashlib.sha256(run_record.read_bytes()).hexdigest() if run_record.exists() else None
+
+    card = {
+        "digest_sha256": sha,
+        "run_record": "run-record.md",
+        "run_record_sha256": run_record_sha,
+        "mechanisms": {"fired": fired, "required": 40},
+        "kernel": {
+            "ceg_valid": bool(ceg.get("valid")),
+            "decisions_valid": bool(decisions.get("valid")),
+            "decision_count": decisions.get("decision_count"),
+            "event_count": decisions.get("event_count"),
+        },
+        "instruments": digest.get("receipts", {}),
+        "human_gate": "private issue; no upstream writes",
+    }
+    card_path = receipts_dir / f"digest-{short}-card.json"
+    card_path.write_text(json.dumps(card, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (receipts_dir / "latest-card.json").write_text(json.dumps(card, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"recorded digest {short}; card fired={fired}/40 ceg={card['kernel']['ceg_valid']} decisions={card['kernel']['decisions_valid']}")
+    return 0 if card["kernel"]["ceg_valid"] and card["kernel"]["decisions_valid"] and fired == 40 else 1
 
 
 if __name__ == "__main__":

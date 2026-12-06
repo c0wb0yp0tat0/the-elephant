@@ -205,6 +205,19 @@ def render_markdown(digest: dict) -> str:
         lines += ["", "## Rig receipts", ""]
         for name, receipt in digest["receipts"].items():
             lines.append(f"- `{name}` exit={receipt['exit']} — {receipt['signal']}")
+    card_path = ROOT / "bot" / "receipts" / "latest-card.json"
+    if card_path.exists():
+        card = json.loads(card_path.read_text(encoding="utf-8"))
+        mech = card.get("mechanisms", {})
+        kern = card.get("kernel", {})
+        lines += [
+            "",
+            "## Verification card",
+            "",
+            f"- 40/8 composition: **{mech.get('fired', 0)}/{mech.get('required', 40)} fired** (`{card.get('run_record', 'run-record.md')}`)",
+            f"- Kernel: CEG **{'valid' if kern.get('ceg_valid') else 'INVALID'}**, decisions **{'valid' if kern.get('decisions_valid') else 'INVALID'}** ({kern.get('decision_count')} decisions / {kern.get('event_count')} events)",
+            f"- Digest sha256: `{card.get('digest_sha256', '')[:16]}…`",
+        ]
     lines += [
         "",
         "*Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*",
@@ -357,18 +370,19 @@ def main() -> int:
 
     if baseline or changes:
         write_json(args.out / "latest.json", digest)
-        write_text(args.out / "latest.md", render_markdown(digest))
-        if not args.no_issue:
-            if state.get("issue_number") is None:
-                state["issue_number"] = create_issue(render_markdown(digest))
-            else:
-                comment_issue(state["issue_number"], render_markdown(digest))
         if args.record:
             subprocess.run(
                 [sys.executable, str(ROOT / "bot" / "record_digest.py"), str(args.out / "latest.json"), str(ROOT / "bot" / "receipts")],
                 check=True, timeout=300,
             )
-        print(render_markdown(digest))
+        body = render_markdown(digest)
+        write_text(args.out / "latest.md", body)
+        if not args.no_issue:
+            if state.get("issue_number") is None:
+                state["issue_number"] = create_issue(body)
+            else:
+                comment_issue(state["issue_number"], body)
+        print(body)
 
     state["items"] = current_items
     state["watch_numbers"] = sorted(scope)

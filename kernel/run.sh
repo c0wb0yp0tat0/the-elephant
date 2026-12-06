@@ -54,6 +54,7 @@ for spec in \
   "bot-watch:bot/backlog_watch.py" "bot-record:bot/record_digest.py" \
   "bot-readme:bot/README.md" "bot-state:bot/state.json" \
   "bot-digest:bot/outbox/latest.json" "bot-digest-md:bot/outbox/latest.md" \
+  "bot-card:bot/receipts/latest-card.json" \
   "bot-workflow:.github/workflows/backlog-watch.yml" \
   "answer-md:ANSWER.md" "readme-md:README.md" "navigation-md:NAVIGATION.md" \
   "index-html:index.html" "run-record-md:run-record.md" "capture-md:capture.md" \
@@ -173,6 +174,9 @@ $K --action add-claim --claim-id "S21" --claim-type "empirical" --locator "verif
 $K --action add-claim --claim-id "S22" --claim-type "empirical" --locator "bot/outbox/latest.json" --stance supports \
   --text "Backlog watchdog: baseline 59 items, ETag 304 silence in 2.3s, forced event replay 1 change then silent; CI runs 47624039879 + 47624092407 success with no commits and no issue comments; private issue #1 assigned; upstream read-only." \
   --artifact-id "bot-digest"
+$K --action add-claim --claim-id "S23" --claim-type "empirical" --locator "bot/receipts/latest-card.json" --stance supports \
+  --text "Verification card: 40/40 mechanisms fired, kernel CEG valid, decisions valid; digest d48e6aabcde8 carries the card and instrument receipts." \
+  --artifact-id "bot-card"
 
 # --- links (acyclic) ---
 $K --action link-claims --claim-id "S5" --target-claim-id "S1" --relation "depends_on"
@@ -196,6 +200,7 @@ $K --action link-claims --claim-id "S19" --target-claim-id "S11" --relation "dep
 $K --action link-claims --claim-id "S20" --target-claim-id "S6" --relation "depends_on"
 $K --action link-claims --claim-id "S21" --target-claim-id "S20" --relation "depends_on"
 $K --action link-claims --claim-id "S22" --target-claim-id "S5" --relation "depends_on"
+$K --action link-claims --claim-id "S23" --target-claim-id "S22" --relation "depends_on"
 
 # --- decision ledger (pre-registered) ---
 $K --action record-decision --decision-id "d0" --title "Explore the rig-grounded strategy" \
@@ -285,6 +290,10 @@ $K --action record-decision --decision-id "d20" --basis-decision-id "d5" \
   --title "Human-gated backlog watchdog live" \
   --rationale "ETag events poll upstream read-only; rig instruments and kernel receipts on change; private issue #1 is the human gate; full seat battery dispatch is human-approved; two CI runs completed with no commits and no issue noise." \
   --status "active" --verdict "positive"
+$K --action record-decision --decision-id "d21" --basis-decision-id "d5" \
+  --title "Verification card wired into the watchdog" \
+  --rationale "Each digest carries 40/40 composition, kernel CEG/decision verdicts, and instrument receipts; the human gate sees the evidence with the change." \
+  --status "active" --verdict "positive"
 
 # --- export + validate ---
 $K --action export-ceg --output "$DIR/elephant-ceg.json"
@@ -329,6 +338,7 @@ files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","CHAIN-LESSONS.md
          "bot/outbox/latest.json","bot/outbox/latest.md",
          "bot/receipts/digest-8d7541f9deb9-ceg.json",
          "bot/receipts/digest-8d7541f9deb9-decisions.json",
+         "bot/receipts/latest-card.json",
          ".github/workflows/backlog-watch.yml",
          "proto/README.md","proto/fams/authority.py","proto/fams/index.py",
          "proto/fams/retrieval.py","proto/test_proto.py",

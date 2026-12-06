@@ -1,7 +1,7 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-5e22126a680fd484",
-  "ledger_digest": "5e22126a680fd4847b283104e05f834b1265767db6711e14c2895a14e08b2572",
+  "ledger_id": "dl-df3d6a7fb2b236b7",
+  "ledger_digest": "df3d6a7fb2b236b7f075cfabf66f570abf77ddfec32eb2099b3296599c99738b",
   "verification_digest": "a74166d4f4f9c66762835acc87d8c35e49f867136aa140e9437f7d28edb7b764",
   "verification_manifest": {
     "verify-compression-tests": "5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f",
@@ -207,6 +207,20 @@
       }
     },
     {
+      "id": "d21",
+      "title": "Verification card wired into the watchdog",
+      "normalized_title": "Verification card wired into the watchdog",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "ce60c786662d642d8595e46d8b8889747a22f1da20fe7c33e6603bd98f93dfe8",
+      "metadata": {
+        "rationale": "Each digest carries 40/40 composition, kernel CEG/decision verdicts, and instrument receipts; the human gate sees the evidence with the change.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
       "id": "d3",
       "title": "Track C: fresh Failure-as-Memory + Governed State repo",
       "normalized_title": "Track C: fresh Failure-as-Memory + Governed State repo",
@@ -377,6 +391,11 @@
     },
     {
       "decision_id": "d20",
+      "basis_kind": "decision",
+      "basis_id": "d5"
+    },
+    {
+      "decision_id": "d21",
       "basis_kind": "decision",
       "basis_id": "d5"
     },
@@ -597,6 +616,12 @@
       "decision_id": "d20",
       "to_state": "active",
       "sequence": 25
+    },
+    {
+      "event_id": "evt-9597c29e239d4821f2f55126d2d890c9",
+      "decision_id": "d21",
+      "to_state": "active",
+      "sequence": 26
     }
   ],
   "corrections": [],

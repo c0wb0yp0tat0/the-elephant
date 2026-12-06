@@ -29,8 +29,8 @@ img { max-width:100%; }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
 </style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-decisions.json</h1><pre><code>{
   &quot;protocol&quot;: &quot;decision-ledger-1.0&quot;,
-  &quot;ledger_id&quot;: &quot;dl-5e22126a680fd484&quot;,
-  &quot;ledger_digest&quot;: &quot;5e22126a680fd4847b283104e05f834b1265767db6711e14c2895a14e08b2572&quot;,
+  &quot;ledger_id&quot;: &quot;dl-df3d6a7fb2b236b7&quot;,
+  &quot;ledger_digest&quot;: &quot;df3d6a7fb2b236b7f075cfabf66f570abf77ddfec32eb2099b3296599c99738b&quot;,
   &quot;verification_digest&quot;: &quot;a74166d4f4f9c66762835acc87d8c35e49f867136aa140e9437f7d28edb7b764&quot;,
   &quot;verification_manifest&quot;: {
     &quot;verify-compression-tests&quot;: &quot;5bd37847e0ab9041a9bc5887e98dc883d1c86983926fc17929f8e9c16ce2b72f&quot;,
@@ -236,6 +236,20 @@ img { max-width:100%; }
       }
     },
     {
+      &quot;id&quot;: &quot;d21&quot;,
+      &quot;title&quot;: &quot;Verification card wired into the watchdog&quot;,
+      &quot;normalized_title&quot;: &quot;Verification card wired into the watchdog&quot;,
+      &quot;decision_type&quot;: &quot;explore&quot;,
+      &quot;entry_kind&quot;: &quot;decision&quot;,
+      &quot;decision_action&quot;: &quot;explore&quot;,
+      &quot;decision_digest&quot;: &quot;ce60c786662d642d8595e46d8b8889747a22f1da20fe7c33e6603bd98f93dfe8&quot;,
+      &quot;metadata&quot;: {
+        &quot;rationale&quot;: &quot;Each digest carries 40/40 composition, kernel CEG/decision verdicts, and instrument receipts; the human gate sees the evidence with the change.&quot;,
+        &quot;initial_verdict&quot;: &quot;positive&quot;,
+        &quot;verdict&quot;: &quot;positive&quot;
+      }
+    },
+    {
       &quot;id&quot;: &quot;d3&quot;,
       &quot;title&quot;: &quot;Track C: fresh Failure-as-Memory + Governed State repo&quot;,
       &quot;normalized_title&quot;: &quot;Track C: fresh Failure-as-Memory + Governed State repo&quot;,
@@ -406,6 +420,11 @@ img { max-width:100%; }
     },
     {
       &quot;decision_id&quot;: &quot;d20&quot;,
+      &quot;basis_kind&quot;: &quot;decision&quot;,
+      &quot;basis_id&quot;: &quot;d5&quot;
+    },
+    {
+      &quot;decision_id&quot;: &quot;d21&quot;,
       &quot;basis_kind&quot;: &quot;decision&quot;,
       &quot;basis_id&quot;: &quot;d5&quot;
     },
@@ -626,6 +645,12 @@ img { max-width:100%; }
       &quot;decision_id&quot;: &quot;d20&quot;,
       &quot;to_state&quot;: &quot;active&quot;,
       &quot;sequence&quot;: 25
+    },
+    {
+      &quot;event_id&quot;: &quot;evt-9597c29e239d4821f2f55126d2d890c9&quot;,
+      &quot;decision_id&quot;: &quot;d21&quot;,
+      &quot;to_state&quot;: &quot;active&quot;,
+      &quot;sequence&quot;: 26
     }
   ],
   &quot;corrections&quot;: [],

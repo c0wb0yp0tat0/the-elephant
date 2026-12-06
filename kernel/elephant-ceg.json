@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-fad6ee3404d15bef",
-  "graph_digest": "fad6ee3404d15bef7a22e37f30cf7b5f93467a956a46495648979cbbae9a573f",
+  "graph_id": "ceg-212738ee9d25c8bd",
+  "graph_digest": "212738ee9d25c8bd7b0df1f83a809ac7f74ad832daf7a2c70edb8a553c190e97",
   "claims": [
     {
       "id": "S1",
@@ -163,6 +163,17 @@
       "normalized_text": "Backlog watchdog: baseline 59 items, ETag 304 silence in 2.3s, forced event replay 1 change then silent; CI runs 47624039879 + 47624092407 success with no commits and no issue comments; private issue #1 assigned; upstream read-only.",
       "claim_type": "generic_claim",
       "claim_digest": "a52b332cf916f82980a8cdaa353ee387e7568c3b04ba05a5c7130c89d732242f",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "S23",
+      "text": "Verification card: 40/40 mechanisms fired, kernel CEG valid, decisions valid; digest d48e6aabcde8 carries the card and instrument receipts.",
+      "normalized_text": "Verification card: 40/40 mechanisms fired, kernel CEG valid, decisions valid; digest d48e6aabcde8 carries the card and instrument receipts.",
+      "claim_type": "generic_claim",
+      "claim_digest": "c33312359d16a30a0adfa5925da3256c75451974fa816c3dcca4ca3043f51ef3",
       "metadata": {
         "claim_type": "empirical",
         "status": "supported"
@@ -363,6 +374,16 @@
       "locator": "bot/outbox/latest.json",
       "metadata": {
         "artifact_id": "bot-digest",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-3f80ed177713e1119a8c",
+      "anchor_type": "evidence_receipt",
+      "locator": "bot/receipts/latest-card.json",
+      "metadata": {
+        "artifact_id": "bot-card",
         "artifact_provenance_tier": "external_unverified",
         "verification_scope": "external_assertion_unscoped"
       }
@@ -595,6 +616,17 @@
       }
     },
     {
+      "evidence_id": "ev-3f80ed177713e1119a8c",
+      "claim_id": "S23",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
       "evidence_id": "ev-bbb6d5df3230207e18fc",
       "claim_id": "S3",
       "support_status": "supported",
@@ -736,6 +768,11 @@
     {
       "source_claim_id": "S22",
       "target_claim_id": "S5",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "S23",
+      "target_claim_id": "S22",
       "relation_type": "depends_on"
     },
     {
