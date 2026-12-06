@@ -1,3 +1,5 @@
+[← map](NAVIGATION.md) · [answer](ANSWER.md) · [plan](PLAN.md) · [kernel](kernel/)
+
 # Run Record — THE ELEPHANT 40/8
 
 - Run ID: ELEPHANT-40-8-20261206

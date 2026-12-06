@@ -1,3 +1,5 @@
+[← map](../../NAVIGATION.md) · [answer](../../ANSWER.md) · [plan](../../PLAN.md) · [run record](../../run-record.md) · [kernel](../../kernel/)
+
 [Executive Summary]
 The elephant is accepted in three parts — Q1 no new cherry-pick offers, Q2 plugin-first with the roadmap owned, Q3 stop chasing triage mislabels — and the measured answer is staged, word-gated, with the receipts being built.
 

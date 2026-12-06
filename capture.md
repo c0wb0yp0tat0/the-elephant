@@ -1,3 +1,5 @@
+[← map](NAVIGATION.md) · [answer](ANSWER.md) · [plan](PLAN.md) · [run record](run-record.md) · [kernel](kernel/)
+
 # Capture pipeline — source→artifact lineage (mechanism 24)
 
 ## Harvest (full fidelity)

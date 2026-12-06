@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>elephant-ceg.json</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.src { margin-top:22px; font-size:.85rem; color:var(--muted); }
+</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>elephant-ceg.json</h1><pre><code>{
+  &quot;protocol&quot;: &quot;claim-evidence-graph-1.0&quot;,
+  &quot;graph_id&quot;: &quot;ceg-ca1e4f86e015bfa1&quot;,
+  &quot;graph_digest&quot;: &quot;ca1e4f86e015bfa1190cee269e31de70e1e981f84765e237d27350a20aa149c9&quot;,
+  &quot;claims&quot;: [
+    {
+      &quot;id&quot;: &quot;C1&quot;,
+      &quot;text&quot;: &quot;Q1: no new cherry-pick offers; the existing #54572 offer stands as-is; the numbers are the answer.&quot;,
+      &quot;normalized_text&quot;: &quot;Q1: no new cherry-pick offers; the existing #54572 offer stands as-is; the numbers are the answer.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;0e171e2e764111517f51bfe19401d95396b9f6f0235bdc5b89a85fec8487ec34&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;empirical&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;C2&quot;,
+      &quot;text&quot;: &quot;Q2: plugin-first fully; git am patch stack at a pin; pure-stdlib standalone repos with thin adapters; the can&#x27;t-do list as boundary.&quot;,
+      &quot;normalized_text&quot;: &quot;Q2: plugin-first fully; git am patch stack at a pin; pure-stdlib standalone repos with thin adapters; the can&#x27;t-do list as boundary.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;be3e7200ede910bc19563197e7de6054ebefab3a8435e0a9c489d8124cdfa576&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;empirical&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;C3&quot;,
+      &quot;text&quot;: &quot;Q3: no more energy on triage mislabels; absentee governance is not fixable from outside; verification comments stand as receipts.&quot;,
+      &quot;normalized_text&quot;: &quot;Q3: no more energy on triage mislabels; absentee governance is not fixable from outside; verification comments stand as receipts.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;5748678766a142c888932540446d5d0f2873e9f848d59d67daee1af95332f883&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;empirical&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;C4&quot;,
+      &quot;text&quot;: &quot;Adopt the elephant, all three, as the measured plan; the §1 loose ends are Q2 stack inputs, not scope.&quot;,
+      &quot;normalized_text&quot;: &quot;Adopt the elephant, all three, as the measured plan; the §1 loose ends are Q2 stack inputs, not scope.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;c96eb7f7a9f3b4f3cf8df612cde67dd30ddad222825f240b64bcefd93de5b301&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;decision&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;C5&quot;,
+      &quot;text&quot;: &quot;PLAN.md, ANSWER.md, run-record.md, the worker artifact/summary, the analysis files, capture.md and validation.txt are byte-identified by the sha256 values registered in this ledger.&quot;,
+      &quot;normalized_text&quot;: &quot;PLAN.md, ANSWER.md, run-record.md, the worker artifact/summary, the analysis files, capture.md and validation.txt are byte-identified by the sha256 values registered in this ledger.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;b28019e72a01391188fc1e83b3e45e33ec25eaf15c70dc0dc28336bb7e352d71&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;identity&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;C6&quot;,
+      &quot;text&quot;: &quot;The measured answer is staged and word-gated; it posts only on the pair&#x27;s word, with receipts attached.&quot;,
+      &quot;normalized_text&quot;: &quot;The measured answer is staged and word-gated; it posts only on the pair&#x27;s word, with receipts attached.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;211d99c3be55b1a8cbf2c6bb0bcd8bd7c0e841db482c38d21f70c18aa9a000fd&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;question&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;C7&quot;,
+      &quot;text&quot;: &quot;The read kit&#x27;s four-variant envelope ran on this host: GREEN-GREEN-GREEN-RED CONFIRMED, receipt 3ff6aee4….&quot;,
+      &quot;normalized_text&quot;: &quot;The read kit&#x27;s four-variant envelope ran on this host: GREEN-GREEN-GREEN-RED CONFIRMED, receipt 3ff6aee4….&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;c17d6220f0b997a2e37925255bd7b50ef3fa52b93d8d0d108f8fe3268757a817&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;empirical&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;C8&quot;,
+      &quot;text&quot;: &quot;All 40 mechanisms fired with observable evidence; none optional, none absent.&quot;,
+      &quot;normalized_text&quot;: &quot;All 40 mechanisms fired with observable evidence; none optional, none absent.&quot;,
+      &quot;claim_type&quot;: &quot;generic_claim&quot;,
+      &quot;claim_digest&quot;: &quot;1988ebf0b49d3ac6b0f0b2cb784e323760cfd368603af4f254826cfebf13109b&quot;,
+      &quot;metadata&quot;: {
+        &quot;claim_type&quot;: &quot;decision&quot;,
+        &quot;status&quot;: &quot;supported&quot;
+      }
+    }
+  ],
+  &quot;evidence_anchors&quot;: [
+    {
+      &quot;id&quot;: &quot;ev-80e1dcca990aaf2e065e&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;section 2, Q1&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;xngg-finale-7442867660&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;bibliographic_or_evidence_receipt_unverified&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;ev-732edef8ac98b3c2e860&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;section 2, Q2&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;xngg-finale-7442867660&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;bibliographic_or_evidence_receipt_unverified&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;ev-62dbfb3a0bfea5459f88&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;section 2, Q3&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;xngg-finale-7442867660&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;bibliographic_or_evidence_receipt_unverified&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;ev-c698a0eba2972627c315&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;PLAN.md&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;plan-md&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;ev-f349cc8aea957c247bf1&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;kernel/receipts.json&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;run-record-md&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;ev-668f0715591d1876651c&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;ANSWER.md&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;answer-md&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;ev-757f6206a185182284b3&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;kernel/read-kit-receipt.json&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;read-kit-receipt&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;ev-8b2f11fa07f6a17a2211&quot;,
+      &quot;anchor_type&quot;: &quot;evidence_receipt&quot;,
+      &quot;locator&quot;: &quot;run-record.md&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_id&quot;: &quot;run-record-md&quot;,
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    }
+  ],
+  &quot;support_edges&quot;: [
+    {
+      &quot;evidence_id&quot;: &quot;ev-80e1dcca990aaf2e065e&quot;,
+      &quot;claim_id&quot;: &quot;C1&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;bibliographic_or_evidence_receipt_unverified&quot;
+      }
+    },
+    {
+      &quot;evidence_id&quot;: &quot;ev-732edef8ac98b3c2e860&quot;,
+      &quot;claim_id&quot;: &quot;C2&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;bibliographic_or_evidence_receipt_unverified&quot;
+      }
+    },
+    {
+      &quot;evidence_id&quot;: &quot;ev-62dbfb3a0bfea5459f88&quot;,
+      &quot;claim_id&quot;: &quot;C3&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;bibliographic_or_evidence_receipt_unverified&quot;
+      }
+    },
+    {
+      &quot;evidence_id&quot;: &quot;ev-c698a0eba2972627c315&quot;,
+      &quot;claim_id&quot;: &quot;C4&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;evidence_id&quot;: &quot;ev-f349cc8aea957c247bf1&quot;,
+      &quot;claim_id&quot;: &quot;C5&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;evidence_id&quot;: &quot;ev-668f0715591d1876651c&quot;,
+      &quot;claim_id&quot;: &quot;C6&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;evidence_id&quot;: &quot;ev-757f6206a185182284b3&quot;,
+      &quot;claim_id&quot;: &quot;C7&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    },
+    {
+      &quot;evidence_id&quot;: &quot;ev-8b2f11fa07f6a17a2211&quot;,
+      &quot;claim_id&quot;: &quot;C8&quot;,
+      &quot;support_status&quot;: &quot;supported&quot;,
+      &quot;metadata&quot;: {
+        &quot;artifact_provenance_tier&quot;: &quot;external_unverified&quot;,
+        &quot;edge_provenance_tier&quot;: &quot;caller_asserted_binding&quot;,
+        &quot;bound_at_ingest&quot;: false,
+        &quot;verification_scope&quot;: &quot;external_assertion_unscoped&quot;
+      }
+    }
+  ],
+  &quot;claim_relations&quot;: [
+    {
+      &quot;source_claim_id&quot;: &quot;C4&quot;,
+      &quot;target_claim_id&quot;: &quot;C1&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;C4&quot;,
+      &quot;target_claim_id&quot;: &quot;C2&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;C4&quot;,
+      &quot;target_claim_id&quot;: &quot;C3&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;C5&quot;,
+      &quot;target_claim_id&quot;: &quot;C4&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;C6&quot;,
+      &quot;target_claim_id&quot;: &quot;C5&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;C8&quot;,
+      &quot;target_claim_id&quot;: &quot;C5&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    },
+    {
+      &quot;source_claim_id&quot;: &quot;C8&quot;,
+      &quot;target_claim_id&quot;: &quot;C7&quot;,
+      &quot;relation_type&quot;: &quot;depends_on&quot;
+    }
+  ],
+  &quot;uncertainties&quot;: []
+}
+</code></pre><div class="src">Source: <a href="elephant-ceg.json">elephant-ceg.json</a></div></article></main></body></html>

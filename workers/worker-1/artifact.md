@@ -1,3 +1,5 @@
+[← map](../../NAVIGATION.md) · [answer](../../ANSWER.md) · [plan](../../PLAN.md) · [run record](../../run-record.md) · [kernel](../../kernel/)
+
 @xngg1021 — the measured answer, as promised.
 
 1. **Q1 — no more cherry-pick offers.** The numbers you gave are the answer: 82,623 commits, 34,273 open PRs, 20,081 open issues, 9/9 zero-approval self-merges in the latest ten, and this thread as example 1. The one offer already public on #54572 stands as-is; nothing new is offered.

@@ -1,3 +1,5 @@
+[← map](NAVIGATION.md) · [plan](PLAN.md) · [run record](run-record.md) · [kernel](kernel/)
+
 # The measured answer — staged, word-gated (posts only on the pair's word)
 
 @xngg1021 — the measured answer, as promised.

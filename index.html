@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Elephant — the measured answer</title>
+<style>
+  :root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#f5f7fa; --card:#ffffff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 2rem; line-height:1.2; margin: 0 0 8px; }
+  h2 { font-size: 1.15rem; margin: 34px 0 10px; }
+  p { margin: 10px 0; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin:14px 0; }
+  .card h3 { margin:0 0 6px; font-size:1.05rem; }
+  .card p { margin:6px 0; }
+  .tag { display:inline-block; font-size:.78rem; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); font-weight:700; margin-bottom:6px; }
+  .ok { color:#3fb950; font-weight:650; }
+  .muted { color:var(--muted); }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  ul { padding-left: 1.2em; }
+  li { margin: 6px 0; }
+  code { background: color-mix(in srgb, var(--card) 80%, var(--line)); padding:1px 5px; border-radius:5px; font-size:.9em; }
+  .foot { margin-top:36px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:.92rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The Elephant</h1>
+  <p class="sub">The measured answer to xngg1021's "elephant in the room" on NousResearch/hermes-agent#143379 — private, elephant-only, word-gated.</p>
+
+  <div class="card">
+    <span class="tag">Q1 · Cherry-picks</span>
+    <h3>No new cherry-pick offers.</h3>
+    <p>The numbers are the answer: 82,623 commits, 34,273 open PRs, 20,081 open issues, 9/9 zero-approval self-merges in the latest ten, and this thread as example 1. The one offer already public on #54572 stands as-is; nothing new is offered.</p>
+  </div>
+
+  <div class="card">
+    <span class="tag">Q2 · Plugin-first</span>
+    <h3>Yes — we own the roadmap.</h3>
+    <p>The patch stack goes through <code>git am</code> locally at a pinned commit. The relief rides as zero-host-import, pure-stdlib standalone repos with thin adapters, with the can't-do list as the boundary. #141876 and the tiny hook seam stay queued as a good-faith courtesy; our schedule decouples from upstream.</p>
+  </div>
+
+  <div class="card">
+    <span class="tag">Q3 · Triage mislabels</span>
+    <h3>Stop spending energy there.</h3>
+    <p>Absentee governance is not a bug we can fix from outside. Our verification comments on #54572 and #72269 stand as the receipts, and the backlog question is answered by the room's own answer.</p>
+  </div>
+
+  <h2>What this repo is</h2>
+  <p>A private working home for that answer. The three technical loose ends in §1 of the finale are inputs to Q2's patch stack — not this repo's scope.</p>
+  <p>It was built with the mechanism-of-mechanisms 40/8 method (all 40 mechanisms fired, none optional) and a real academic-research-kernel run from xngg1021's current source. The read kit was run: <span class="ok">GREEN-GREEN-GREEN-RED CONFIRMED</span>.</p>
+
+  <h2>Gate status</h2>
+  <ul>
+    <li>Run validator: <span class="ok">PASS</span></li>
+    <li>Kernel claim–evidence graph: <span class="ok">valid</span> (8 claims, no uncertainties)</li>
+    <li>Decision ledger: <span class="ok">valid</span> (7 decisions, 8 events)</li>
+    <li>SHA-bound receipts: <span class="ok">17/17 match</span></li>
+    <li>Cold-reader discovery probe: <span class="ok">PASS</span></li>
+    <li>Public posting: <strong>none</strong> — the answer posts only on the pair's word</li>
+  </ul>
+
+  <h2>Read next</h2>
+  <p class="muted">Every document in this repo has a rendered HTML twin; the markdown sources sit next to them.</p>
+  <ul>
+    <li><a href="ANSWER.html">ANSWER</a> — the staged measured answer</li>
+    <li><a href="PLAN.html">PLAN</a> — what it takes, elephant only</li>
+    <li><a href="NAVIGATION.html">NAVIGATION</a> — the full map</li>
+    <li><a href="run-record.html">run-record</a> — the 40/8 run and its evidence</li>
+    <li><a href="kernel/receipts.json.html">kernel/receipts</a> — the byte-pins</li>
+  </ul>
+
+  <div class="foot">
+    Private repository. Nothing here is public, and nothing posts to the RFC except on the pair's word.
+  </div>
+</main>
+</body>
+</html>

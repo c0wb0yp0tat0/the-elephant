@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>THE ELEPHANT — what it takes (measured plan, 2026-12-06)</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.src { margin-top:22px; font-size:.85rem; color:var(--muted); }
+</style></head><body><nav><a href="./index.html">Home</a><a href="./NAVIGATION.html">Map</a><a href="./ANSWER.html">Answer</a><a href="./PLAN.html">Plan</a><a href="./run-record.html">Run record</a><a href="./kernel/receipts.json.html">Receipts</a></nav><main><article><p><a href="NAVIGATION.md">← map</a> · <a href="ANSWER.md">answer</a> · <a href="run-record.md">run record</a> · <a href="kernel/">kernel</a></p>
+<h1>THE ELEPHANT — what it takes (measured plan, 2026-12-06)</h1>
+<p><strong>Scope:</strong> the elephant only — xngg1021's finale, comment 7442867660 §2 (the three backlog answers), acknowledged in 7443644943 ("the measured answer comes back"). The three technical loose ends in §1 are inputs to Q2's patch stack, not this plan's scope.</p>
+<h2>Q1 — Cherry-picks: NO</h2>
+<ul>
+<li>No new cherry-pick offers. The numbers are the answer: 82,623 commits, 34,273 open PRs, 20,081 open issues, 9/9 zero-approval self-merges in the latest 10 merges, this thread as example 1 (<code>56ee8a5cc6</code> read-deletion → 6/8 echo leaks → six weeks, #141876 still queued).</li>
+<li>The one offer already public on #54572 stands as-is. Withdrawing it would be noise; nothing new is offered.</li>
+<li>Receipt: the answer states no; the #54572 comment verified untouched; no new offer posted.</li>
+</ul>
+<h2>Q2 — Plugin-first: YES, 100%</h2>
+<ol>
+<li><strong>Pin + patch stack.</strong> Pin a verified commit and apply our own <code>git am</code> stack locally: E8 (<code>d9c10eac65e</code>) + kvnloo's <code>memv3-fix</code> + the three §1 loose ends as they land (inputs, not scope). Receipt: each applied commit's sha + the battery re-run at the pin.</li>
+<li><strong>Standalone repos.</strong> Every durable idea goes to a zero-host-import, pure-stdlib repo with thin adapters (Hermes / MCP / plain CLI) — the shape of kvnloo's <code>chain_core.py</code>. First candidate: the read-restore relief (restored read + sanitize chokepoints) as a standalone stdlib package + thin adapter.</li>
+<li><strong>Can't-do list first.</strong> Written before any code: no memory-store replacement, no cross-profile writes, no auto-merge into the host.</li>
+<li><strong>Courtesy queue.</strong> #141876 and the tiny hook seam stay queued upstream as a good-faith courtesy; our schedule decouples from upstream completely.
+- Receipts: stack applied at the pin; plugin repo scaffolded (private until the word); can't-do list committed; adapter imports nothing from the host.</li>
+</ol>
+<h2>Q3 — Triage mislabels: STOP</h2>
+<ul>
+<li>No more root-cause hunts on triage labels. Absentee governance is not a bug fixable from outside.</li>
+<li>Our verification comments on #54572 and #72269 stand as the receipts; the reply's backlog question is answered by the room's own answer. Closed.</li>
+<li>Receipt: the answer states stop; no new triage-label work opened.</li>
+</ul>
+<h2>The measured answer (thread comment)</h2>
+<p>Staged, word-gated: accepts the elephant in three parts, names this plan, promises the receipts. Posts only on the pair's word.</p>
+<h2>Order of operations</h2>
+<ol>
+<li>Q2.1 — patch stack applied at the pin (receipts).</li>
+<li>Q2.2/2.3 — plugin repo scaffolded private; can't-do list committed.</li>
+<li>Q1/Q3 — answer staged.</li>
+<li>Kernel receipts attached → the pair's word → the answer posts.</li>
+</ol>
+<h2>Honest limits</h2>
+<ul>
+<li>kvnloo's <code>memv3-fix</code> push is external; the stack waits on it.</li>
+<li>The plugin timeline is not promised — direction and the can't-do list only.</li>
+<li>The #54572 offer is left as-is; not withdrawn.</li>
+<li>xngg's backlog numbers are quoted as given, not re-derived.</li>
+</ul><div class="src">Source: <a href="PLAN.md">PLAN.md</a></div></article></main></body></html>

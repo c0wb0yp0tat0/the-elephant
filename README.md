@@ -1,19 +1,42 @@
-# the-elephant
+# The Elephant
 
-Private working home for the measured answer to xngg1021's "elephant in the room" (NousResearch/hermes-agent#143379, comment 7442867660 §2), acknowledged at comment 7443644943.
+**The measured answer to xngg1021's "elephant in the room"** on NousResearch/hermes-agent#143379 — private, elephant-only, word-gated.
 
-**Scope:** the elephant only — Q1 cherry-picks = no; Q2 plugin-first = yes; Q3 triage mislabels = stop. The §1 technical loose ends are Q2 stack inputs, not this repo's scope.
+**Read it rendered:** [index.html](index.html) is the hub. Every document in this repo has a human-readable HTML twin — [ANSWER.html](ANSWER.html), [PLAN.html](PLAN.html), [NAVIGATION.html](NAVIGATION.html), [run-record.html](run-record.html), [capture.html](capture.html), [analysis/](analysis/), [workers/](workers/), and the [kernel/](kernel/) receipts. The markdown sources sit next to them.
 
-**Method:** mechanism-of-mechanisms 40/8 — all 40 mechanisms fired; none optional, none "correctly absent" — executed and recorded per the canonical run contract. academic-research-kernel 3.1.0, run from xngg1021's current source, for the claim–evidence graph, the decision ledger, and the SHA-bound receipts. The read kit was loaded and run: envelope GREEN-GREEN-GREEN-RED CONFIRMED, receipt `3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9`.
+## Q1 · Cherry-picks — No new offers
 
-## Files
+The numbers are the answer: 82,623 commits, 34,273 open PRs, 20,081 open issues, 9/9 zero-approval self-merges in the latest ten, and this thread as example 1. The one offer already public on #54572 stands as-is; nothing new is offered.
 
-- `PLAN.md` — what it takes, elephant only.
-- `ANSWER.md` — the staged measured answer (word-gated).
-- `run-record.md` — the canonical run record + the 40/40 composition check, each row pointing to observable evidence.
-- `workers/worker-1/` — the dispatch-envelope artifact (the three answers) + summary.
-- `analysis/` — the mechanism work product: spine/governance, red team, instruments/generation, applied holds.
-- `capture.md` — the source→artifact lineage (harvest → refine → distill → fold → retokenize).
-- `kernel/` — the real kernel ledger, CEG, decision ledger, validations, and receipts.
+## Q2 · Plugin-first — Yes, we own the roadmap
+
+The patch stack goes through `git am` locally at a pinned commit. The relief rides as zero-host-import, pure-stdlib standalone repos with thin adapters, with the can't-do list as the boundary. #141876 and the tiny hook seam stay queued as a good-faith courtesy; our schedule decouples from upstream.
+
+## Q3 · Triage mislabels — Stop
+
+Absentee governance is not a bug we can fix from outside. Our verification comments on #54572 and #72269 stand as the receipts, and the backlog question is answered by the room's own answer.
+
+## What this repo is
+
+A private working home for that answer. The three technical loose ends in §1 of the finale are inputs to Q2's patch stack — not this repo's scope.
+
+Built with the mechanism-of-mechanisms 40/8 method (all 40 mechanisms fired, none optional) and a real academic-research-kernel run from xngg1021's current source. Read kit: **GREEN-GREEN-GREEN-RED CONFIRMED** (`3ff6aee4…`).
+
+## Gate status
+
+- Run validator: **PASS**
+- Kernel claim–evidence graph: **valid** (8 claims, no uncertainties)
+- Decision ledger: **valid** (7 decisions, 8 events)
+- SHA-bound receipts: **17/17 match**
+- Cold-reader discovery probe: **PASS**
+- Public posting: **none** — the answer posts only on the pair's word
+
+## Read next
+
+- [ANSWER.md](ANSWER.md) — the staged measured answer
+- [PLAN.md](PLAN.md) — what it takes, elephant only
+- [NAVIGATION.md](NAVIGATION.md) — the full map
+- [run-record.md](run-record.md) — the 40/8 run and its evidence
+- [kernel/receipts.json](kernel/receipts.json) — the byte-pins
 
 **Gate:** nothing posts publicly except on the pair's word.

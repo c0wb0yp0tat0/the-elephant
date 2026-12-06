@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>run.sh</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.src { margin-top:22px; font-size:.85rem; color:var(--muted); }
+</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>run.sh</h1><pre><code>#!/bin/sh
+# THE ELEPHANT — academic-research-kernel run from xngg1021&#x27;s current source (3.1.0).
+# Claim–evidence graph + pre-registered decision ledger + SHA-bound receipts.
+set -e
+DIR=&quot;$(cd &quot;$(dirname &quot;$0&quot;)&quot; &amp;&amp; pwd)&quot;
+ROOT=&quot;$(dirname &quot;$DIR&quot;)&quot;
+ARK=&quot;/root/workspace/repos/academic-research-kernel/.venv/bin/academic-research-kernel&quot;
+DB=&quot;$DIR/elephant-ledger.db&quot;
+K=&quot;$ARK ledger --db $DB&quot;
+NOW=&quot;$(date -u +%Y-%m-%dT%H:%M:%SZ)&quot;
+rm -f &quot;$DB&quot;
+
+sha() { sha256sum &quot;$1&quot; | cut -d&#x27; &#x27; -f1; }
+
+# --- evidence receipts (full fidelity source capture) ---
+$K --action register-artifact --artifact-id &quot;xngg-finale-7442867660&quot; --artifact-kind &quot;evidence_receipt&quot; \
+  --locator &quot;https://github.com/NousResearch/hermes-agent/issues/143379#issuecomment-7442867660&quot; \
+  --payload-json &quot;{\&quot;schema_version\&quot;:\&quot;1.0\&quot;,\&quot;query\&quot;:\&quot;What does the elephant answer to the three backlog questions?\&quot;,\&quot;identifiers\&quot;:{\&quot;doi\&quot;:null,\&quot;arxiv_id\&quot;:null,\&quot;openalex_id\&quot;:null,\&quot;pmid\&quot;:null},\&quot;sources\&quot;:[{\&quot;source\&quot;:\&quot;xngg1021 finale comment 7442867660 section 2\&quot;,\&quot;queried_at\&quot;:\&quot;$NOW\&quot;,\&quot;status\&quot;:\&quot;ok\&quot;,\&quot;coverage\&quot;:\&quot;Q1/Q2/Q3 verbatim\&quot;}],\&quot;claims\&quot;:[{\&quot;claim\&quot;:\&quot;Q1: no more cherry-pick offers; the numbers are the answer\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7442867660\&quot;,\&quot;locator\&quot;:\&quot;section 2, Q1\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;},{\&quot;claim\&quot;:\&quot;Q2: plugin-first, own the roadmap; pure-stdlib standalone repos with thin adapters\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7442867660\&quot;,\&quot;locator\&quot;:\&quot;section 2, Q2\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;},{\&quot;claim\&quot;:\&quot;Q3: stop hunting triage-mislabel root causes; absentee governance\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7442867660\&quot;,\&quot;locator\&quot;:\&quot;section 2, Q3\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;}],\&quot;generated_at\&quot;:\&quot;$NOW\&quot;}&quot;
+
+$K --action register-artifact --artifact-id &quot;ack-7443644943&quot; --artifact-kind &quot;evidence_receipt&quot; \
+  --locator &quot;https://github.com/NousResearch/hermes-agent/issues/143379#issuecomment-7443644943&quot; \
+  --payload-json &quot;{\&quot;schema_version\&quot;:\&quot;1.0\&quot;,\&quot;query\&quot;:\&quot;What did we promise in reply?\&quot;,\&quot;identifiers\&quot;:{\&quot;doi\&quot;:null,\&quot;arxiv_id\&quot;:null,\&quot;openalex_id\&quot;:null,\&quot;pmid\&quot;:null},\&quot;sources\&quot;:[{\&quot;source\&quot;:\&quot;our acknowledgment comment 7443644943\&quot;,\&quot;queried_at\&quot;:\&quot;$NOW\&quot;,\&quot;status\&quot;:\&quot;ok\&quot;,\&quot;coverage\&quot;:\&quot;full body\&quot;}],\&quot;claims\&quot;:[{\&quot;claim\&quot;:\&quot;the measured answer comes back after family time\&quot;,\&quot;evidence_type\&quot;:\&quot;full_text\&quot;,\&quot;source\&quot;:\&quot;7443644943\&quot;,\&quot;locator\&quot;:\&quot;body\&quot;,\&quot;support_status\&quot;:\&quot;supported\&quot;}],\&quot;generated_at\&quot;:\&quot;$NOW\&quot;}&quot;
+
+$K --action register-artifact --artifact-id &quot;read-kit-receipt&quot; --artifact-kind &quot;computation_artifact&quot; \
+  --locator &quot;$DIR/read-kit-receipt.json&quot; \
+  --payload-json &quot;{\&quot;expression\&quot;:\&quot;sha256 of the read kit&#x27;s four-variant envelope receipt\&quot;,\&quot;result\&quot;:\&quot;$(sha &quot;$DIR/read-kit-receipt.json&quot;)\&quot;,\&quot;verified\&quot;:true,\&quot;backend\&quot;:\&quot;sha256sum\&quot;,\&quot;inputs\&quot;:{\&quot;envelope\&quot;:\&quot;GREEN-GREEN-GREEN-RED CONFIRMED\&quot;}}&quot;
+
+# --- byte-pinned artifacts ---
+for spec in &quot;plan-md:PLAN.md&quot; &quot;answer-md:ANSWER.md&quot; &quot;run-record-md:run-record.md&quot; &quot;worker-artifact:workers/worker-1/artifact.md&quot; &quot;worker-summary:workers/worker-1/summary.md&quot; &quot;capture-md:capture.md&quot; &quot;analysis-spine:analysis/spine-and-governance.md&quot; &quot;analysis-red-team:analysis/red-team.md&quot; &quot;analysis-instruments:analysis/instruments-and-generation.md&quot; &quot;analysis-holds:analysis/holds.md&quot; &quot;validation-txt:validation.txt&quot;; do
+  aid=&quot;${spec%%:*}&quot;; file=&quot;${spec#*:}&quot;
+  $K --action register-artifact --artifact-id &quot;$aid&quot; --artifact-kind &quot;computation_artifact&quot; \
+    --locator &quot;$ROOT/$file&quot; \
+    --payload-json &quot;{\&quot;expression\&quot;:\&quot;sha256 of $file\&quot;,\&quot;result\&quot;:\&quot;$(sha &quot;$ROOT/$file&quot;)\&quot;,\&quot;verified\&quot;:true,\&quot;backend\&quot;:\&quot;sha256sum\&quot;,\&quot;inputs\&quot;:{}}&quot;
+done
+
+# --- claims ---
+$K --action add-claim --claim-id &quot;C1&quot; --claim-type &quot;empirical&quot; --locator &quot;section 2, Q1&quot; --stance supports \
+  --text &quot;Q1: no new cherry-pick offers; the existing #54572 offer stands as-is; the numbers are the answer.&quot; \
+  --artifact-id &quot;xngg-finale-7442867660&quot;
+$K --action add-claim --claim-id &quot;C2&quot; --claim-type &quot;empirical&quot; --locator &quot;section 2, Q2&quot; --stance supports \
+  --text &quot;Q2: plugin-first fully; git am patch stack at a pin; pure-stdlib standalone repos with thin adapters; the can&#x27;t-do list as boundary.&quot; \
+  --artifact-id &quot;xngg-finale-7442867660&quot;
+$K --action add-claim --claim-id &quot;C3&quot; --claim-type &quot;empirical&quot; --locator &quot;section 2, Q3&quot; --stance supports \
+  --text &quot;Q3: no more energy on triage mislabels; absentee governance is not fixable from outside; verification comments stand as receipts.&quot; \
+  --artifact-id &quot;xngg-finale-7442867660&quot;
+$K --action add-claim --claim-id &quot;C4&quot; --claim-type &quot;decision&quot; --locator &quot;PLAN.md&quot; --stance supports \
+  --text &quot;Adopt the elephant, all three, as the measured plan; the §1 loose ends are Q2 stack inputs, not scope.&quot; \
+  --artifact-id &quot;plan-md&quot;
+$K --action add-claim --claim-id &quot;C5&quot; --claim-type &quot;identity&quot; --locator &quot;kernel/receipts.json&quot; --stance supports \
+  --text &quot;PLAN.md, ANSWER.md, run-record.md, the worker artifact/summary, the analysis files, capture.md and validation.txt are byte-identified by the sha256 values registered in this ledger.&quot; \
+  --artifact-id &quot;run-record-md&quot;
+$K --action add-claim --claim-id &quot;C6&quot; --claim-type &quot;question&quot; --locator &quot;ANSWER.md&quot; --stance supports \
+  --text &quot;The measured answer is staged and word-gated; it posts only on the pair&#x27;s word, with receipts attached.&quot; \
+  --artifact-id &quot;answer-md&quot;
+$K --action add-claim --claim-id &quot;C7&quot; --claim-type &quot;empirical&quot; --locator &quot;kernel/read-kit-receipt.json&quot; --stance supports \
+  --text &quot;The read kit&#x27;s four-variant envelope ran on this host: GREEN-GREEN-GREEN-RED CONFIRMED, receipt 3ff6aee4….&quot; \
+  --artifact-id &quot;read-kit-receipt&quot;
+$K --action add-claim --claim-id &quot;C8&quot; --claim-type &quot;decision&quot; --locator &quot;run-record.md&quot; --stance supports \
+  --text &quot;All 40 mechanisms fired with observable evidence; none optional, none absent.&quot; \
+  --artifact-id &quot;run-record-md&quot;
+
+# --- links (acyclic) ---
+$K --action link-claims --claim-id &quot;C4&quot; --target-claim-id &quot;C1&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C4&quot; --target-claim-id &quot;C2&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C4&quot; --target-claim-id &quot;C3&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C5&quot; --target-claim-id &quot;C4&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C6&quot; --target-claim-id &quot;C5&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C8&quot; --target-claim-id &quot;C5&quot; --relation &quot;depends_on&quot;
+$K --action link-claims --claim-id &quot;C8&quot; --target-claim-id &quot;C7&quot; --relation &quot;depends_on&quot;
+
+# --- decision ledger (pre-registered) ---
+$K --action record-decision --decision-id &quot;d0&quot; --title &quot;Explore the elephant scope&quot; \
+  --rationale &quot;The finale&#x27;s §2 is the acknowledged obligation; §1 is stack input only.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
+$K --action record-decision --decision-id &quot;d1&quot; --basis-decision-id &quot;d0&quot; \
+  --title &quot;Q1: no new cherry-pick offers; #54572 stands as-is&quot; \
+  --rationale &quot;Unreviewed self-merges drive chain-reaction regressions faster than external cherry-picks are read.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
+$K --action record-decision --decision-id &quot;d2&quot; --basis-decision-id &quot;d0&quot; \
+  --title &quot;Q2: plugin-first; git am at a pin; pure-stdlib repos with thin adapters&quot; \
+  --rationale &quot;Decouple the schedule from upstream; the can&#x27;t-do list is the boundary.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
+$K --action record-decision --decision-id &quot;d3&quot; --basis-decision-id &quot;d0&quot; \
+  --title &quot;Q3: stop hunting triage-mislabel root causes&quot; \
+  --rationale &quot;Absentee governance is not a bug fixable from outside; receipts stand.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
+$K --action record-decision --decision-id &quot;d4&quot; --basis-decision-id &quot;d0&quot; \
+  --title &quot;A 40-row status list as the deliverable&quot; \
+  --rationale &quot;Two attempts produced status tables instead of an executed method; the operator rejected both.&quot; \
+  --is-negative-result --artifact-id &quot;run-record-md&quot; --status &quot;active&quot; --verdict &quot;negative&quot;
+$K --action record-decision --decision-id &quot;d5&quot; --basis-decision-id &quot;d0&quot; \
+  --title &quot;Canonical-source-first full 40/8 + real kernel run&quot; \
+  --rationale &quot;Load the owning catalog/skill/contract first; every mechanism fires with observable evidence; gates are executable.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
+$K --action transition-decision --decision-id &quot;d4&quot; --status &quot;pruned&quot; --reason &quot;superseded&quot; --superseded-by &quot;d5&quot;
+$K --action record-decision --decision-id &quot;d6&quot; --basis-decision-id &quot;d5&quot; \
+  --title &quot;Post the measured answer only on the pair&#x27;s word&quot; \
+  --rationale &quot;The answer is staged; receipts attach before any public move.&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
+
+# --- export + validate ---
+$K --action export-ceg --output &quot;$DIR/elephant-ceg.json&quot;
+$K --action validate-ceg &gt; &quot;$DIR/elephant-ceg-validation.json&quot;
+$K --action export-decisions --output &quot;$DIR/elephant-decisions.json&quot;
+$K --action validate-decisions &gt; &quot;$DIR/elephant-decisions-validation.json&quot;
+
+# --- SHA-bound receipts for every load-bearing file ---
+python3 - &quot;$ROOT&quot; &quot;$DIR&quot; &lt;&lt;&#x27;PY&#x27;
+import hashlib, json, pathlib, sys
+root, kdir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+files = [&quot;PLAN.md&quot;,&quot;ANSWER.md&quot;,&quot;README.md&quot;,&quot;run-record.md&quot;,&quot;capture.md&quot;,&quot;validation.txt&quot;,
+         &quot;workers/worker-1/artifact.md&quot;,&quot;workers/worker-1/summary.md&quot;,
+         &quot;analysis/spine-and-governance.md&quot;,&quot;analysis/red-team.md&quot;,
+         &quot;analysis/instruments-and-generation.md&quot;,&quot;analysis/holds.md&quot;,
+         &quot;kernel/read-kit-receipt.json&quot;,&quot;kernel/elephant-ceg.json&quot;,
+         &quot;kernel/elephant-ceg-validation.json&quot;,&quot;kernel/elephant-decisions.json&quot;,
+         &quot;kernel/elephant-decisions-validation.json&quot;]
+out = {&quot;algorithm&quot;:&quot;sha256&quot;,&quot;generated_at&quot;:__import__(&quot;datetime&quot;).datetime.now(__import__(&quot;datetime&quot;).timezone.utc).strftime(&quot;%Y-%m-%dT%H:%M:%SZ&quot;),&quot;files&quot;:{}}
+for rel in files:
+    p = root/rel
+    out[&quot;files&quot;][rel] = hashlib.sha256(p.read_bytes()).hexdigest()
+(kdir/&quot;receipts.json&quot;).write_text(json.dumps(out, indent=2) + &quot;\n&quot;)
+print(&quot;RECEIPTS WRITTEN&quot;, len(out[&quot;files&quot;]))
+PY
+echo &quot;ELEPHANT KERNEL DONE&quot;</code></pre><div class="src">Source: <a href="run.sh">run.sh</a></div></article></main></body></html>

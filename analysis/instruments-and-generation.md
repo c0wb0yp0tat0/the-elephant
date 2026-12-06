@@ -1,3 +1,5 @@
+[← map](../NAVIGATION.md) · [answer](../ANSWER.md) · [plan](../PLAN.md) · [run record](../run-record.md) · [kernel](../kernel/)
+
 # Optional instruments + generation — the elephant run (all required here)
 
 ## 20. 3-Prong Envelope (assumed / counter / blind)

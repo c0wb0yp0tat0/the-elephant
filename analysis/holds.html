@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Applied holds — the elephant run</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.src { margin-top:22px; font-size:.85rem; color:var(--muted); }
+</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><p><a href="../NAVIGATION.md">← map</a> · <a href="../ANSWER.md">answer</a> · <a href="../PLAN.md">plan</a> · <a href="../run-record.md">run record</a> · <a href="../kernel/">kernel</a></p>
+<h1>Applied holds — the elephant run</h1>
+<h2>26. Poka-Yoke</h2>
+<ul>
+<li>The can't-do list blocks the known plugin failure modes before code exists.</li>
+<li><code>validation/validate_run.py</code> blocks a malformed run record/artifact mechanically.</li>
+<li>The kernel's STRICT schema rejects invalid evidence enums — the first kernel attempt failed exactly this way and was corrected, not bypassed.</li>
+<li>The word gate blocks any public post; the private repo blocks accidental exposure.</li>
+</ul>
+<h2>27. Transactive Memory</h2>
+<table>
+<thead>
+<tr>
+<th>Knowledge</th>
+<th>Route</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>memv3-fix</code> push</td>
+<td>kvnloo (external dependency, named)</td>
+</tr>
+<tr>
+<td>Kernel semantics</td>
+<td>xngg1021's <code>academic-research-kernel</code> source + <code>audit-paper</code> skill</td>
+</tr>
+<tr>
+<td>Read contour</td>
+<td>3oltan-seo's contour; read kit receipt <code>3ff6aee4…</code></td>
+</tr>
+<tr>
+<td>The word</td>
+<td>the pair (operator + cousin)</td>
+</tr>
+<tr>
+<td>The decision on the RFC</td>
+<td>ZacharyThomasStone / the room</td>
+</tr>
+</tbody>
+</table>
+<h2>29. Pre-Mortem</h2>
+<ul>
+<li><strong>The external push never lands</strong> → the stack waits; the receipts stand; the direction is unchanged.</li>
+<li><strong>The plugin path stalls</strong> → the can't-do list and the courtesy queue still hold; no timeline was promised.</li>
+<li><strong>The answer reads as surrender</strong> → the courtesy queue and the receipts are named in the answer itself; red-team counter 1 owns this.</li>
+<li><strong>The private repo leaks</strong> → no secrets in it; kernel ledger is local; nothing public references it before the word.</li>
+<li><strong>The run is method-theater again</strong> → the executable gates are the mitigation; a failed gate stops the line.</li>
+</ul>
+<h2>30. A3</h2>
+<ul>
+<li><strong>Context:</strong> the elephant answer was acknowledged; a measured answer is owed.</li>
+<li><strong>Current condition:</strong> two attempts rejected (scope, then method-as-document).</li>
+<li><strong>Target condition:</strong> a validated run the pair accepts.</li>
+<li><strong>Root cause:</strong> artifacts were generated before the owning sources were loaded.</li>
+<li><strong>Countermeasure:</strong> canonical-source-first loading + executable gates (validator, kernel, cold reader).</li>
+<li><strong>Follow-up:</strong> score the pair's verdict against the calibration ledger; fold the outcome into the next prior.</li>
+</ul>
+<h2>31. Improvement Kata</h2>
+<ul>
+<li><strong>Target condition:</strong> validator PASS + kernel validate PASS + cold reader finds the three answers + pair acceptance.</li>
+<li><strong>Current condition:</strong> attempts 1–2 failed; attempt 3 is the experiment.</li>
+<li><strong>Next experiment:</strong> this run. <strong>Reflection:</strong> recorded in run-level feedback after the gates report.</li>
+</ul>
+<h2>32. Theory of Constraints</h2>
+<ul>
+<li>The bottleneck is canonical-source loading and validation, not writing. It is elevated by doing it first and making the gates executable; the metric is gate PASS, not words produced.</li>
+</ul>
+<h2>33. Lean Flow / JIT / Andon</h2>
+<ul>
+<li>Work is pulled only when the next gate needs it: sources → artifacts → validator → kernel → cold reader → word. No inventory of unneeded analysis.</li>
+<li><strong>Andon:</strong> any gate failure stops the line. The first kernel run pulled the andon on an invalid enum; the line stopped, the schema was read, and the run was corrected rather than bypassed.</li>
+</ul>
+<h2>34. OODA</h2>
+<ul>
+<li><strong>Observe:</strong> the corrections and the canonical sources. <strong>Orient:</strong> the 40/8 map + the kernel skill. <strong>Decide:</strong> rebuild as an executed run. <strong>Act:</strong> this repo. The loop's quality is measured by fewer corrections per revision.</li>
+</ul>
+<h2>35. Lean Startup</h2>
+<ul>
+<li><strong>Hypothesis:</strong> a canonical-source-first, fully-executed 40/8 with a real kernel run passes the pair's bar.</li>
+<li><strong>Minimum experiment:</strong> this repo. <strong>Metric:</strong> pair acceptance (not artifact count). <strong>Pivot/persevere:</strong> decided on the pair's verdict.</li>
+</ul>
+<h2>36. Senge Learning Organization</h2>
+<ul>
+<li>The system pattern: sessions generate fluent artifacts before loading sources, producing confident drift. The intervention is structural (canonical-source-first + gates), not exhortation. This run is the concrete case.</li>
+</ul>
+<h2>38. Retrospective / Prime Directive</h2>
+<ul>
+<li>Time-boxed to the run record. Owner: this repo. Next review: the pair's word. No retro theater — the only scheduled change is the one in Double-Loop (deliverable = measured answer, not method-document).</li>
+</ul>
+<h2>39. OKRs</h2>
+<ul>
+<li><strong>Objective:</strong> a measured answer the pair accepts.</li>
+<li><strong>Key results:</strong> validator PASS; kernel CEG + decision validation PASS; cold reader finds Q1/Q2/Q3; pair acceptance. Artifact count is explicitly not a key result.</li>
+</ul>
+<h2>40. TWI Job Instruction</h2>
+<ul>
+<li><strong>Teach:</strong> <code>kernel/run.sh</code> and the README give the steps. <strong>Test:</strong> the validator and the cold-reader probe. <strong>Follow-up:</strong> a fresh session must be able to re-run the gates unaided — the discovery probe is that test, and its result is recorded verbatim.</li>
+</ul><div class="src">Source: <a href="holds.md">holds.md</a></div></article></main></body></html>

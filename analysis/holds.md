@@ -1,3 +1,5 @@
+[← map](../NAVIGATION.md) · [answer](../ANSWER.md) · [plan](../PLAN.md) · [run record](../run-record.md) · [kernel](../kernel/)
+
 # Applied holds — the elephant run
 
 ## 26. Poka-Yoke

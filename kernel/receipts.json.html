@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipts.json</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.src { margin-top:22px; font-size:.85rem; color:var(--muted); }
+</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>receipts.json</h1><pre><code>{
+  &quot;algorithm&quot;: &quot;sha256&quot;,
+  &quot;generated_at&quot;: &quot;2026-12-06T04:53:25Z&quot;,
+  &quot;files&quot;: {
+    &quot;PLAN.md&quot;: &quot;62415ea943693142e67611c659f0ab2d4af7a6e50549f86fe78edfdc44751c5e&quot;,
+    &quot;ANSWER.md&quot;: &quot;6c249a8497d6973487100c36d15bd8a0186f3bb8cfbdad118749b40f22502f7d&quot;,
+    &quot;README.md&quot;: &quot;dac83fb367b6844b520d7179fe3d72d32eafa61afbb1a47d249fdd8d3f33c701&quot;,
+    &quot;run-record.md&quot;: &quot;9d43cefd50855f511ba9622652f32c9d64ad2910e551cdf12601d22b4c621cfe&quot;,
+    &quot;capture.md&quot;: &quot;e05d406a595122bab7b50e63bd4891820f492eac0bdae0a21430e83974836feb&quot;,
+    &quot;validation.txt&quot;: &quot;a2f3c3965c6d16fbe9b700fd8a1efcd0cbe6150904e5e13b9a9404efd2346819&quot;,
+    &quot;workers/worker-1/artifact.md&quot;: &quot;60bc50e6301058d7e78fcb2e525d5d4e780c3068da161d481fb824777c1b6eac&quot;,
+    &quot;workers/worker-1/summary.md&quot;: &quot;8ddb74c88d92d6cba3eee0caca36741d3b8431e56a234d11ea97439b27f08437&quot;,
+    &quot;analysis/spine-and-governance.md&quot;: &quot;eab60086e573d095e42f3b251faa56d2e46ac76875cc447c48784c8ee2e12e65&quot;,
+    &quot;analysis/red-team.md&quot;: &quot;2b906c351249d720b2ff15fa85500833466ead4b3ccc84dcbd81bb68e2162f62&quot;,
+    &quot;analysis/instruments-and-generation.md&quot;: &quot;bcac559675d15d5fa97dfcad11ba0523c2de3e9ac879c29dec1749155b96de0e&quot;,
+    &quot;analysis/holds.md&quot;: &quot;c12ac1578e955441c0751895fae17190b9536295f4b660645bc60321c3e804e3&quot;,
+    &quot;kernel/read-kit-receipt.json&quot;: &quot;3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9&quot;,
+    &quot;kernel/elephant-ceg.json&quot;: &quot;e5c57a708e9e9efacaafc692096c482e94ca1c39fc80ac5ff2d62f07743dd197&quot;,
+    &quot;kernel/elephant-ceg-validation.json&quot;: &quot;655823ac7f996b259837b1279f4757264aac1ab82808d9b562c06a9f640f36af&quot;,
+    &quot;kernel/elephant-decisions.json&quot;: &quot;84598dbd0337d21a9cba708bb36dc24d2325f7c45c03b69978f6912f75e3d314&quot;,
+    &quot;kernel/elephant-decisions-validation.json&quot;: &quot;f49af8e5d5d93c2b4c0105afeb55e26137c924f8d5b8200420bb94087aed5059&quot;
+  }
+}
+</code></pre><div class="src">Source: <a href="receipts.json">receipts.json</a></div></article></main></body></html>

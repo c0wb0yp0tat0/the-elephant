@@ -1,10 +1,10 @@
 {
   "protocol": "decision-ledger-1.0",
-  "ledger_id": "dl-0d24d10d1be39fd4",
-  "ledger_digest": "0d24d10d1be39fd4084ac5de8d3b9478c523669de2afdbd33c57f6608d5f51d1",
-  "verification_digest": "d36beab64e7c3b054f3ffc87e3d35846fb2988b1ec97b7e511a2c033bc166330",
+  "ledger_id": "dl-6cdbc0fbb35d01a7",
+  "ledger_digest": "6cdbc0fbb35d01a7e535cb150aa5c9ab82f65fbb4133bf6cb3f4136cd338c61c",
+  "verification_digest": "4eae23d13254bbda0c75394078dd1ac4b0da13ab4dcb0021d4b095e854e22ea9",
   "verification_manifest": {
-    "run-record-md": "a2df6ec77aa60cff3b9126c82e39cdd5f4e466cde127dd57c03382e77a86eafc"
+    "run-record-md": "45742adbf174387999ec36e264e17061b1414c1550273789d92e235ce3460c6e"
   },
   "decisions": [
     {
@@ -131,7 +131,7 @@
         "kind": "lineage",
         "schema_version": "lineage-receipt-1.0",
         "receipt_id": "run-record-md",
-        "receipt_digest": "a2df6ec77aa60cff3b9126c82e39cdd5f4e466cde127dd57c03382e77a86eafc"
+        "receipt_digest": "45742adbf174387999ec36e264e17061b1414c1550273789d92e235ce3460c6e"
       }
     },
     {

@@ -1,3 +1,5 @@
+[← map](../NAVIGATION.md) · [answer](../ANSWER.md) · [plan](../PLAN.md) · [run record](../run-record.md) · [kernel](../kernel/)
+
 # Red team + dissent — the elephant run
 
 ## 5. Red Team (disconfirming review before the word)

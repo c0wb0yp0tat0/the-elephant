@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Red team + dissent — the elephant run</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.src { margin-top:22px; font-size:.85rem; color:var(--muted); }
+</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><p><a href="../NAVIGATION.md">← map</a> · <a href="../ANSWER.md">answer</a> · <a href="../PLAN.md">plan</a> · <a href="../run-record.md">run record</a> · <a href="../kernel/">kernel</a></p>
+<h1>Red team + dissent — the elephant run</h1>
+<h2>5. Red Team (disconfirming review before the word)</h2>
+<p><strong>Counter 1 — Q1's "no" abandons the upstream path and the people waiting on it.</strong>
+Response: the #54572 offer stays public and #141876 stays queued as a courtesy; what stops is <em>new</em> offers into a 34k-PR queue. The answer does not withdraw help, it stops a channel that measured zero throughput. Residual risk: a maintainer reads it as disengagement — the answer's wording names the courtesy queue explicitly.</p>
+<p><strong>Counter 2 — Plugin-first fragments the work and lets upstream rot.</strong>
+Response: the can't-do list and the thin-adapter shape keep the plugin boundary explicit, and the patch stack stays <code>git am</code>-able at a pin, so the upstream path is preserved as a courtesy, not a dependency. Residual risk: the plugin route's host API changes — named as a blind path in the 3-prong envelope.</p>
+<p><strong>Counter 3 — Q3's stop is surrender dressed as discipline.</strong>
+Response: the verification comments already stand as receipts; further root-cause hunts on labels have no owner to act on them. The receipts-only watch (blind-path option) is kept so a governance change is observable without spending energy.</p>
+<p><strong>Counter 4 — This run is another document about method, not the method.</strong>
+Response: the gates are executable — the validator, the kernel CEG/decision validation, and the cold-reader probe. If any fails, the run does not ship. This counter is the one that killed the two prior attempts; it is the reason the gates exist.</p>
+<p><strong>What would change the plan:</strong> the pair's correction; a contradicting receipt entering the kernel graph; a cold reader failing to find the three answers; evidence that a new cherry-pick offer would be read (it would reopen Q1).</p>
+<h2>28. Team Mental Models</h2>
+<ul>
+<li>Shared model: the room's answer is theirs; the roadmap is ours. Prediction: the pair will check scope and evidence, not prose. Evidence: every correction so far has been about scope/method, not wording — the model is holding.</li>
+<li>Reopen trigger: any correction that shows the shared model is wrong gets adopted without defense (see below).</li>
+</ul>
+<h2>37. Psychological Safety (dissent surfaced, not smoothed)</h2>
+<ul>
+<li>"scope only the dang elephant" — adopted; §1 demoted to stack inputs.</li>
+<li>"that was not a proper 40/8" — adopted; the invented row list was discarded.</li>
+<li>"Stop with the 40 row list drift" — adopted; the method is executed, not tabulated as a substitute for work.</li>
+<li>"In this case there are no optional mechanisms" — adopted; all 40 fire, none marked absent or dormant.</li>
+<li>Each correction is recorded as evidence of where the prior model failed, not as an attack to be defended against.</li>
+</ul><div class="src">Source: <a href="red-team.md">red-team.md</a></div></article></main></body></html>

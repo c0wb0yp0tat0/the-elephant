@@ -1,3 +1,5 @@
+[← map](NAVIGATION.md) · [answer](ANSWER.md) · [run record](run-record.md) · [kernel](kernel/)
+
 # THE ELEPHANT — what it takes (measured plan, 2026-12-06)
 
 **Scope:** the elephant only — xngg1021's finale, comment 7442867660 §2 (the three backlog answers), acknowledged in 7443644943 ("the measured answer comes back"). The three technical loose ends in §1 are inputs to Q2's patch stack, not this plan's scope.

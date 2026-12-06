@@ -1,3 +1,5 @@
+[← map](../NAVIGATION.md) · [answer](../ANSWER.md) · [plan](../PLAN.md) · [run record](../run-record.md) · [kernel](../kernel/)
+
 # Spine + schema/governance — the elephant run
 
 ## 1. Calibration Ledger (pre-committed)
