@@ -23,6 +23,7 @@ import sys
 import time
 
 UPSTREAM = "NousResearch/hermes-agent"
+PRIVATE_REPO = "c0wb0yp0tat0/the-elephant"
 TRACKED = [143379, 141876, 54572, 72269, 116673, 118, 115, 116, 139606, 121543]
 SEARCHES = [
     "repo:NousResearch/hermes-agent is:open label:tool/memory",
@@ -31,6 +32,7 @@ SEARCHES = [
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STATE = Path.home() / ".hermes" / "state" / "backlog-watch.json"
 DEFAULT_OUT = ROOT / "bot" / "outbox"
+REPORTS_DIR = ROOT / "bot" / "reports"
 
 
 def _run(cmd: list[str], timeout: int = 90) -> subprocess.CompletedProcess:
@@ -270,6 +272,66 @@ def comment_issue(number: int, body: str) -> None:
         raise RuntimeError(f"issue comment failed: {out.stderr.strip()}")
 
 
+def write_report(digest: dict, body: str) -> Path:
+    """Leg A: write the report into the repo so the human sees it on GitHub."""
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = digest["generated_at"].replace(":", "").replace("-", "")
+    report_path = REPORTS_DIR / f"watch-{stamp}.md"
+    write_text(report_path, body)
+    write_text(REPORTS_DIR / "latest.md", body)
+    return report_path
+
+
+def scan_approvals(issue_number: int) -> list[dict]:
+    """Scan the private human-gate issue for approval commands.
+
+    Command format (one per comment line):
+      /approve <upstream-issue-number> [<action>]
+    Only comments by the repo owner count. Returns a list of
+    {number, action, comment_id, comment_user, body} dicts.
+    """
+    out = _run(["gh", "api", f"repos/c0wb0yp0tat0/the-elephant/issues/{issue_number}/comments?per_page=100"])
+    comments = json.loads(out.stdout)
+    approvals = []
+    for c in comments:
+        user = (c.get("user") or {}).get("login", "")
+        if user != "c0wb0yp0tat0":
+            continue
+        body = c.get("body") or ""
+        for line in body.splitlines():
+            line = line.strip()
+            if not line.startswith("/approve"):
+                continue
+            parts = line.split()
+            if len(parts) < 2:
+                continue
+            try:
+                number = int(parts[1])
+            except ValueError:
+                continue
+            action = parts[2] if len(parts) > 2 else "comment"
+            approvals.append({
+                "number": number,
+                "action": action,
+                "comment_id": c.get("id"),
+                "comment_user": user,
+                "body": body,
+            })
+    return approvals
+
+
+def post_upstream_comment(number: int, body: str) -> dict:
+    """Leg B: write upstream. Called ONLY after the human gate approves."""
+    out = subprocess.run(
+        ["gh", "api", f"repos/{UPSTREAM}/issues/{number}/comments", "-X", "POST", "-f", f"body={body}"],
+        capture_output=True, text=True, timeout=90,
+    )
+    if out.returncode != 0:
+        raise RuntimeError(f"upstream comment failed: {out.stderr.strip()}")
+    comment = json.loads(out.stdout)
+    return {"id": comment["id"], "url": comment["html_url"], "created_at": comment["created_at"]}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--state", type=Path, default=DEFAULT_STATE)
@@ -280,6 +342,7 @@ def main() -> int:
     ap.add_argument("--no-issue", action="store_true")
     ap.add_argument("--dispatch-bench", action="store_true")
     ap.add_argument("--replay-events", type=Path, help="test hook: read events from a JSON file instead of the API")
+    ap.add_argument("--approve", action="store_true", help="scan the human-gate issue for /approve commands and execute them")
     args = ap.parse_args()
 
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).date().isoformat()
@@ -377,12 +440,37 @@ def main() -> int:
             )
         body = render_markdown(digest)
         write_text(args.out / "latest.md", body)
+        report_path = write_report(digest, body)  # Leg A: report lands in the repo
         if not args.no_issue:
             if state.get("issue_number") is None:
                 state["issue_number"] = create_issue(body)
             else:
                 comment_issue(state["issue_number"], body)
         print(body)
+        print(f"\n[report written to {report_path}]")
+
+    # Leg B: execute human-approved upstream writes.
+    if args.approve and state.get("issue_number") is not None:
+        approvals = scan_approvals(state["issue_number"])
+        for a in approvals:
+            number = a["number"]
+            action = a["action"]
+            if action == "comment":
+                body_lines = [ln for ln in a["body"].splitlines() if not ln.strip().startswith("/approve")]
+                body = "\n".join(body_lines).strip()
+                if not body:
+                    print(f"[approve #{number}] no body after /approve; skipping")
+                    continue
+                receipt = post_upstream_comment(number, body)
+                print(f"[approve #{number}] POSTED {receipt['url']}")
+                write_json(ROOT / "bot" / "receipts" / f"upstream-write-{number}-{receipt['id']}.json", {
+                    "upstream": UPSTREAM, "issue": number, "action": action,
+                    "comment_id": receipt["id"], "url": receipt["url"],
+                    "created_at": receipt["created_at"], "approved_by": a["comment_user"],
+                    "approval_comment_id": a["comment_id"],
+                })
+            else:
+                print(f"[approve #{number}] action '{action}' not implemented; only 'comment' is supported")
 
     state["items"] = current_items
     state["watch_numbers"] = sorted(scope)
