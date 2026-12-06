@@ -1,0 +1,204 @@
+{
+  "protocol": "decision-ledger-1.0",
+  "ledger_id": "dl-0d24d10d1be39fd4",
+  "ledger_digest": "0d24d10d1be39fd4084ac5de8d3b9478c523669de2afdbd33c57f6608d5f51d1",
+  "verification_digest": "d36beab64e7c3b054f3ffc87e3d35846fb2988b1ec97b7e511a2c033bc166330",
+  "verification_manifest": {
+    "run-record-md": "a2df6ec77aa60cff3b9126c82e39cdd5f4e466cde127dd57c03382e77a86eafc"
+  },
+  "decisions": [
+    {
+      "id": "d0",
+      "title": "Explore the elephant scope",
+      "normalized_title": "Explore the elephant scope",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "7808fe0aed4693e1cc80d6e8a9606e20de57646a1a948b06dfdedd6c6d6b10d2",
+      "metadata": {
+        "rationale": "The finale's §2 is the acknowledged obligation; §1 is stack input only.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d1",
+      "title": "Q1: no new cherry-pick offers; #54572 stands as-is",
+      "normalized_title": "Q1: no new cherry-pick offers; #54572 stands as-is",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "9977d26e8be5e38f1e01c8e9d40d51fea0e2ff89fef7760db1dcabcfaebeb6b9",
+      "metadata": {
+        "rationale": "Unreviewed self-merges drive chain-reaction regressions faster than external cherry-picks are read.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d2",
+      "title": "Q2: plugin-first; git am at a pin; pure-stdlib repos with thin adapters",
+      "normalized_title": "Q2: plugin-first; git am at a pin; pure-stdlib repos with thin adapters",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "22c57a3bcec16fe467061e938885862ef4021eb510990b84174676ebbbfc3cc1",
+      "metadata": {
+        "rationale": "Decouple the schedule from upstream; the can't-do list is the boundary.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d3",
+      "title": "Q3: stop hunting triage-mislabel root causes",
+      "normalized_title": "Q3: stop hunting triage-mislabel root causes",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "d8efedb34757076ea6764aa710ed544dc216c59abc88a499f6455c012ae18a71",
+      "metadata": {
+        "rationale": "Absentee governance is not a bug fixable from outside; receipts stand.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d4",
+      "title": "A 40-row status list as the deliverable",
+      "normalized_title": "A 40-row status list as the deliverable",
+      "decision_type": "negative_result",
+      "entry_kind": "negative_result",
+      "decision_action": null,
+      "decision_digest": "4dc0ce2f98194ae210b309ae7212026679378a0ea2e3b15bf489654a32b18f1e",
+      "metadata": {
+        "rationale": "Two attempts produced status tables instead of an executed method; the operator rejected both.",
+        "initial_verdict": "negative",
+        "verdict": "negative",
+        "artifact_id": "run-record-md"
+      }
+    },
+    {
+      "id": "d5",
+      "title": "Canonical-source-first full 40/8 + real kernel run",
+      "normalized_title": "Canonical-source-first full 40/8 + real kernel run",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "c34579b7dc044cdf3d20c53fe27b0a6302296141f58a76f47001a717698a0f09",
+      "metadata": {
+        "rationale": "Load the owning catalog/skill/contract first; every mechanism fires with observable evidence; gates are executable.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    },
+    {
+      "id": "d6",
+      "title": "Post the measured answer only on the pair's word",
+      "normalized_title": "Post the measured answer only on the pair's word",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "83e990cdd8e1ae39baa162d683071c378d7784501b87ad5508c58d7d83c0e82d",
+      "metadata": {
+        "rationale": "The answer is staged; receipts attach before any public move.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    }
+  ],
+  "bases": [
+    {
+      "decision_id": "d1",
+      "basis_kind": "decision",
+      "basis_id": "d0"
+    },
+    {
+      "decision_id": "d2",
+      "basis_kind": "decision",
+      "basis_id": "d0"
+    },
+    {
+      "decision_id": "d3",
+      "basis_kind": "decision",
+      "basis_id": "d0"
+    },
+    {
+      "decision_id": "d4",
+      "basis_kind": "decision",
+      "basis_id": "d0",
+      "receipt_ref": {
+        "kind": "lineage",
+        "schema_version": "lineage-receipt-1.0",
+        "receipt_id": "run-record-md",
+        "receipt_digest": "a2df6ec77aa60cff3b9126c82e39cdd5f4e466cde127dd57c03382e77a86eafc"
+      }
+    },
+    {
+      "decision_id": "d5",
+      "basis_kind": "decision",
+      "basis_id": "d0"
+    },
+    {
+      "decision_id": "d6",
+      "basis_kind": "decision",
+      "basis_id": "d5"
+    }
+  ],
+  "forks": [],
+  "state_events": [
+    {
+      "event_id": "evt-b3913f5bdc7e0ade676873a272f87f3e",
+      "decision_id": "d0",
+      "to_state": "active",
+      "sequence": 1
+    },
+    {
+      "event_id": "evt-bf00c36cf0c5f714194dd0f4737faa2a",
+      "decision_id": "d1",
+      "to_state": "active",
+      "sequence": 2
+    },
+    {
+      "event_id": "evt-1db5ca06cb79c34ad707217c09e1364f",
+      "decision_id": "d2",
+      "to_state": "active",
+      "sequence": 3
+    },
+    {
+      "event_id": "evt-3e4674e2fee2c527b1214d82bd534036",
+      "decision_id": "d3",
+      "to_state": "active",
+      "sequence": 4
+    },
+    {
+      "event_id": "evt-310d273b89030c694e5bbfcfeefa1a69",
+      "decision_id": "d4",
+      "to_state": "active",
+      "sequence": 5
+    },
+    {
+      "event_id": "evt-1683d2fe3e84d2f564ad998942159bfe",
+      "decision_id": "d5",
+      "to_state": "active",
+      "sequence": 6
+    },
+    {
+      "event_id": "evt-dc1212241e5fff4b8d583595d9b5e2b9",
+      "decision_id": "d4",
+      "to_state": "pruned",
+      "sequence": 7,
+      "from_state": "active",
+      "reason": "superseded",
+      "alternative_ref": "d5"
+    },
+    {
+      "event_id": "evt-b772eb39a6eb5791dd9e66de5ff821e2",
+      "decision_id": "d6",
+      "to_state": "active",
+      "sequence": 8
+    }
+  ],
+  "corrections": [],
+  "uncertainties": []
+}

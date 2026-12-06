@@ -1,0 +1,305 @@
+{
+  "protocol": "claim-evidence-graph-1.0",
+  "graph_id": "ceg-ca1e4f86e015bfa1",
+  "graph_digest": "ca1e4f86e015bfa1190cee269e31de70e1e981f84765e237d27350a20aa149c9",
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Q1: no new cherry-pick offers; the existing #54572 offer stands as-is; the numbers are the answer.",
+      "normalized_text": "Q1: no new cherry-pick offers; the existing #54572 offer stands as-is; the numbers are the answer.",
+      "claim_type": "generic_claim",
+      "claim_digest": "0e171e2e764111517f51bfe19401d95396b9f6f0235bdc5b89a85fec8487ec34",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Q2: plugin-first fully; git am patch stack at a pin; pure-stdlib standalone repos with thin adapters; the can't-do list as boundary.",
+      "normalized_text": "Q2: plugin-first fully; git am patch stack at a pin; pure-stdlib standalone repos with thin adapters; the can't-do list as boundary.",
+      "claim_type": "generic_claim",
+      "claim_digest": "be3e7200ede910bc19563197e7de6054ebefab3a8435e0a9c489d8124cdfa576",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Q3: no more energy on triage mislabels; absentee governance is not fixable from outside; verification comments stand as receipts.",
+      "normalized_text": "Q3: no more energy on triage mislabels; absentee governance is not fixable from outside; verification comments stand as receipts.",
+      "claim_type": "generic_claim",
+      "claim_digest": "5748678766a142c888932540446d5d0f2873e9f848d59d67daee1af95332f883",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Adopt the elephant, all three, as the measured plan; the §1 loose ends are Q2 stack inputs, not scope.",
+      "normalized_text": "Adopt the elephant, all three, as the measured plan; the §1 loose ends are Q2 stack inputs, not scope.",
+      "claim_type": "generic_claim",
+      "claim_digest": "c96eb7f7a9f3b4f3cf8df612cde67dd30ddad222825f240b64bcefd93de5b301",
+      "metadata": {
+        "claim_type": "decision",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C5",
+      "text": "PLAN.md, ANSWER.md, run-record.md, the worker artifact/summary, the analysis files, capture.md and validation.txt are byte-identified by the sha256 values registered in this ledger.",
+      "normalized_text": "PLAN.md, ANSWER.md, run-record.md, the worker artifact/summary, the analysis files, capture.md and validation.txt are byte-identified by the sha256 values registered in this ledger.",
+      "claim_type": "generic_claim",
+      "claim_digest": "b28019e72a01391188fc1e83b3e45e33ec25eaf15c70dc0dc28336bb7e352d71",
+      "metadata": {
+        "claim_type": "identity",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C6",
+      "text": "The measured answer is staged and word-gated; it posts only on the pair's word, with receipts attached.",
+      "normalized_text": "The measured answer is staged and word-gated; it posts only on the pair's word, with receipts attached.",
+      "claim_type": "generic_claim",
+      "claim_digest": "211d99c3be55b1a8cbf2c6bb0bcd8bd7c0e841db482c38d21f70c18aa9a000fd",
+      "metadata": {
+        "claim_type": "question",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C7",
+      "text": "The read kit's four-variant envelope ran on this host: GREEN-GREEN-GREEN-RED CONFIRMED, receipt 3ff6aee4….",
+      "normalized_text": "The read kit's four-variant envelope ran on this host: GREEN-GREEN-GREEN-RED CONFIRMED, receipt 3ff6aee4….",
+      "claim_type": "generic_claim",
+      "claim_digest": "c17d6220f0b997a2e37925255bd7b50ef3fa52b93d8d0d108f8fe3268757a817",
+      "metadata": {
+        "claim_type": "empirical",
+        "status": "supported"
+      }
+    },
+    {
+      "id": "C8",
+      "text": "All 40 mechanisms fired with observable evidence; none optional, none absent.",
+      "normalized_text": "All 40 mechanisms fired with observable evidence; none optional, none absent.",
+      "claim_type": "generic_claim",
+      "claim_digest": "1988ebf0b49d3ac6b0f0b2cb784e323760cfd368603af4f254826cfebf13109b",
+      "metadata": {
+        "claim_type": "decision",
+        "status": "supported"
+      }
+    }
+  ],
+  "evidence_anchors": [
+    {
+      "id": "ev-80e1dcca990aaf2e065e",
+      "anchor_type": "evidence_receipt",
+      "locator": "section 2, Q1",
+      "metadata": {
+        "artifact_id": "xngg-finale-7442867660",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-732edef8ac98b3c2e860",
+      "anchor_type": "evidence_receipt",
+      "locator": "section 2, Q2",
+      "metadata": {
+        "artifact_id": "xngg-finale-7442867660",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-62dbfb3a0bfea5459f88",
+      "anchor_type": "evidence_receipt",
+      "locator": "section 2, Q3",
+      "metadata": {
+        "artifact_id": "xngg-finale-7442867660",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "id": "ev-c698a0eba2972627c315",
+      "anchor_type": "evidence_receipt",
+      "locator": "PLAN.md",
+      "metadata": {
+        "artifact_id": "plan-md",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-f349cc8aea957c247bf1",
+      "anchor_type": "evidence_receipt",
+      "locator": "kernel/receipts.json",
+      "metadata": {
+        "artifact_id": "run-record-md",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-668f0715591d1876651c",
+      "anchor_type": "evidence_receipt",
+      "locator": "ANSWER.md",
+      "metadata": {
+        "artifact_id": "answer-md",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-757f6206a185182284b3",
+      "anchor_type": "evidence_receipt",
+      "locator": "kernel/read-kit-receipt.json",
+      "metadata": {
+        "artifact_id": "read-kit-receipt",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "id": "ev-8b2f11fa07f6a17a2211",
+      "anchor_type": "evidence_receipt",
+      "locator": "run-record.md",
+      "metadata": {
+        "artifact_id": "run-record-md",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    }
+  ],
+  "support_edges": [
+    {
+      "evidence_id": "ev-80e1dcca990aaf2e065e",
+      "claim_id": "C1",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-732edef8ac98b3c2e860",
+      "claim_id": "C2",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-62dbfb3a0bfea5459f88",
+      "claim_id": "C3",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "bibliographic_or_evidence_receipt_unverified"
+      }
+    },
+    {
+      "evidence_id": "ev-c698a0eba2972627c315",
+      "claim_id": "C4",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-f349cc8aea957c247bf1",
+      "claim_id": "C5",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-668f0715591d1876651c",
+      "claim_id": "C6",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-757f6206a185182284b3",
+      "claim_id": "C7",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    },
+    {
+      "evidence_id": "ev-8b2f11fa07f6a17a2211",
+      "claim_id": "C8",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    }
+  ],
+  "claim_relations": [
+    {
+      "source_claim_id": "C4",
+      "target_claim_id": "C1",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "C4",
+      "target_claim_id": "C2",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "C4",
+      "target_claim_id": "C3",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "C5",
+      "target_claim_id": "C4",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "C6",
+      "target_claim_id": "C5",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "C8",
+      "target_claim_id": "C5",
+      "relation_type": "depends_on"
+    },
+    {
+      "source_claim_id": "C8",
+      "target_claim_id": "C7",
+      "relation_type": "depends_on"
+    }
+  ],
+  "uncertainties": []
+}

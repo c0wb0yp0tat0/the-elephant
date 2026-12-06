@@ -1,0 +1,23 @@
+{
+  "algorithm": "sha256",
+  "generated_at": "2026-12-06T04:45:42Z",
+  "files": {
+    "PLAN.md": "199475d5ff8a54acf1af5fff9c14d3c27a8ae1dcd53e93131d5fda8682dd5f84",
+    "ANSWER.md": "12bbe82e48e1b26094c3ac869b69b4aa2817266af345ccf29c667bc0f660c920",
+    "README.md": "bc460807f98d2065d3e63cc00a8ad77fabd312a53372c5af83c23414a9c9dc08",
+    "run-record.md": "7ac3657ab50d195139dbf15facbb7a9068165ae73b25529f7002330653f9c455",
+    "capture.md": "e457a99a22fe4016a0963f4aa4597606886e6385e5070392efe365e87e18299b",
+    "validation.txt": "a2f3c3965c6d16fbe9b700fd8a1efcd0cbe6150904e5e13b9a9404efd2346819",
+    "workers/worker-1/artifact.md": "cb0ddb452e8148b405b7f08e401f96c2cc3540c2c09554bccadf312cd8582140",
+    "workers/worker-1/summary.md": "fa20e9115c46b008c0702c4de169815f08df82a7f587d9ab228d8f891400ea13",
+    "analysis/spine-and-governance.md": "b7dad6462fd6fabf5ae324ee88b6050194ff96badc01988d2e965b0b6b500705",
+    "analysis/red-team.md": "e5ee030eef9129ccada8b564f8c853e66718b1725f30847efd020795e98fcab9",
+    "analysis/instruments-and-generation.md": "c739c28f96e85aae00ecdd998c7050323028080bbab0db464ee3f95d308ba320",
+    "analysis/holds.md": "81d005371d1934f3789023fa30834565ea27337de5e79171c8f82b4dc3941508",
+    "kernel/read-kit-receipt.json": "3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9",
+    "kernel/elephant-ceg.json": "e5c57a708e9e9efacaafc692096c482e94ca1c39fc80ac5ff2d62f07743dd197",
+    "kernel/elephant-ceg-validation.json": "655823ac7f996b259837b1279f4757264aac1ab82808d9b562c06a9f640f36af",
+    "kernel/elephant-decisions.json": "2259f2c7adbdfcffd29c88150a9f8c76c4137ee25853425dc8d65678e7f0af0d",
+    "kernel/elephant-decisions-validation.json": "f49af8e5d5d93c2b4c0105afeb55e26137c924f8d5b8200420bb94087aed5059"
+  }
+}
