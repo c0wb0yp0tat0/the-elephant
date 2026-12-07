@@ -1,0 +1,35 @@
+name: pin-check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Receipt pins vs tree (byte-pin contract)
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, subprocess, sys
+          pins = json.load(open("kernel/receipts.json"))["files"]
+          bad = []
+          for rel, pin in pins.items():
+              blob = subprocess.run(["git", "cat-file", "blob", f"HEAD:{rel}"], capture_output=True)
+              if blob.returncode != 0:
+                  bad.append((rel, "missing from HEAD"))
+                  continue
+              h = hashlib.sha256(blob.stdout).hexdigest()
+              if h != pin:
+                  bad.append((rel, h[:12]))
+          if bad:
+              print(f"PIN DRIFT: {len(bad)}/{len(pins)}")
+              for rel, h in bad:
+                  print(f"  {rel} {h}")
+              print("Fix: run kernel/run.sh on a stable tree, commit the regenerated kernel/receipts.json "
+                    "+ validation jsons together with the change that caused the drift.")
+              sys.exit(1)
+          print(f"Pin OK: {len(pins)}/{len(pins)} byte-pins match HEAD")
+          PY
