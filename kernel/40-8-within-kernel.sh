@@ -12,6 +12,8 @@ K="$ARK ledger --db $DB"
 NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 STRICT_N="$(python3 "$DIR/40-8-reply-strict.py" 2>/dev/null | sed -n 's/^.*[^0-9]\([0-9][0-9]*\)\/40.*$/\1/p' | head -1)"
 STRICT_N="${STRICT_N:-?}"
+# F5: the canonical 40/8 source must be intact before any claim is posted.
+python3 "$DIR/check-40-8-map.py" >/dev/null
 rm -f "$DB"
 
 sha() { sha256sum "$1" | cut -d' ' -f1; }

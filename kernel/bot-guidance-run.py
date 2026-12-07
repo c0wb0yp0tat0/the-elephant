@@ -5,6 +5,10 @@ Same stages as the reply run: artifact → 40 evidence anchors → 40 claims
 each bound to its own anchor → composition decision → export + validate.
 """
 from __future__ import annotations
+import sys as _sys
+from pathlib import Path as _PL
+_sys.path.insert(0, str(_PL(__file__).resolve().parent))
+from map_40_8 import family_of, name_group, FAMILIES  # F5: single canonical source
 
 import hashlib
 import json
@@ -21,46 +25,46 @@ EVIDENCE = json.load(open(ROOT / "kernel" / "bot-guidance-evidence.json"))
 NOW = "2026-12-06T22:30:00Z"
 
 MECH = {
-    "m-schema-envelope": ("schema", "Schema envelope: the comment is a single human ask, not a worker dispatch"),
-    "m-two-way-door": ("schema-governance", "Two-way door: the pipeline is 'supplemental by design' — reversible"),
-    "m-cynefin": ("schema-governance", "Cynefin context gate: the comment classifies itself as 'an ask for guidance rather than a claim'"),
-    "m-rollback-ledger": ("schema-governance", "Rollback-note debt ledger: dormant — no open gaps named in the comment"),
-    "m-context-sensing": ("spine", "Context sensing: the comment sits with the room's record before asking"),
-    "m-optionality": ("spine", "Optionality: the pipeline is supplemental, options held open"),
-    "m-calibration": ("spine", "Calibration ledger: the comment names the claim–evidence graph and decision ledger"),
-    "m-failure-triage": ("spine", "Failure-type triage: the comment names what is open and what is not yet"),
-    "m-red-team": ("spine", "Red team: the comment invites correction — 'if the shape is wrong, I'd rather hear it now'"),
-    "m-double-loop": ("spine", "Double-loop escalation: the validator 'catches drift and keeps the work aligned'"),
-    "m-base-rate": ("spine", "Base-rate sharpening: the comment grounds in the 40/8 framework and the kernel"),
-    "m-standardize": ("hold", "Standardize and hold: the comment names 'the shape'"),
-    "m-poka-yoke": ("hold", "Poka-Yoke: every batch is checked before it is ever offered to a human"),
-    "m-transactive": ("hold", "Transactive memory: the comment routes to the room and the other designers"),
-    "m-team-models": ("hold", "Team mental models: the comment aligns the room on the shape"),
-    "m-pre-mortem": ("hold", "Pre-mortem: 'build on a bad foundation' — the failure case examined before the decision"),
-    "m-a3": ("hold", "A3: the comment is structured — what, shape, how, ask"),
-    "m-kata": ("hold", "Improvement Kata: dormant — no repeated cycle declared in the comment"),
-    "m-toc": ("hold", "Theory of Constraints: the pipeline is supplemental, never a gate"),
-    "m-lean-flow": ("hold", "Lean Flow: 'it only clears the road' — never claims, assigns, or comments upstream"),
-    "m-ooda": ("hold", "OODA: stages, pre-scopes, human tests — observe, orient, decide, act"),
-    "m-lean-startup": ("hold", "Lean Startup: 'I think I have the bot' — the hypothesis is named, not asserted"),
-    "m-senge": ("hold", "Senge: the framework and kernel keep the work aligned — the loop observes itself"),
-    "m-psych-safety": ("hold", "Psychological safety: 'the work is better than my pride'"),
-    "m-retro": ("hold", "Retrospective: the comment invites correction without blame"),
-    "m-okrs": ("hold", "OKRs: dormant — no dated commitments in the comment"),
-    "m-twi": ("hold", "TWI: the comment names the shape so it can be repeated"),
-    "m-3-prong": ("optional", "3-prong envelope: dormant — no Q1/Q2/Q3 structure in the comment"),
-    "m-composition": ("verification", "Composition check: dormant in the comment — the check is happening now, on this artifact"),
-    "m-meta-review": ("verification", "Meta-review: dormant — no verification cadence declared"),
-    "m-src": ("verification", "SRC Check S/T: dormant — no rollback note or cadence edit"),
-    "m-cadenced": ("verification", "Consolidated cadenced event: dormant — one-time ask, not a cadenced event"),
-    "m-dispatch": ("orchestration", "Schema-primed dispatch: dormant — dispatch is the pipeline's, not the comment's"),
-    "m-orchestrator": ("orchestration", "Specialized orchestrator: dormant — the orchestrator is the design"),
-    "m-fold": ("pipeline", "Single-writer fold: dormant — the fold is the pipeline's design"),
-    "m-fidelity": ("pipeline", "Full-fidelity pipeline: dormant — described, not executed here"),
-    "m-multi-arm": ("generation", "Mode-frame multi-arm: dormant — the multi-arm was the work, reported"),
-    "m-probe": ("generation", "Unaligned discovery probe: dormant — the probe is the pilot's"),
-    "m-run-feedback": ("optional", "Run-level feedback: dormant — feedback is carried, not fired here"),
-    "m-synthesis": ("optional", "Multi-arm cold-held synthesis: dormant — the synthesis was the work"),
+    "m-schema-envelope": "Schema envelope: the comment is a single human ask, not a worker dispatch",
+    "m-two-way-door": "Two-way door: the pipeline is 'supplemental by design' — reversible",
+    "m-cynefin": "Cynefin context gate: the comment classifies itself as 'an ask for guidance rather than a claim'",
+    "m-rollback-ledger": "Rollback-note debt ledger: dormant — no open gaps named in the comment",
+    "m-context-sensing": "Context sensing: the comment sits with the room's record before asking",
+    "m-optionality": "Optionality: the pipeline is supplemental, options held open",
+    "m-calibration": "Calibration ledger: the comment names the claim–evidence graph and decision ledger",
+    "m-failure-triage": "Failure-type triage: the comment names what is open and what is not yet",
+    "m-red-team": "Red team: the comment invites correction — 'if the shape is wrong, I'd rather hear it now'",
+    "m-double-loop": "Double-loop escalation: the validator 'catches drift and keeps the work aligned'",
+    "m-base-rate": "Base-rate sharpening: the comment grounds in the 40/8 framework and the kernel",
+    "m-standardize": "Standardize and hold: the comment names 'the shape'",
+    "m-poka-yoke": "Poka-Yoke: every batch is checked before it is ever offered to a human",
+    "m-transactive": "Transactive memory: the comment routes to the room and the other designers",
+    "m-team-models": "Team mental models: the comment aligns the room on the shape",
+    "m-pre-mortem": "Pre-mortem: 'build on a bad foundation' — the failure case examined before the decision",
+    "m-a3": "A3: the comment is structured — what, shape, how, ask",
+    "m-kata": "Improvement Kata: dormant — no repeated cycle declared in the comment",
+    "m-toc": "Theory of Constraints: the pipeline is supplemental, never a gate",
+    "m-lean-flow": "Lean Flow: 'it only clears the road' — never claims, assigns, or comments upstream",
+    "m-ooda": "OODA: stages, pre-scopes, human tests — observe, orient, decide, act",
+    "m-lean-startup": "Lean Startup: 'I think I have the bot' — the hypothesis is named, not asserted",
+    "m-senge": "Senge: the framework and kernel keep the work aligned — the loop observes itself",
+    "m-psych-safety": "Psychological safety: 'the work is better than my pride'",
+    "m-retro": "Retrospective: the comment invites correction without blame",
+    "m-okrs": "OKRs: dormant — no dated commitments in the comment",
+    "m-twi": "TWI: the comment names the shape so it can be repeated",
+    "m-3-prong": "3-prong envelope: dormant — no Q1/Q2/Q3 structure in the comment",
+    "m-composition": "Composition check: dormant in the comment — the check is happening now, on this artifact",
+    "m-meta-review": "Meta-review: dormant — no verification cadence declared",
+    "m-src": "SRC Check S/T: dormant — no rollback note or cadence edit",
+    "m-cadenced": "Consolidated cadenced event: dormant — one-time ask, not a cadenced event",
+    "m-dispatch": "Schema-primed dispatch: dormant — dispatch is the pipeline's, not the comment's",
+    "m-orchestrator": "Specialized orchestrator: dormant — the orchestrator is the design",
+    "m-fold": "Single-writer fold: dormant — the fold is the pipeline's design",
+    "m-fidelity": "Full-fidelity pipeline: dormant — described, not executed here",
+    "m-multi-arm": "Mode-frame multi-arm: dormant — the multi-arm was the work, reported",
+    "m-probe": "Unaligned discovery probe: dormant — the probe is the pilot's",
+    "m-run-feedback": "Run-level feedback: dormant — feedback is carried, not fired here",
+    "m-synthesis": "Multi-arm cold-held synthesis: dormant — the synthesis was the work",
 }
 
 
@@ -111,7 +115,8 @@ def main() -> int:
             "--artifact-kind", "evidence_receipt", "--locator", str(COMMENT),
             "--payload-json", json.dumps(payload))
 
-    for mid, (family, text) in MECH.items():
+    for mid, text in MECH.items():
+        family = family_of(mid)
         stance = "supports" if EVIDENCE[mid]["fired"] else "qualifies"
         run("--action", "add-claim", "--claim-id", mid, "--claim-type", "fact",
             "--locator", str(COMMENT), "--stance", stance,

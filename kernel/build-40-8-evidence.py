@@ -9,6 +9,10 @@ For each mechanism claim, attach REAL evidence:
 Outputs a JSON file the shell run consumes to register evidence receipts.
 """
 from __future__ import annotations
+import sys as _sys
+from pathlib import Path as _PL
+_sys.path.insert(0, str(_PL(__file__).resolve().parent))
+from map_40_8 import family_of, name_group, FAMILIES  # F5: single canonical source
 
 import json
 import re
@@ -71,6 +75,7 @@ ASSESS = {
 
 out = {}
 for mid, (fired, patterns) in ASSESS.items():
+    family = family_of(mid)
     # The evidence drives the verdict, not the prior: if ANY trigger pattern
     # is present in the reply, the mechanism FIRES (with the quote as
     # evidence). If none is present, it does not (absence scan as evidence).

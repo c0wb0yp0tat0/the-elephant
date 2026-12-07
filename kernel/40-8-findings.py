@@ -10,6 +10,10 @@ Same evidence as the NOT-FIRED run — only the framing changes, and the
 framing is doctrine-aligned.
 """
 from __future__ import annotations
+import sys as _sys
+from pathlib import Path as _PL
+_sys.path.insert(0, str(_PL(__file__).resolve().parent))
+from map_40_8 import family_of, name_group, FAMILIES  # F5: single canonical source
 
 import hashlib
 import json
@@ -41,60 +45,46 @@ NOW = "2026-12-06T20:10:00Z"
 
 # mechanism -> (family, claim text, home of the mechanism when dormant)
 MECH = {
-    "m-schema-envelope": ("schema", "Schema envelope: the reply is a single human comment, not a worker dispatch",
-                          "fires in every worker dispatch — the pipeline's dispatches, not a comment"),
-    "m-two-way-door": ("schema-governance", "Two-way door: the reply names the pipeline 'supplemental by design' and 'reversible'", None),
-    "m-cynefin": ("schema-governance", "Cynefin context gate: the reply classifies the situation before choosing the path", None),
-    "m-rollback-ledger": ("schema-governance", "Rollback-note debt ledger: the reply names two open sync gaps on the record", None),
-    "m-context-sensing": ("spine", "Context sensing: the reply sits with the live record before choosing the shape", None),
-    "m-optionality": ("spine", "Optionality: the reply keeps the cherry-pick ready and the pipeline supplemental", None),
-    "m-calibration": ("spine", "Calibration ledger: the reply's numbers are receipts, commitments are decisions", None),
-    "m-failure-triage": ("spine", "Failure-type triage: the reply names the E8 conflict and sync gaps as open", None),
-    "m-red-team": ("spine", "Red team: the reply carries the contradiction edge and the falsifier/discriminator", None),
-    "m-double-loop": ("spine", "Double-loop escalation: the triage stamp is the same failure class, escalated", None),
-    "m-base-rate": ("spine", "Base-rate sharpening: the reply cites 9/9 self-merges and 60,600 closed-unmerged", None),
-    "m-standardize": ("hold", "Standardize and hold: the reply names the shape we will build to", None),
-    "m-poka-yoke": ("hold", "Poka-Yoke: the reply names the lock-order rule, never the reverse", None),
-    "m-transactive": ("hold", "Transactive memory: the reply routes expertise to kvnloo, xngg1021, 3oltan-seo", None),
-    "m-team-models": ("hold", "Team mental models: the reply aligns the room on the elephant and Q1/Q2/Q3", None),
-    "m-pre-mortem": ("hold", "Pre-mortem: the reply examines the failure case before the decision", None),
-    "m-a3": ("hold", "A3: the reply is structured — record, receipts, asks answered in order", None),
-    "m-kata": ("hold", "Improvement Kata: the reply commits to receipts, not promises", None),
-    "m-toc": ("hold", "Theory of Constraints: the reply names the only bottleneck", None),
-    "m-lean-flow": ("hold", "Lean Flow/JIT/Andon: the pipeline is never a gate, defects are visible receipts", None),
-    "m-ooda": ("hold", "OODA: the reply observes, orients, decides, acts", None),
-    "m-lean-startup": ("hold", "Lean Startup: the pilot and contour are named",
-                       "fires in the field — the pilot's hypothesis test, in progress"),
-    "m-senge": ("hold", "Senge: the reply names the self-referential loop and the substrate", None),
-    "m-psych-safety": ("hold", "Psychological safety: the reply thanks the room and names its silence", None),
-    "m-retro": ("hold", "Retrospective: the reply is the retrospective, without blame", None),
-    "m-okrs": ("hold", "OKRs: the reply states commitments with dates (Q3, January 1)", None),
-    "m-twi": ("hold", "TWI: the reply names the shape so it can be repeated", None),
-    "m-3-prong": ("optional", "3-prong envelope: the reply answers Q1/Q2/Q3", None),
-    "m-composition": ("verification", "Composition check: dormant in the reply — the check is happening now, on this artifact",
-                      "fires in the run — this very kernel run"),
-    "m-meta-review": ("verification", "Meta-review: dormant in the reply — no verification cadence declared",
-                      "fires at the declared cadence — the pipeline's cadence, not a comment's"),
-    "m-src": ("verification", "SRC Check S/T: dormant in the reply — no rollback note or cadence edit",
-              "fires at cadence or rollback-note edit — the pipeline's operation"),
-    "m-cadenced": ("verification", "Consolidated cadenced event: dormant in the reply — one-time answer, not a cadenced event",
-                   "fires at the declared verification cadence — the pipeline's cadence"),
-    "m-dispatch": ("orchestration", "Schema-primed dispatch: dormant in the reply — dispatch is the pipeline's, not the comment's",
-                   "fires in every worker dispatch — the batch pipeline ran"),
-    "m-orchestrator": ("orchestration", "Specialized orchestrator: dormant in the reply — the orchestrator is the design",
-                       "fires in substantial multi-step work — the pipeline's operation"),
-    "m-fold": ("pipeline", "Single-writer fold: dormant in the reply — the fold is the pipeline's design",
-               "fires in any shared-index update — the pipeline's operation"),
-    "m-fidelity": ("pipeline", "Full-fidelity pipeline: dormant in the reply — described, not executed here",
-                   "fires in source capture and indexing — the pipeline's operation"),
-    "m-multi-arm": ("generation", "Mode-frame multi-arm: dormant in the reply — the WASI cross-check was the work",
-                    "fires in deliberate invention generation — the WASI C twin, 8/8 agree"),
-    "m-probe": ("generation", "Unaligned discovery probe: dormant in the reply — the probe is the pilot's",
-                "fires in the explicit discoverability test — the pilot's falsifier, in the field"),
-    "m-run-feedback": ("optional", "Run-level feedback: dormant in the reply — feedback is carried, not fired here",
-                       "fires in every measured run — the run-record, 40/40"),
-    "m-synthesis": ("optional", "Multi-arm cold-held synthesis: dormant in the reply — the synthesis was the work",
-                     "fires when option-space warrants cost — the cold reruns and cross-checks"),
+    "m-schema-envelope": ("Schema envelope: the reply is a single human comment, not a worker dispatch", "fires in every worker dispatch — the pipeline's dispatches, not a comment"),
+    "m-two-way-door": ("Two-way door: the reply names the pipeline 'supplemental by design' and 'reversible'", None),
+    "m-cynefin": ("Cynefin context gate: the reply classifies the situation before choosing the path", None),
+    "m-rollback-ledger": ("Rollback-note debt ledger: the reply names two open sync gaps on the record", None),
+    "m-context-sensing": ("Context sensing: the reply sits with the live record before choosing the shape", None),
+    "m-optionality": ("Optionality: the reply keeps the cherry-pick ready and the pipeline supplemental", None),
+    "m-calibration": ("Calibration ledger: the reply's numbers are receipts, commitments are decisions", None),
+    "m-failure-triage": ("Failure-type triage: the reply names the E8 conflict and sync gaps as open", None),
+    "m-red-team": ("Red team: the reply carries the contradiction edge and the falsifier/discriminator", None),
+    "m-double-loop": ("Double-loop escalation: the triage stamp is the same failure class, escalated", None),
+    "m-base-rate": ("Base-rate sharpening: the reply cites 9/9 self-merges and 60,600 closed-unmerged", None),
+    "m-standardize": ("Standardize and hold: the reply names the shape we will build to", None),
+    "m-poka-yoke": ("Poka-Yoke: the reply names the lock-order rule, never the reverse", None),
+    "m-transactive": ("Transactive memory: the reply routes expertise to kvnloo, xngg1021, 3oltan-seo", None),
+    "m-team-models": ("Team mental models: the reply aligns the room on the elephant and Q1/Q2/Q3", None),
+    "m-pre-mortem": ("Pre-mortem: the reply examines the failure case before the decision", None),
+    "m-a3": ("A3: the reply is structured — record, receipts, asks answered in order", None),
+    "m-kata": ("Improvement Kata: the reply commits to receipts, not promises", None),
+    "m-toc": ("Theory of Constraints: the reply names the only bottleneck", None),
+    "m-lean-flow": ("Lean Flow/JIT/Andon: the pipeline is never a gate, defects are visible receipts", None),
+    "m-ooda": ("OODA: the reply observes, orients, decides, acts", None),
+    "m-lean-startup": ("Lean Startup: the pilot and contour are named", "fires in the field — the pilot's hypothesis test, in progress"),
+    "m-senge": ("Senge: the reply names the self-referential loop and the substrate", None),
+    "m-psych-safety": ("Psychological safety: the reply thanks the room and names its silence", None),
+    "m-retro": ("Retrospective: the reply is the retrospective, without blame", None),
+    "m-okrs": ("OKRs: the reply states commitments with dates (Q3, January 1)", None),
+    "m-twi": ("TWI: the reply names the shape so it can be repeated", None),
+    "m-3-prong": ("3-prong envelope: the reply answers Q1/Q2/Q3", None),
+    "m-composition": ("Composition check: dormant in the reply — the check is happening now, on this artifact", "fires in the run — this very kernel run"),
+    "m-meta-review": ("Meta-review: dormant in the reply — no verification cadence declared", "fires at the declared cadence — the pipeline's cadence, not a comment's"),
+    "m-src": ("SRC Check S/T: dormant in the reply — no rollback note or cadence edit", "fires at cadence or rollback-note edit — the pipeline's operation"),
+    "m-cadenced": ("Consolidated cadenced event: dormant in the reply — one-time answer, not a cadenced event", "fires at the declared verification cadence — the pipeline's cadence"),
+    "m-dispatch": ("Schema-primed dispatch: dormant in the reply — dispatch is the pipeline's, not the comment's", "fires in every worker dispatch — the batch pipeline ran"),
+    "m-orchestrator": ("Specialized orchestrator: dormant in the reply — the orchestrator is the design", "fires in substantial multi-step work — the pipeline's operation"),
+    "m-fold": ("Single-writer fold: dormant in the reply — the fold is the pipeline's design", "fires in any shared-index update — the pipeline's operation"),
+    "m-fidelity": ("Full-fidelity pipeline: dormant in the reply — described, not executed here", "fires in source capture and indexing — the pipeline's operation"),
+    "m-multi-arm": ("Mode-frame multi-arm: dormant in the reply — the WASI cross-check was the work", "fires in deliberate invention generation — the WASI C twin, 8/8 agree"),
+    "m-probe": ("Unaligned discovery probe: dormant in the reply — the probe is the pilot's", "fires in the explicit discoverability test — the pilot's falsifier, in the field"),
+    "m-run-feedback": ("Run-level feedback: dormant in the reply — feedback is carried, not fired here", "fires in every measured run — the run-record, 40/40"),
+    "m-synthesis": ("Multi-arm cold-held synthesis: dormant in the reply — the synthesis was the work", "fires when option-space warrants cost — the cold reruns and cross-checks"),
 }
 
 
@@ -149,7 +139,8 @@ def main() -> int:
             "--payload-json", json.dumps(payload))
 
     # Stage 3: 40 claims — fired ones support, dormant ones are findings
-    for mid, (family, text, home) in MECH.items():
+    for mid, (text, home) in MECH.items():
+        family = family_of(mid)
         if EVIDENCE[mid]["fired"]:
             stance = "supports"
             claim_text = f"[{family}] {text}"

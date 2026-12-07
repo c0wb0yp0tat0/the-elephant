@@ -12,6 +12,10 @@ The kernel's CEG then holds 40 claims × 40 evidence anchors — every claim
 verifiable, none asserted without evidence.
 """
 from __future__ import annotations
+import sys as _sys
+from pathlib import Path as _PL
+_sys.path.insert(0, str(_PL(__file__).resolve().parent))
+from map_40_8 import family_of, name_group, FAMILIES  # F5: single canonical source
 
 import hashlib
 import json
@@ -42,46 +46,46 @@ NOW = "2026-12-06T20:00:00Z"
 
 # mechanism -> (family, claim text)
 MECH = {
-    "m-schema-envelope": ("schema", "Schema envelope: the reply is a single human comment, not a worker dispatch"),
-    "m-two-way-door": ("schema-governance", "Two-way door: the reply names the pipeline 'supplemental by design' and 'reversible'"),
-    "m-cynefin": ("schema-governance", "Cynefin context gate: the reply classifies the situation before choosing the path"),
-    "m-rollback-ledger": ("schema-governance", "Rollback-note debt ledger: the reply names two open sync gaps on the record"),
-    "m-context-sensing": ("spine", "Context sensing: the reply sits with the live record before choosing the shape"),
-    "m-optionality": ("spine", "Optionality: the reply keeps the cherry-pick ready and the pipeline supplemental"),
-    "m-calibration": ("spine", "Calibration ledger: the reply's numbers are receipts, commitments are decisions"),
-    "m-failure-triage": ("spine", "Failure-type triage: the reply names the E8 conflict and sync gaps as open"),
-    "m-red-team": ("spine", "Red team: the reply carries the contradiction edge and the falsifier/discriminator"),
-    "m-double-loop": ("spine", "Double-loop escalation: the triage stamp is the same failure class, escalated"),
-    "m-base-rate": ("spine", "Base-rate sharpening: the reply cites 9/9 self-merges and 60,600 closed-unmerged"),
-    "m-standardize": ("hold", "Standardize and hold: the reply names the shape we will build to"),
-    "m-poka-yoke": ("hold", "Poka-Yoke: the reply names the lock-order rule, never the reverse"),
-    "m-transactive": ("hold", "Transactive memory: the reply routes expertise to kvnloo, xngg1021, 3oltan-seo"),
-    "m-team-models": ("hold", "Team mental models: the reply aligns the room on the elephant and Q1/Q2/Q3"),
-    "m-pre-mortem": ("hold", "Pre-mortem: the reply examines the failure case before the decision"),
-    "m-a3": ("hold", "A3: the reply is structured — record, receipts, asks answered in order"),
-    "m-kata": ("hold", "Improvement Kata: the reply commits to receipts, not promises"),
-    "m-toc": ("hold", "Theory of Constraints: the reply names the only bottleneck"),
-    "m-lean-flow": ("hold", "Lean Flow/JIT/Andon: the pipeline is never a gate, defects are visible receipts"),
-    "m-ooda": ("hold", "OODA: the reply observes, orients, decides, acts"),
-    "m-lean-startup": ("hold", "Lean Startup: the pilot and contour are named"),
-    "m-senge": ("hold", "Senge: the reply names the self-referential loop and the substrate"),
-    "m-psych-safety": ("hold", "Psychological safety: the reply thanks the room and names its silence"),
-    "m-retro": ("hold", "Retrospective: the reply is the retrospective, without blame"),
-    "m-okrs": ("hold", "OKRs: the reply states commitments with dates (Q3, January 1)"),
-    "m-twi": ("hold", "TWI: the reply names the shape so it can be repeated"),
-    "m-3-prong": ("optional", "3-prong envelope: the reply answers Q1/Q2/Q3"),
-    "m-composition": ("verification", "Composition check: NOT-FIRED by the reply — the check is happening now"),
-    "m-meta-review": ("verification", "Meta-review: NOT-FIRED — no verification cadence declared"),
-    "m-src": ("verification", "SRC Check S/T: NOT-FIRED — no rollback note or cadence edit"),
-    "m-cadenced": ("verification", "Consolidated cadenced event: NOT-FIRED — one-time answer, not a cadenced event"),
-    "m-dispatch": ("orchestration", "Schema-primed dispatch: NOT-FIRED — dispatch is the pipeline's, not the comment's"),
-    "m-orchestrator": ("orchestration", "Specialized orchestrator: NOT-FIRED — the orchestrator is the design"),
-    "m-fold": ("pipeline", "Single-writer fold: NOT-FIRED — the fold is the pipeline's design"),
-    "m-fidelity": ("pipeline", "Full-fidelity pipeline: NOT-FIRED — described, not executed here"),
-    "m-multi-arm": ("generation", "Mode-frame multi-arm: NOT-FIRED by the reply — the WASI cross-check was the work"),
-    "m-probe": ("generation", "Unaligned discovery probe: NOT-FIRED by the reply — the probe is the pilot's"),
-    "m-run-feedback": ("optional", "Run-level feedback: NOT-FIRED — feedback is carried, not fired here"),
-    "m-synthesis": ("optional", "Multi-arm cold-held synthesis: NOT-FIRED — the synthesis was the work"),
+    "m-schema-envelope": "Schema envelope: the reply is a single human comment, not a worker dispatch",
+    "m-two-way-door": "Two-way door: the reply names the pipeline 'supplemental by design' and 'reversible'",
+    "m-cynefin": "Cynefin context gate: the reply classifies the situation before choosing the path",
+    "m-rollback-ledger": "Rollback-note debt ledger: the reply names two open sync gaps on the record",
+    "m-context-sensing": "Context sensing: the reply sits with the live record before choosing the shape",
+    "m-optionality": "Optionality: the reply keeps the cherry-pick ready and the pipeline supplemental",
+    "m-calibration": "Calibration ledger: the reply's numbers are receipts, commitments are decisions",
+    "m-failure-triage": "Failure-type triage: the reply names the E8 conflict and sync gaps as open",
+    "m-red-team": "Red team: the reply carries the contradiction edge and the falsifier/discriminator",
+    "m-double-loop": "Double-loop escalation: the triage stamp is the same failure class, escalated",
+    "m-base-rate": "Base-rate sharpening: the reply cites 9/9 self-merges and 60,600 closed-unmerged",
+    "m-standardize": "Standardize and hold: the reply names the shape we will build to",
+    "m-poka-yoke": "Poka-Yoke: the reply names the lock-order rule, never the reverse",
+    "m-transactive": "Transactive memory: the reply routes expertise to kvnloo, xngg1021, 3oltan-seo",
+    "m-team-models": "Team mental models: the reply aligns the room on the elephant and Q1/Q2/Q3",
+    "m-pre-mortem": "Pre-mortem: the reply examines the failure case before the decision",
+    "m-a3": "A3: the reply is structured — record, receipts, asks answered in order",
+    "m-kata": "Improvement Kata: the reply commits to receipts, not promises",
+    "m-toc": "Theory of Constraints: the reply names the only bottleneck",
+    "m-lean-flow": "Lean Flow/JIT/Andon: the pipeline is never a gate, defects are visible receipts",
+    "m-ooda": "OODA: the reply observes, orients, decides, acts",
+    "m-lean-startup": "Lean Startup: the pilot and contour are named",
+    "m-senge": "Senge: the reply names the self-referential loop and the substrate",
+    "m-psych-safety": "Psychological safety: the reply thanks the room and names its silence",
+    "m-retro": "Retrospective: the reply is the retrospective, without blame",
+    "m-okrs": "OKRs: the reply states commitments with dates (Q3, January 1)",
+    "m-twi": "TWI: the reply names the shape so it can be repeated",
+    "m-3-prong": "3-prong envelope: the reply answers Q1/Q2/Q3",
+    "m-composition": "Composition check: NOT-FIRED by the reply — the check is happening now",
+    "m-meta-review": "Meta-review: NOT-FIRED — no verification cadence declared",
+    "m-src": "SRC Check S/T: NOT-FIRED — no rollback note or cadence edit",
+    "m-cadenced": "Consolidated cadenced event: NOT-FIRED — one-time answer, not a cadenced event",
+    "m-dispatch": "Schema-primed dispatch: NOT-FIRED — dispatch is the pipeline's, not the comment's",
+    "m-orchestrator": "Specialized orchestrator: NOT-FIRED — the orchestrator is the design",
+    "m-fold": "Single-writer fold: NOT-FIRED — the fold is the pipeline's design",
+    "m-fidelity": "Full-fidelity pipeline: NOT-FIRED — described, not executed here",
+    "m-multi-arm": "Mode-frame multi-arm: NOT-FIRED by the reply — the WASI cross-check was the work",
+    "m-probe": "Unaligned discovery probe: NOT-FIRED by the reply — the probe is the pilot's",
+    "m-run-feedback": "Run-level feedback: NOT-FIRED — feedback is carried, not fired here",
+    "m-synthesis": "Multi-arm cold-held synthesis: NOT-FIRED — the synthesis was the work",
 }
 
 
@@ -133,7 +137,8 @@ def main() -> int:
             "--payload-json", json.dumps(payload))
 
     # Stage 3: 40 claims, each bound to its own evidence anchor
-    for mid, (family, text) in MECH.items():
+    for mid, text in MECH.items():
+        family = family_of(mid)
         stance = "supports" if EVIDENCE[mid]["fired"] else "qualifies"
         run("--action", "add-claim", "--claim-id", mid, "--claim-type", "fact",
             "--locator", str(REPLY), "--stance", stance,
