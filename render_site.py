@@ -15,6 +15,9 @@ import markdown
 
 ROOT = Path(__file__).resolve().parent
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".github"}
+# Operational state files never render: upstream comment previews and etag/seen
+# bookkeeping are not site content.
+SKIP_FILES = {"bot/state.json", "bot/batch-state.json"}
 TEXT_EXTS = {".json", ".sh", ".txt"}
 
 CSS = """
@@ -143,7 +146,8 @@ def render_dir_indexes() -> int:
 def main() -> None:
     count = 0
     for path in sorted(ROOT.rglob("*")):
-        if any(part in SKIP_DIRS for part in path.parts) or not path.is_file():
+        rel = path.relative_to(ROOT).as_posix()
+        if any(part in SKIP_DIRS for part in path.parts) or rel in SKIP_FILES or not path.is_file():
             continue
         if path.suffix == ".md":
             render_markdown(path)

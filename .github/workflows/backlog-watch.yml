@@ -37,6 +37,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python3 render_site.py
-          git add -u -- . ':!bot/state.json'
+          git add -A -- . ':!bot/state.json' ':!bot/state.json.html'
           git diff --cached --quiet || git commit -m "chore(bot): backlog watch digest"
           git push

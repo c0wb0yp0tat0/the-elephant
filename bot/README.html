@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — the human-gated bot (private)</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — the human-gated bot</title><style>
 :root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
 @media (prefers-color-scheme: light) {
   :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
@@ -27,7 +27,7 @@ img { max-width:100%; }
 .dirlist { list-style:none; padding:0; }
 .dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
-</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — the human-gated bot (private)</h1>
+</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — the human-gated bot</h1>
 <p><strong>Purpose:</strong> watch <code>NousResearch/hermes-agent</code>'s backlog, run the rig's checks on what changed, and put a receipt-backed digest in front of the human gate. It never writes upstream.</p>
 <h2>Shape</h2>
 <ul>
@@ -48,7 +48,21 @@ python3 bot/backlog_watch.py --verify --record
 
 # dispatch the full seat battery (human-approved only)
 python3 bot/backlog_watch.py --dispatch-bench
+
+# execute human-approved commands (also runs in CI on every cron tick)
+python3 bot/backlog_watch.py --approve
 </code></pre>
+<h2>Gate commands (consumed idempotently by <code>--approve</code>)</h2>
+<ul>
+<li>On the watch issue (this repo, issue #1): <code>/approve &amp;lt;upstream-issue-number&amp;gt; [comment]</code> — the
+  body after the command is posted upstream only if the command is from the repo owner
+  (<code>c0wb0yp0tat0</code>). Consumed comment ids are recorded in <code>state.json</code>
+  (<code>consumed_approval_ids</code>); re-running never double-posts.</li>
+<li>On a batch issue (created by <code>batch_prep.py</code>, recorded in <code>bot/batch-state.json</code>
+  <code>batches</code>): <code>/packet &amp;lt;issue&amp;gt; approve|stack|hold</code> — the decision lands in
+  <code>batch-state.json</code> <code>processed</code> with the deciding comment id, and the batch issue gets a
+  confirmation comment. <code>/packet</code> commands on unrecorded issues are ignored.</li>
+</ul>
 <h2>State and outputs</h2>
 <ul>
 <li>State: <code>~/.hermes/state/backlog-watch.json</code> locally; in CI, <code>bot/state.json</code> is restored/saved with <code>actions/cache</code> (unique key per run, prefix restore) so tick-by-tick etag/seen-event updates never hit git. The committed <code>bot/state.json</code> is the seed; digests and receipts commit only on change.</li>
@@ -58,7 +72,7 @@ python3 bot/backlog_watch.py --dispatch-bench
 </ul>
 <h2>Verification contract</h2>
 <ul>
-<li>First run prints the baseline and creates the private issue.</li>
+<li>First run prints the baseline and creates the human-gate issue (#1).</li>
 <li>Second run is silent.</li>
 <li>A forced state change produces exactly one change report; <code>--replay-events FILE</code> replays a saved event list through the same path for deterministic tests.</li>
 <li>Upstream is never written.</li>
