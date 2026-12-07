@@ -2,38 +2,36 @@
   "baseline": false,
   "changes": [
     {
-      "from": [
-        "P2",
-        "area/compression",
-        "comp/agent",
-        "type/bug"
-      ],
-      "number": 165277,
-      "to": [
-        "P2",
-        "area/compression",
-        "area/sessions",
-        "comp/agent",
-        "type/bug"
-      ],
-      "type": "labels"
+      "number": 165429,
+      "state": "open",
+      "title": "Desktop renders a compacted (active=0) user message as a composer-styled card at the transcript tail",
+      "type": "new"
+    },
+    {
+      "action": "created",
+      "event": "comment",
+      "number": 165429,
+      "preview": "## Root cause found in localStorage\n\nConnected to the desktop renderer over CDP and scanned all 1,408 localStorage entries. The stale card's text was sitting in the **pending-submission store**, not in the transcript:\n\n```\nkey:   hermes.des",
+      "title": "Desktop renders a compacted (active=0) user message as a composer-styled card at the transcript tail",
+      "type": "activity",
+      "user": "yuhengliuleo"
     },
     {
       "from": 1,
-      "number": 165277,
-      "preview": "@phaladamou \n\nHey, sorry. I missed that you'd already linked a PR when I wrote that. No point in two. Keep yours, and I'll test it against the production summary that triggered this report and post the result there.\n\nIf the carrier-check te",
-      "to": 3,
+      "number": 165359,
+      "preview": "Checked this on current `main` in a live Desktop (redesigned shell, real gateway, real model). I could not reproduce it there:\n\n- **Default in-place compaction:** after `/compress`, one more turn, and an app restart, reopening the chat from",
+      "to": 2,
       "type": "comments",
-      "user": "mediaogre"
+      "user": "teknium1"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T07:06:20Z",
-  "item_count": 70,
+  "generated_at": "2026-12-07T08:04:31Z",
+  "item_count": 71,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "25 passed in 0.12s"
+      "signal": "25 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -44,7 +42,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 13,
-  "sha256": "1a00332898bf607f576cf1c1696fe2625716436a93125874f3c8ca18ff4127d4",
+  "search_count": 14,
+  "sha256": "1e1f3426eadaea0a6691fea9489f7983a4ed5d0ffe92dcd207b660c90ac720db",
   "tracked_count": 10
 }

@@ -31,38 +31,36 @@ img { max-width:100%; }
   &quot;baseline&quot;: false,
   &quot;changes&quot;: [
     {
-      &quot;from&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;comp/agent&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;number&quot;: 165277,
-      &quot;to&quot;: [
-        &quot;P2&quot;,
-        &quot;area/compression&quot;,
-        &quot;area/sessions&quot;,
-        &quot;comp/agent&quot;,
-        &quot;type/bug&quot;
-      ],
-      &quot;type&quot;: &quot;labels&quot;
+      &quot;number&quot;: 165429,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Desktop renders a compacted (active=0) user message as a composer-styled card at the transcript tail&quot;,
+      &quot;type&quot;: &quot;new&quot;
+    },
+    {
+      &quot;action&quot;: &quot;created&quot;,
+      &quot;event&quot;: &quot;comment&quot;,
+      &quot;number&quot;: 165429,
+      &quot;preview&quot;: &quot;## Root cause found in localStorage\n\nConnected to the desktop renderer over CDP and scanned all 1,408 localStorage entries. The stale card&#x27;s text was sitting in the **pending-submission store**, not in the transcript:\n\n```\nkey:   hermes.des&quot;,
+      &quot;title&quot;: &quot;Desktop renders a compacted (active=0) user message as a composer-styled card at the transcript tail&quot;,
+      &quot;type&quot;: &quot;activity&quot;,
+      &quot;user&quot;: &quot;yuhengliuleo&quot;
     },
     {
       &quot;from&quot;: 1,
-      &quot;number&quot;: 165277,
-      &quot;preview&quot;: &quot;@phaladamou \n\nHey, sorry. I missed that you&#x27;d already linked a PR when I wrote that. No point in two. Keep yours, and I&#x27;ll test it against the production summary that triggered this report and post the result there.\n\nIf the carrier-check te&quot;,
-      &quot;to&quot;: 3,
+      &quot;number&quot;: 165359,
+      &quot;preview&quot;: &quot;Checked this on current `main` in a live Desktop (redesigned shell, real gateway, real model). I could not reproduce it there:\n\n- **Default in-place compaction:** after `/compress`, one more turn, and an app restart, reopening the chat from&quot;,
+      &quot;to&quot;: 2,
       &quot;type&quot;: &quot;comments&quot;,
-      &quot;user&quot;: &quot;mediaogre&quot;
+      &quot;user&quot;: &quot;teknium1&quot;
     }
   ],
   &quot;event_status&quot;: 200,
-  &quot;generated_at&quot;: &quot;2026-12-07T07:06:20Z&quot;,
-  &quot;item_count&quot;: 70,
+  &quot;generated_at&quot;: &quot;2026-12-07T08:04:31Z&quot;,
+  &quot;item_count&quot;: 71,
   &quot;receipts&quot;: {
     &quot;proto&quot;: {
       &quot;exit&quot;: 0,
-      &quot;signal&quot;: &quot;25 passed in 0.12s&quot;
+      &quot;signal&quot;: &quot;25 passed in 0.10s&quot;
     },
     &quot;read-restore&quot;: {
       &quot;exit&quot;: 0,
@@ -73,8 +71,8 @@ img { max-width:100%; }
       &quot;signal&quot;: &quot;RESULT: CASE-TABLE-PASS&quot;
     }
   },
-  &quot;search_count&quot;: 13,
-  &quot;sha256&quot;: &quot;1a00332898bf607f576cf1c1696fe2625716436a93125874f3c8ca18ff4127d4&quot;,
+  &quot;search_count&quot;: 14,
+  &quot;sha256&quot;: &quot;1e1f3426eadaea0a6691fea9489f7983a4ed5d0ffe92dcd207b660c90ac720db&quot;,
   &quot;tracked_count&quot;: 10
 }
 </code></pre></article></main></body></html>
