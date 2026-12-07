@@ -459,3 +459,53 @@ def test_tool_registry_snapshot_is_deep():
     snap["patch"]["meta"]["strategy"] = "MUTATED"
     _, again = reg.snapshot()
     assert again["patch"]["meta"]["strategy"] == "block_anchor"
+
+
+# --- xngg1021 review regressions: cross-thread FTS visibility + constructor aliasing ---
+
+def test_failure_index_cross_thread_visibility():
+    """Rows added by one worker must be visible to another (shared connection)."""
+    import threading
+    idx = FailureIndex()
+    barrier = threading.Barrier(2)
+    seen = {}
+
+    def worker_a():
+        barrier.wait()
+        idx.add("thread-a: boom [Errno 2]", "fix-a", "u", "a")
+        seen["a"] = idx.search("thread-a") != []
+
+    def worker_b():
+        barrier.wait()
+        idx.add("thread-b: crash [Errno 28]", "fix-b", "u", "b")
+        # The old per-thread :memory: design returned [] here.
+        seen["b"] = idx.search("thread-a") != []
+        seen["c"] = idx.search("thread-b") != []
+
+    t1 = threading.Thread(target=worker_a)
+    t2 = threading.Thread(target=worker_b)
+    t1.start(); t2.start(); t1.join(); t2.join()
+    assert seen == {"a": True, "b": True, "c": True}
+    # And a post-hoc lookup from the main thread sees both rows.
+    assert len(idx.lookup("thread-a: boom [Errno 2]")) == 1
+    assert len(idx.lookup("thread-b: crash [Errno 28]")) == 1
+
+
+def test_versioned_store_constructor_does_not_alias_input():
+    data = {"tools": {"patch": {"meta": {"strategy": "block_anchor"}}}}
+    store = VersionedStore(data)
+    data["tools"]["patch"]["meta"]["strategy"] = "MUTATED"
+    gen, out = store.read()
+    assert out["tools"]["patch"]["meta"]["strategy"] == "block_anchor"
+    # Mutating the returned copy must not reach the store either.
+    out["tools"]["patch"]["meta"]["strategy"] = "ALSO-MUTATED"
+    _, again = store.read()
+    assert again["tools"]["patch"]["meta"]["strategy"] == "block_anchor"
+
+
+def test_tool_registry_constructor_does_not_alias_input():
+    tools = {"patch": {"meta": {"strategy": "block_anchor"}}}
+    reg = ToolRegistry(tools)
+    tools["patch"]["meta"]["strategy"] = "MUTATED"
+    _, snap = reg.snapshot()
+    assert snap["patch"]["meta"]["strategy"] == "block_anchor"

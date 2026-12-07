@@ -32,7 +32,7 @@ class Reorder(ConcurrencyError):
 
 class VersionedStore:
     def __init__(self, data):
-        self._data = data
+        self._data = copy.deepcopy(data)
         self._generation = 0
         self._lock = threading.Lock()
 
@@ -65,7 +65,7 @@ class VersionedStore:
 
 class ToolRegistry:
     def __init__(self, tools=None):
-        self._tools = dict(tools or {})
+        self._tools = copy.deepcopy(dict(tools or {}))
         self._generation = 0
         self._lock = threading.Lock()
 
