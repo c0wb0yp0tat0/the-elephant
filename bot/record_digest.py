@@ -26,6 +26,9 @@ def main() -> int:
     digest = json.loads(digest_path.read_text(encoding="utf-8"))
     sha = hashlib.sha256(digest_path.read_bytes()).hexdigest()
     short = sha[:12]
+    # Machine-path-free locator: the ledger stores repo-relative references,
+    # never rig absolutes, so committed exports cannot leak host paths.
+    digest_relative = digest_path.relative_to(ROOT).as_posix()
     ark = shlex.split(os.environ.get("ARK", shutil.which("academic-research-kernel") or "academic-research-kernel"))
     db = str(Path(__file__).resolve().parent / "ledger.db")
 
@@ -36,7 +39,7 @@ def main() -> int:
         return out.stdout
 
     run("--action", "register-artifact", "--artifact-id", f"digest-{short}",
-        "--artifact-kind", "computation_artifact", "--locator", str(digest_path),
+        "--artifact-kind", "computation_artifact", "--locator", digest_relative,
         "--payload-json", json.dumps({
             "expression": "sha256 of the backlog watch digest",
             "result": sha,
@@ -45,7 +48,7 @@ def main() -> int:
             "inputs": {"changes": len(digest.get("changes", [])), "items": digest.get("item_count", 0)},
         }))
     run("--action", "add-claim", "--claim-id", f"D{short}", "--claim-type", "decision",
-        "--locator", str(digest_path), "--stance", "supports",
+        "--locator", digest_relative, "--stance", "supports",
         "--text", f"Backlog digest {short} requires human review before any upstream action.",
         "--artifact-id", f"digest-{short}")
     run("--action", "record-decision", "--decision-id", f"d-{short}",
