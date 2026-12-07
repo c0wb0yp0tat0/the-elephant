@@ -69,7 +69,8 @@ def main() -> int:
         "digest_sha256": sha,
         "run_record": "run-record.md",
         "run_record_sha256": run_record_sha,
-        "mechanisms": {"fired": fired, "required": 40},
+        "mechanisms": {"fired": fired, "required": 40,
+                "note": "table count from run-record.md; the strict reply-anchored cross-check is the rig's kernel/40-8-reply-strict.py (a measurement, not this table)"},
         "kernel": {
             "ceg_valid": bool(ceg.get("valid")),
             "decisions_valid": bool(decisions.get("valid")),

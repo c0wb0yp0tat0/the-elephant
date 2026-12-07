@@ -205,6 +205,14 @@ def render_issue_body(packets: list[dict], generated_at: str, batch_rel: str) ->
     return body
 
 
+def find_reusable_batch(state: dict, numbers: list[int]) -> int | None:
+    """An open recorded batch issue for the exact packet set, if any."""
+    for no, meta in (state.get("batches") or {}).items():
+        if meta.get("packets") == numbers and meta.get("open", True):
+            return int(no)
+    return None
+
+
 def load_state() -> dict:
     if not STATE_PATH.exists():
         return {"processed": {}}
@@ -294,11 +302,7 @@ def main() -> int:
         # Reuse an open batch issue created for this exact packet set: the
         # issue number is recorded in state, so re-running batch_prep.py
         # never opens a duplicate review issue.
-        reuse = None
-        for _no, meta in state["batches"].items():
-            if meta.get("packets") == numbers and meta.get("open", True):
-                reuse = int(_no)
-                break
+        reuse = find_reusable_batch(state, numbers)
         if reuse is None:
             issue_body = render_issue_body(packets, generated_at, f"bot/batches/batch-{stamp}.md")
             out = _run(["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST",

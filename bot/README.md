@@ -7,7 +7,7 @@
 - **Event/schedule:** GitHub Actions cron (`.github/workflows/backlog-watch.yml`) or a local `no_agent` cron. The watchdog is silent when idle.
 - **Read:** authenticated `gh api` against the upstream repo — tracked issues/PRs plus `tool/memory` and `area/compression` searches.
 - **Diff:** state-file snapshot; only changes print. First run baselines and announces.
-- **Verify:** the rig's instruments run on change — read-restore envelope, WASI case table, DP1–DP3 probe. Logs land in `bot/receipts/`.
+- **Verify:** the rig's instruments run on change — read-restore envelope (portable-instrument-kit `RUN.sh`), WASI case table (enforcement-evidence `xcheck.py`), proto battery. Logs land in `bot/receipts/`. In CI all three run from pinned-ref checkouts; locally they run from the rig's kit clones (`ELEPHANT_READ_RESTORE_KIT` / `ELEPHANT_ENFORCEMENT_KIT` / `KVNLOO_PLUGIN_CORE` override).
 - **Kernel:** `record_digest.py` registers the digest as a computation artifact, adds a decision claim, and exports CEG + decision-ledger receipts to `bot/receipts/`.
 - **Human gate:** a private GitHub issue in this repo, assigned to `@c0wb0yp0tat0`, updated only on changes. No Telegram, no extra dashboard.
 - **Upstream:** read-only. No comments, labels, closes, assignments, or PRs on `NousResearch/hermes-agent`.
@@ -34,6 +34,9 @@ python3 bot/backlog_watch.py --approve
   body after the command is posted upstream only if the command is from the repo owner
   (`c0wb0yp0tat0`). Consumed comment ids are recorded in `state.json`
   (`consumed_approval_ids`); re-running never double-posts.
+  **Leg B ownership:** the CI `GITHUB_TOKEN` is scoped to this repo and cannot post to
+  `NousResearch/hermes-agent`; a Leg B command in CI fails loudly with this note. The posting
+  Leg B lives on the rig, running `--approve` with an upstream-scoped fine-grained PAT.
 - On a batch issue (created by `batch_prep.py`, recorded in `bot/batch-state.json`
   `batches`): `/packet <issue> approve|stack|hold` — the decision lands in
   `batch-state.json` `processed` with the deciding comment id, and the batch issue gets a

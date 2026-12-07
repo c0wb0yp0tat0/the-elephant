@@ -15,6 +15,24 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Instrument kit — enforcement-evidence (pinned ref)
+        uses: actions/checkout@v4
+        with:
+          repository: c0wb0yp0tat0/enforcement-evidence
+          ref: bb645530969df0baa1b5139ad77ac5e8d743c5d1
+          path: enforcement-evidence
+      - name: Instrument kit — portable-instrument-kit (pinned ref)
+        uses: actions/checkout@v4
+        with:
+          repository: c0wb0yp0tat0/portable-instrument-kit
+          ref: 863ef9051868cfec5bcad174bddb5afb77ce62a7
+          path: portable-instrument-kit
+      - name: Partner plugin — hermes-memory-chain (pinned ref)
+        uses: actions/checkout@v4
+        with:
+          repository: kvnloo/hermes-memory-chain
+          ref: 54225890294f35b7a5c9e13372a192929689a9de
+          path: hermes-memory-chain
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -31,6 +49,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ARK: academic-research-kernel
+          ELEPHANT_READ_RESTORE_KIT: ${{ github.workspace }}/portable-instrument-kit/kit
+          ELEPHANT_ENFORCEMENT_KIT: ${{ github.workspace }}/enforcement-evidence/kit/wasm
+          KVNLOO_PLUGIN_CORE: ${{ github.workspace }}/hermes-memory-chain/memory-chain
         run: python3 bot/backlog_watch.py --state bot/state.json --verify --record --approve
       - name: Commit digest + receipts
         run: |

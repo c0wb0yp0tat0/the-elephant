@@ -18,3 +18,8 @@ kernel/bot-guidance-evidence.json
 kernel/*-ceg.json.html
 kernel/*-decisions.json.html
 kernel/*-evidence.json.html
+
+# CI instrument-kit checkouts (pinned refs, runner-local)
+enforcement-evidence/
+portable-instrument-kit/
+hermes-memory-chain/

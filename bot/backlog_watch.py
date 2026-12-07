@@ -117,7 +117,10 @@ def diff(prev: dict, curr: dict) -> list[dict]:
             changes.append({"type": "state", "number": snap["number"], "from": old["state"], "to": snap["state"]})
         if old["labels"] != snap["labels"]:
             changes.append({"type": "labels", "number": snap["number"], "from": old["labels"], "to": snap["labels"]})
-        if old["comments"] != snap["comments"]:
+        if old["comments"] != snap["comments"] or (
+            old.get("last_comment_id") is not None
+            and old.get("last_comment_id") != snap.get("last_comment_id")
+        ):
             changes.append({
                 "type": "comments", "number": snap["number"],
                 "from": old["comments"], "to": snap["comments"],
@@ -410,7 +413,13 @@ def post_upstream_comment(number: int, body: str) -> dict:
         capture_output=True, text=True, timeout=90,
     )
     if out.returncode != 0:
-        raise RuntimeError(f"upstream comment failed: {out.stderr.strip()}")
+        err = (out.stderr or out.stdout or "").strip()
+        raise RuntimeError(
+            f"upstream comment failed (rc={out.returncode}): {err[:300]}\n"
+            "Leg B needs upstream-scoped credentials (fine-grained PAT with issues:write on "
+            "NousResearch/hermes-agent). The CI GITHUB_TOKEN is scoped to this repo only - "
+            "run --approve from the rig, where the upstream-scoped credential lives."
+        )
     comment = json.loads(out.stdout)
     return {"id": comment["id"], "url": comment["html_url"], "created_at": comment["created_at"]}
 
@@ -530,8 +539,12 @@ def main() -> int:
         if not args.no_issue:
             if state.get("issue_number") is None:
                 state["issue_number"] = create_issue(body)
-            else:
+                state["last_posted_digest_sha"] = digest_sha
+            elif state.get("last_posted_digest_sha") != digest_sha:
                 comment_issue(state["issue_number"], body)
+                state["last_posted_digest_sha"] = digest_sha
+            else:
+                print("[issue] digest already posted; skipping duplicate comment")
         print(body)
         print(f"\n[report written to {report_path}]")
 

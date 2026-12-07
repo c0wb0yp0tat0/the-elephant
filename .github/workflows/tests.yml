@@ -22,4 +22,4 @@ jobs:
       - name: Run the suite (proto + conversions)
         run: |
           pip install -q pytest
-          KVNLOO_PLUGIN_CORE="$GITHUB_WORKSPACE/hermes-memory-chain/memory-chain" python3 -m pytest proto conversions/54572-fuzzy-guard -q --no-header -p no:cacheprovider
+          KVNLOO_PLUGIN_CORE="$GITHUB_WORKSPACE/hermes-memory-chain/memory-chain" python3 -m pytest proto conversions/54572-fuzzy-guard bot -q --no-header -p no:cacheprovider

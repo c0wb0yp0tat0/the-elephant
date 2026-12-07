@@ -14,7 +14,8 @@ import re
 import markdown
 
 ROOT = Path(__file__).resolve().parent
-SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".github"}
+SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".github",
+          "enforcement-evidence", "portable-instrument-kit", "hermes-memory-chain"}
 # Operational state files never render: upstream comment previews and etag/seen
 # bookkeeping are not site content.
 SKIP_FILES = {"bot/state.json", "bot/batch-state.json"}
