@@ -2,28 +2,38 @@
   "baseline": false,
   "changes": [
     {
-      "number": 165359,
-      "state": "open",
-      "title": "[Bug]: Desktop transcript reads the stored (ancestor) session id forever \u2014 long-running chats freeze at pre-compaction content after restart",
-      "type": "new"
+      "from": [
+        "P2",
+        "area/compression",
+        "comp/agent",
+        "type/bug"
+      ],
+      "number": 165277,
+      "to": [
+        "P2",
+        "area/compression",
+        "area/sessions",
+        "comp/agent",
+        "type/bug"
+      ],
+      "type": "labels"
     },
     {
-      "action": "created",
-      "event": "comment",
-      "number": 165359,
-      "preview": "Additional data point from the same environment (author follow-up): the desktop sidebar compounds the freeze, because the sessions list API (`hermes_cli/web_routers/sessions.py`, ~line 408) returns the `sessions.title` column and never `dis",
-      "title": "[Bug]: Desktop transcript reads the stored (ancestor) session id forever \u2014 long-running chats freeze at pre-compaction content after restart",
-      "type": "activity",
-      "user": "rickchangtw"
+      "from": 1,
+      "number": 165277,
+      "preview": "@phaladamou \n\nHey, sorry. I missed that you'd already linked a PR when I wrote that. No point in two. Keep yours, and I'll test it against the production summary that triggered this report and post the result there.\n\nIf the carrier-check te",
+      "to": 3,
+      "type": "comments",
+      "user": "mediaogre"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T06:50:55Z",
+  "generated_at": "2026-12-07T07:06:20Z",
   "item_count": 70,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "25 passed in 0.17s"
+      "signal": "25 passed in 0.12s"
     },
     "read-restore": {
       "exit": 0,
@@ -35,6 +45,6 @@
     }
   },
   "search_count": 13,
-  "sha256": "190191ed5518dc4ba0c9d25556bee32b7f31faaed3f128c2440e44ea0f2e7f60",
+  "sha256": "1a00332898bf607f576cf1c1696fe2625716436a93125874f3c8ca18ff4127d4",
   "tracked_count": 10
 }
