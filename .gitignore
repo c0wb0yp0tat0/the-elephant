@@ -42,3 +42,12 @@ conversions/54572-fuzzy-guard/conversion-54572-ledger.db
 conversions/54572-fuzzy-guard/conversion-54572-ceg.json
 conversions/54572-fuzzy-guard/conversion-54572-decisions.json
 conversions/54572-fuzzy-guard/conversion-54572-ledger.db
+
+# bot runtime state — the ops-state ledger owns this, never main
+bot/state.json
+bot/batch-state.json
+bot/outbox/
+bot/receipts/
+bot/reports/
+bot/batches/
+_site/
