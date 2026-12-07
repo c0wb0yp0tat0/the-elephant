@@ -403,3 +403,59 @@ def test_derived_revoke_with_tombstones(tmp_path):
     assert reg.is_revoked("b")
     with pytest.raises(RevokedWrite):
         tomb.assert_writable("src")
+
+
+# --- Day-1 audit regressions: threads, unicode FTS, torn tail, deepcopy ---
+
+def test_failure_index_thread_safe(tmp_path):
+    import threading
+    idx = FailureIndex()
+    barrier = threading.Barrier(2)
+    errors = []
+
+    def worker(tag, sig):
+        try:
+            barrier.wait()
+            idx.add(sig, "fix-" + tag, "u", tag)
+            assert idx.search(sig) != []
+        except Exception as e:  # pragma: no cover
+            errors.append(e)
+
+    t1 = threading.Thread(target=worker, args=("a", "thread-a: boom [Errno 2]"))
+    t2 = threading.Thread(target=worker, args=("b", "thread-b: boom [Errno 2]"))
+    t1.start(); t2.start(); t1.join(); t2.join()
+    assert errors == []
+
+
+def test_fts_unicode_and_mixed_tokens():
+    idx = FailureIndex()
+    idx.add("中文错误: 找不到文件", "fix1", "kvnloo", "z1")
+    idx.add("缓存写入失败 123abc", "fix2", "kvnloo", "z2")
+    assert idx.search("中文错误") and idx.search("123abc")  # was 0 hits before
+    assert idx.search("缓存写入失败 123abc")[0]["ref"] == "z2"
+
+
+def test_fts_line_number_change_documented_limit():
+    # A changed line number in a stack trace changes the tokens -> AND query
+    # misses; the exact-lookup fallback is what catches it (documented limit).
+    idx = FailureIndex()
+    sig = "FileNotFoundError: [Errno 2] No such file or directory, line 42"
+    idx.add(sig, "guard", "kvnloo", "s0")
+    assert idx.lookup(sig)  # exact lookup still recovers
+    assert idx.search("... line 43") == []  # known: token-AND recall limit
+
+
+def test_tombstones_survive_torn_tail_append(tmp_path):
+    path = tmp_path / "t.jsonl"
+    path.write_text('{"ref": "a", "reason": "r1", "origin": "u"}', encoding="utf-8")  # no trailing newline
+    tomb = Tombstones(path)
+    tomb.revoke("b", "r2", "u")
+    assert [r["ref"] for r in tomb.rows()] == ["a", "b"]
+
+
+def test_tool_registry_snapshot_is_deep():
+    reg = ToolRegistry({"patch": {"meta": {"strategy": "block_anchor"}}})
+    gen, snap = reg.snapshot()
+    snap["patch"]["meta"]["strategy"] = "MUTATED"
+    _, again = reg.snapshot()
+    assert again["patch"]["meta"]["strategy"] == "block_anchor"

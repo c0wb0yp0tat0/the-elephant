@@ -36,10 +36,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install WasmEdge (WASI table prerequisite)
+      - name: Install WasmEdge 0.18.1 (pinned tarball + sha256)
         run: |
-          curl -sSf https://raw.githubusercontent.com/WasmEdge/WasmEdge/master/utils/install.sh | bash
-          ~/.wasmedge/bin/wasmedge --version
+          curl -fsSL -o /tmp/wasmedge.tar.gz \
+            https://github.com/WasmEdge/WasmEdge/releases/download/0.18.1/WasmEdge-0.18.1-ubuntu20.04_x86_64.tar.gz
+          echo "c55574ab932298b0c15ebe108f401a324a2b06e1e30ba426253db2d921893603  /tmp/wasmedge.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.wasmedge"
+          tar -xzf /tmp/wasmedge.tar.gz -C "$HOME/.wasmedge" --strip-components=1
+          "$HOME/.wasmedge/bin/wasmedge" --version
       - name: Restore watch state
         uses: actions/cache@v4
         with:
@@ -65,4 +69,5 @@ jobs:
           git checkout -B ops-state origin/ops-state
           git add -A -- .
           git diff --cached --quiet || git commit -m "chore(bot): backlog watch digest"
+          git pull --rebase origin ops-state || true
           git push origin ops-state

@@ -19,6 +19,13 @@ class Tombstones:
     def revoke(self, ref: str, reason: str, origin: str) -> dict:
         row = {"ref": ref, "reason": reason, "origin": origin}
         with _LOCK:
+            # A newline-less torn tail must not swallow the new revocation:
+            # ensure the file ends with a line break before appending.
+            if self.path.exists():
+                tail = self.path.read_bytes()
+                if tail and not tail.endswith(b"\n"):
+                    with self.path.open("ab") as fh:
+                        fh.write(b"\n")
             with self.path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row, sort_keys=True) + "\n")
         return row

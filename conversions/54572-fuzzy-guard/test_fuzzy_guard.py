@@ -89,3 +89,24 @@ def test_global_reindent_still_passes_floor():
     region = "if ok:\n    log()\n    transfer()"
     pattern = "if ok:\n  log()\n  transfer()"  # whole-block re-indent: legit drift
     assert normalized_similarity(region, pattern) >= 0.90
+
+
+# --- Day-1 audit: measured known limits (documented, not gated on) ---
+
+def test_known_limits_measured_char_ratio_scores():
+    # Character-ratio similarity cannot distinguish inverted semantics. These
+    # scores are the measured evidence; the fix is a transactional
+    # guarded-patch design for write authorization, NOT this floor. Kept as
+    # documentation-as-test so the numbers stay in view.
+    from fuzzy_guard_core import normalized_similarity
+    assert normalized_similarity("if ok:\n    a()\n    b()\n    c()\n    d()\n    e()\n",
+                                 "if not ok:\n    a()\n    b()\n    c()\n    d()\n    e()\n") > 0.95  # measured 0.958
+    assert normalized_similarity('"x²"', '"x2"') >= 0.99  # NFKC literal equivalence
+    assert normalized_similarity('"a  b"', '"a b"') >= 0.99
+
+
+def test_first_line_indentation_significant():
+    from fuzzy_guard_core import normalized_similarity
+    a = "\n    tick()\nreset()\n\n"
+    b = "tick()\nreset()"
+    assert normalized_similarity(a, b) < 1.0  # was 1.0 before the strip() fix

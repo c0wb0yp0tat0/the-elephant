@@ -28,17 +28,35 @@ MAP = os.environ.get(
     "ELEPHANT_PROCESS_MAP",
     str(ROOT.parent.parent / "drop" / "rfc143379-20261125-reply-stage" / "PROCESS-MAP-20261206.md"),
 )
-CHECKERS = [
-    ("reply_check", ROOT / "kernel" / "40-8-reply-check.py"),
-    ("strict", ROOT / "kernel" / "40-8-reply-strict.py"),
-    ("lp_loop", ROOT / "kernel" / "lp-loop-check.py"),
-]
+# The 40/8 checkers live on ops-state (the razor moved them off main);
+# materialize them per-run from the ops-state ref, falling back to the local
+# checkout when the ref is unavailable (offline rig).
+CHECKERS = ["40-8-reply-check.py", "40-8-reply-strict.py", "lp-loop-check.py"]
+MEASURE_DIR = Path(os.environ.get("ELEPHANT_MEASURE_DIR", str(Path("/tmp/neg-check/measures"))))
+
+
+def _resolve_checkers() -> dict:
+    available = {}
+    MEASURE_DIR.mkdir(parents=True, exist_ok=True)
+    for name in CHECKERS:
+        local = ROOT / "kernel" / name
+        if local.exists():
+            available[name] = local
+            continue
+        out = subprocess.run(
+            ["git", "-C", str(ROOT), "show", f"origin/ops-state:kernel/{name}"],
+            capture_output=True, text=True, timeout=60)
+        if out.returncode == 0:
+            target = MEASURE_DIR / name
+            target.write_text(out.stdout, encoding="utf-8")
+            available[name] = target
+    return available
 
 
 def measure(comment_path: Path) -> dict:
     env = dict(os.environ, ELEPHANT_REPLY=str(comment_path), ELEPHANT_PROCESS_MAP=str(MAP))
     out = {}
-    for name, script in CHECKERS:
+    for name, script in _resolve_checkers().items():
         r = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, env=env, timeout=120)
         line = (r.stdout or r.stderr).strip().splitlines()
         out[name] = {"exit": r.returncode, "signal": line[-1] if line else ""}

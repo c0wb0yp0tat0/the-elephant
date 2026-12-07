@@ -385,8 +385,8 @@ def parse_packet_comments(comments: list[dict], owner: str = "c0wb0yp0tat0") -> 
             if not line.startswith("/packet"):
                 continue
             parts = line.split()
-            if len(parts) < 3:
-                continue
+            if len(parts) != 3:
+                continue  # trailing tokens after the verb are rejected
             try:
                 number = int(parts[1])
             except ValueError:
@@ -592,7 +592,15 @@ def main() -> int:
         # (status approve/stack/hold) with the consuming comment id recorded.
         now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         batch_state_path = ROOT / "bot" / "batch-state.json"
-        consumed_packets = set(state.get("consumed_packet_ids", []))
+        # Consumption must survive a cache miss: comment ids already recorded in
+        # the committed batch-state ledger are consumed, even if the evictable
+        # state.json cache no longer lists them.
+        _bst = json.loads(batch_state_path.read_text(encoding="utf-8")) if batch_state_path.exists() else {}
+        committed_ids = {
+            v.get("packet_comment_id") for v in (_bst.get("processed") or {}).values()
+            if v.get("packet_comment_id")
+        }
+        consumed_packets = set(state.get("consumed_packet_ids", [])) | committed_ids
         for p in scan_packets(batch_state_path, consumed_packets):
             bst = json.loads(batch_state_path.read_text(encoding="utf-8")) if batch_state_path.exists() else {}
             key = str(p["number"])

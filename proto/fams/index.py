@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import threading
 
-_FTS_TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*|[0-9]+")
+_FTS_TOKEN = re.compile(r"[^\W_]\w*|\d+", re.UNICODE)
 
 
 def fts5_phrase_query(signature: str) -> str:
@@ -20,9 +21,23 @@ def fts5_phrase_query(signature: str) -> str:
 
 
 class FailureIndex:
+    """FTS5 failure index with a per-thread in-memory connection.
+
+    sqlite3 :memory: connections are not shareable across threads; each
+    worker gets its own connection with the same schema.
+    """
+
     def __init__(self):
-        self.db = sqlite3.connect(":memory:")
-        self.db.execute("CREATE VIRTUAL TABLE failures USING fts5(signature, fix, owner, ref)")
+        self._local = threading.local()
+
+    @property
+    def db(self):
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            conn = sqlite3.connect(":memory:")
+            conn.execute("CREATE VIRTUAL TABLE failures USING fts5(signature, fix, owner, ref)")
+            self._local.conn = conn
+        return conn
 
     def add(self, signature: str, fix: str, owner: str, ref: str) -> None:
         self.db.execute("INSERT INTO failures(signature, fix, owner, ref) VALUES (?,?,?,?)", (signature, fix, owner, ref))

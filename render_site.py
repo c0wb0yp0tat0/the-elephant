@@ -103,9 +103,10 @@ def rewrite_links(body: str) -> str:
 
 def render_markdown(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
-    # Escape raw HTML in the source before rendering: repo docs may embed
-    # upstream text (bot digests) that must never pass tags through.
-    body = markdown.markdown(html.escape(text, quote=False), extensions=["tables", "fenced_code", "sane_lists"])
+    # No whole-doc pre-escape: sources are repo-trusted, and pre-escaping
+    # double-escapes fenced code and breaks '>' blockquotes. Untrusted
+    # upstream fields are escaped at the source (backlog_watch.render_markdown).
+    body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
     body = rewrite_links(body)
     rel = path.relative_to(ROOT)
     path.with_suffix(".html").write_text(page(title_for(text, path.stem), body, rel), encoding="utf-8")

@@ -38,3 +38,7 @@ kernel/40-8-findings-ledger.db
 kernel/40-8-within-kernel-ledger.db
 kernel/bot-guidance-ledger.db
 conversions/54572-fuzzy-guard/conversion-54572-ledger.db
+
+conversions/54572-fuzzy-guard/conversion-54572-ceg.json
+conversions/54572-fuzzy-guard/conversion-54572-decisions.json
+conversions/54572-fuzzy-guard/conversion-54572-ledger.db

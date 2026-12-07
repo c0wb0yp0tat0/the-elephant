@@ -323,7 +323,9 @@ files = ["README.md",".gitignore","render_site.py","LICENSE",
          "conversions/54572-fuzzy-guard/test_fuzzy_guard.py",
          ".github/workflows/backlog-watch.yml",
          ".github/workflows/pin-check.yml",
-         ".github/workflows/tests.yml"]
+         ".github/workflows/tests.yml",
+         ".github/workflows/site.yml",
+         "kernel/run.sh"]
 out = {"algorithm":"sha256","generated_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"files":{}}
 for rel in files:
     out["files"][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()
