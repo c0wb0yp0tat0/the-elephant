@@ -45,15 +45,26 @@ sha() { f=&quot;$1&quot;; [ -f &quot;$f&quot; ] || { echo &quot;sha: missing $f&
 
 CONV=&quot;$ROOT/conversions/54572-fuzzy-guard&quot;
 
-# Measure the cold test suite for real — never a hardcoded count.
-TESTS_SUMMARY=&quot;$(cd &quot;$CONV&quot; &amp;&amp; python3 -m pytest -q 2&gt;&amp;1 | tail -1)&quot;
-TESTS_COUNT=&quot;$(printf &#x27;%s&#x27; &quot;$TESTS_SUMMARY&quot; | sed -n &#x27;s/.*\([0-9][0-9]* passed\).*/\1/p&#x27;)&quot;
-[ -n &quot;$TESTS_COUNT&quot; ] || TESTS_COUNT=&quot;unmeasured: $TESTS_SUMMARY&quot;
+# Measure the cold test suite for real — with pytest&#x27;s exit code honored.
+set +e
+TESTS_SUMMARY=&quot;$(cd &quot;$CONV&quot; &amp;&amp; python3 -m pytest -q 2&gt;&amp;1)&quot;
+PY_RC=$?
+set -e
+if [ &quot;$PY_RC&quot; -ne 0 ]; then
+  echo &quot;COLD TESTS FAILED (rc=$PY_RC): $(printf &#x27;%s&#x27; &quot;$TESTS_SUMMARY&quot; | tail -1)&quot; &gt;&amp;2
+  exit 1
+fi
+TESTS_COUNT=&quot;$(printf &#x27;%s&#x27; &quot;$TESTS_SUMMARY&quot; | sed -n &#x27;s/.*[^0-9]\([0-9][0-9]*\) passed.*/\1/p&#x27; | tail -1)&quot;
+[ -n &quot;$TESTS_COUNT&quot; ] || TESTS_COUNT=&quot;unmeasured: $(printf &#x27;%s&#x27; &quot;$TESTS_SUMMARY&quot; | tail -1)&quot;
+
+# Core sha computed ONCE into a variable — a failing substitution must abort
+# (set -e does not see a failure swallowed inside --payload-json arguments).
+CORE_SHA=&quot;$(sha &quot;$CONV/fuzzy_guard_core.py&quot;)&quot; || { echo &quot;sha failed: cannot record the artifact&quot; &gt;&amp;2; exit 1; }
 
 # --- 1. The conversion artifact ---
 $K --action register-artifact --artifact-id &quot;conv-54572&quot; --artifact-kind &quot;computation_artifact&quot; \
   --locator &quot;$CONV&quot; \
-  --payload-json &quot;{\&quot;expression\&quot;:\&quot;sha256 of the fuzzy-guard conversion core\&quot;,\&quot;result\&quot;:\&quot;$(sha &quot;$CONV/fuzzy_guard_core.py&quot;)\&quot;,\&quot;verified\&quot;:true,\&quot;backend\&quot;:\&quot;sha256sum\&quot;,\&quot;inputs\&quot;:{\&quot;tests\&quot;:\&quot;$TESTS_COUNT\&quot;}}&quot;
+  --payload-json &quot;{\&quot;expression\&quot;:\&quot;sha256 of the fuzzy-guard conversion core\&quot;,\&quot;result\&quot;:\&quot;$CORE_SHA\&quot;,\&quot;verified\&quot;:true,\&quot;backend\&quot;:\&quot;sha256sum\&quot;,\&quot;inputs\&quot;:{\&quot;tests\&quot;:\&quot;$TESTS_COUNT\&quot;,\&quot;core_sha\&quot;:\&quot;$CORE_SHA\&quot;}}&quot;
 
 # --- 2. Evidence receipts ---
 $K --action register-artifact --artifact-id &quot;issue-54572&quot; --artifact-kind &quot;evidence_receipt&quot; \

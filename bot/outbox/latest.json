@@ -2,73 +2,29 @@
   "baseline": false,
   "changes": [
     {
-      "number": 164947,
-      "state": "open",
-      "title": "voice-live: long spoken requests lose their beginning when delegated",
-      "type": "new"
-    },
-    {
-      "number": 165047,
-      "state": "open",
-      "title": "[Feature]: Authenticated attachment admission and consent-controlled document processing",
-      "type": "new"
-    },
-    {
-      "number": 165079,
-      "state": "open",
-      "title": "Known-provider base_url skips /models probe; falls back to 256K even when endpoint metadata cache holds the correct window",
-      "type": "new"
-    },
-    {
-      "number": 165090,
-      "state": "open",
-      "title": "[Feature]: Raise or configure the four-job compression limit for concurrent sessions",
-      "type": "new"
-    },
-    {
-      "number": 165091,
-      "state": "open",
-      "title": "[Feature]: Public validation before a built-in compression candidate commits",
-      "type": "new"
-    },
-    {
-      "number": 165180,
-      "state": "open",
-      "title": "[Feature]: Public config schema API for memory provider plugins",
-      "type": "new"
-    },
-    {
-      "number": 165229,
-      "state": "open",
-      "title": "sync_status shows stale 'local_events' count after successful push",
-      "type": "new"
-    },
-    {
+      "from": 0,
       "number": 165237,
-      "state": "open",
-      "title": "Local endpoint probe-down falls through to hardcoded catalog ('qwen' \u2192 131072) with INFO-only logging \u2014 sessions compress at ~105k despite a 512K server",
-      "type": "new"
+      "preview": "Fix implemented, tested, and pushed to my fork \u2014 this account is at the repo's open-PR ceiling, so this is a handoff; the command to open it is at the end.\n\n**Branch:** `potoior:fix/165237-catalog-fallback-warning-forkbase` (commit `620554d",
+      "to": 1,
+      "type": "comments",
+      "user": "potoior"
     },
     {
-      "number": 165251,
-      "state": "open",
-      "title": "[Bug]: kanban stop-guard false protocol_violation after context compression prunes the terminal handoff call",
-      "type": "new"
-    },
-    {
+      "from": 0,
       "number": 165277,
-      "state": "open",
-      "title": "[Bug]: Compaction silently truncates summaries that quote the end marker",
-      "type": "new"
+      "preview": "I'd like to take this. Plan: implement the proposed positional anchoring at the four table sites (line-start matching for the end marker + delimiter in _strip_summary_prefix and micro_compaction, last occurrence in the carrier check), with ",
+      "to": 1,
+      "type": "comments",
+      "user": "phaladamou"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T03:00:00Z",
+  "generated_at": "2026-12-07T05:04:16Z",
   "item_count": 69,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "25 passed in 0.21s"
+      "signal": "25 passed in 0.13s"
     },
     "read-restore": {
       "exit": 0,
@@ -80,6 +36,6 @@
     }
   },
   "search_count": 12,
-  "sha256": "6dabc8a3ea168514613484f4b6232df5e965ef8d107487edfecfb42913ce5b91",
+  "sha256": "b00840d5e662c691ba36ec4bff01bf6f6531d47d7e654a1dcf181594e6114fb4",
   "tracked_count": 10
 }
