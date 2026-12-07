@@ -2,37 +2,21 @@
   "baseline": false,
   "changes": [
     {
-      "from": [
-        "P2",
-        "area/compression",
-        "provider/openai",
-        "provider/other",
-        "type/bug"
-      ],
+      "from": 2,
       "number": 164855,
-      "to": [
-        "P2",
-        "area/compression",
-        "ci-reviewed",
-        "provider/openai",
-        "provider/other",
-        "type/bug"
-      ],
-      "type": "labels"
-    },
-    {
-      "at": "2026-12-07T10:21:06Z",
-      "number": 164855,
-      "type": "updated"
+      "preview": "/review fix pushed (head `bd332fb5`):\n\n1. **`error_classifier.py`: explicit `context_window_exceeded` code lost to generic `INVALID_REQUEST_BODY` wording** \u2192 VALID, fixed in `bd332fb5`: the overflow-code check now precedes the malformed-bod",
+      "to": 3,
+      "type": "comments",
+      "user": "teknium1"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T10:32:38Z",
+  "generated_at": "2026-12-07T11:32:44Z",
   "item_count": 71,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "25 passed in 0.22s"
+      "signal": "25 passed in 0.14s"
     },
     "read-restore": {
       "exit": 0,
@@ -44,6 +28,6 @@
     }
   },
   "search_count": 14,
-  "sha256": "9c6900dfeeab423d03b8124f40b81b1084076c590dfb12089cd367a3d8eadfee",
+  "sha256": "9fe171af604df828c77546c7170c1ef6ba97a0cf93828f0cab1223b8415eb91a",
   "tracked_count": 10
 }
