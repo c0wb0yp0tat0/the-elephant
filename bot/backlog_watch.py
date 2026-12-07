@@ -620,12 +620,39 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--baseline", action="store_true")
     ap.add_argument("--verify", action="store_true")
+    ap.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="run read-only verification instruments, write receipts JSON to --receipts-file, and exit 0",
+    )
+    ap.add_argument(
+        "--receipts-file",
+        type=Path,
+        help="path to write receipts JSON (--verify-only) or load precomputed receipts JSON (without running --verify)",
+    )
     ap.add_argument("--record", action="store_true")
     ap.add_argument("--no-issue", action="store_true")
     ap.add_argument("--dispatch-bench", action="store_true")
     ap.add_argument("--replay-events", type=Path, help="test hook: read events from a JSON file instead of the API")
-    ap.add_argument("--approve", action="store_true", help="scan the human-gate issue for /approve commands and execute them")
+    ap.add_argument(
+        "--packets",
+        action="store_true",
+        help="scan recorded batch issues for repo-local /packet commands (no upstream write path)",
+    )
+    ap.add_argument(
+        "--approve",
+        action="store_true",
+        help="scan the human-gate issue for /approve commands and execute them (plus /packet)",
+    )
     args = ap.parse_args(argv)
+
+    if args.verify_only:
+        receipts = verify()
+        if args.receipts_file is not None:
+            write_json(args.receipts_file, receipts)
+        else:
+            print(json.dumps(receipts, indent=2, sort_keys=True))
+        return 0
 
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).date().isoformat()
     state = load_state(args.state)
@@ -702,7 +729,12 @@ def main(argv: list[str] | None = None) -> int:
         # rolling search results must not create new/left_scope churn. Only
         # genuinely new items (created after the baseline) are added above.
 
-    receipts = verify() if (baseline or changes) and args.verify else {}
+    if (baseline or changes) and args.verify:
+        receipts = verify()
+    elif (baseline or changes) and args.receipts_file is not None:
+        receipts = json.loads(args.receipts_file.read_text(encoding="utf-8"))
+    else:
+        receipts = {}
     digest = {
         "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "item_count": len(current_items),
@@ -756,7 +788,7 @@ def main(argv: list[str] | None = None) -> int:
                 if not leg_b_ok:
                     for a in pending_approvals:
                         print(
-                            f"[approve #{a['number']}] Leg B disabled in this environment "
+                            f"[approve #{a['number']}] upstream write not permitted "
                             f"({leg_b_reason}); command stays pending for the rig"
                         )
                 else:
@@ -790,7 +822,7 @@ def main(argv: list[str] | None = None) -> int:
                                     pass
                                 first_line = str(exc).splitlines()[0]
                                 print(
-                                    f"[approve #{number}] Leg B skipped ({first_line}); "
+                                    f"[approve #{number}] upstream write not permitted ({first_line}); "
                                     "remaining /approve commands stay pending for the rig"
                                 )
                                 break
@@ -811,8 +843,12 @@ def main(argv: list[str] | None = None) -> int:
                         else:
                             print(f"[approve #{number}] action '{action}' not implemented; only 'comment' is supported")
         state["consumed_approval_ids"] = sorted(consumed_approvals)
-        # /packet leg: the batch gate. Decisions land in batch-state.json
-        # with canonical status (approved/stack/hold) and durable comment IDs.
+
+    # /packet leg: repo-local batch gate (ZERO upstream write code path when
+    # invoked via --packets; also runs under --approve for owner rig runs).
+    # Decisions land in batch-state.json with canonical status (approved/stack/hold)
+    # and durable comment IDs.
+    if args.approve or args.packets:
         now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         batch_state_path = ROOT / "bot" / "batch-state.json"
         consumed_packets = (

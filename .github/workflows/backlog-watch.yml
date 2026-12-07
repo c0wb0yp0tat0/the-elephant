@@ -100,3 +100,76 @@ jobs:
           git -C _ops_state diff --cached --quiet || git -C _ops_state commit -m "chore(bot): backlog watch digest"
           git -C _ops_state pull --rebase origin ops-state
           git -C _ops_state push origin ops-state
+
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instrument kit — enforcement-evidence (pinned ref)
+        uses: actions/checkout@v4
+        with:
+          repository: c0wb0yp0tat0/enforcement-evidence
+          ref: bb645530969df0baa1b5139ad77ac5e8d743c5d1
+          path: enforcement-evidence
+      - name: Instrument kit — portable-instrument-kit (pinned ref)
+        uses: actions/checkout@v4
+        with:
+          repository: c0wb0yp0tat0/portable-instrument-kit
+          ref: 863ef9051868cfec5bcad174bddb5afb77ce62a7
+          path: portable-instrument-kit
+      - name: Partner plugin — hermes-memory-chain (pinned ref)
+        uses: actions/checkout@v4
+        with:
+          repository: kvnloo/hermes-memory-chain
+          ref: 54225890294f35b7a5c9e13372a192929689a9de
+          path: hermes-memory-chain
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install verification Python deps
+        run: pip install -q pytest markdown
+      - name: Install WasmEdge (pinned release archive + SHA-256)
+        env:
+          WASMEDGE_VERSION: "0.18.1"
+          WASMEDGE_ARCHIVE: "WasmEdge-0.18.1-ubuntu20.04_x86_64.tar.gz"
+          WASMEDGE_SHA256: "c55574ab932298b0c15ebe108f401a324a2b06e1e30ba426253db2d921893603"
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl -fsSL -o "${tmp}/${WASMEDGE_ARCHIVE}" \
+            "https://github.com/WasmEdge/WasmEdge/releases/download/${WASMEDGE_VERSION}/${WASMEDGE_ARCHIVE}"
+          echo "${WASMEDGE_SHA256}  ${tmp}/${WASMEDGE_ARCHIVE}" | sha256sum -c -
+          mkdir -p "$HOME/.wasmedge" "${tmp}/extract"
+          tar -xzf "${tmp}/${WASMEDGE_ARCHIVE}" -C "${tmp}/extract"
+          if [ -x "${tmp}/extract/bin/wasmedge" ]; then
+            cp -a "${tmp}/extract/." "$HOME/.wasmedge/"
+          else
+            top="$(find "${tmp}/extract" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+            cp -a "${top}/." "$HOME/.wasmedge/"
+          fi
+          "$HOME/.wasmedge/bin/wasmedge" --version
+      - name: Run inline test suite
+        env:
+          KVNLOO_PLUGIN_CORE: ${{ github.workspace }}/hermes-memory-chain/memory-chain
+        run: python3 -m pytest proto conversions/54572-fuzzy-guard bot -q --no-header -p no:cacheprovider
+      - name: Run read-only verification instruments
+        env:
+          ELEPHANT_READ_RESTORE_KIT: ${{ github.workspace }}/portable-instrument-kit/kit
+          ELEPHANT_ENFORCEMENT_KIT: ${{ github.workspace }}/enforcement-evidence/kit/wasm
+          KVNLOO_PLUGIN_CORE: ${{ github.workspace }}/hermes-memory-chain/memory-chain
+        run: |
+          set -euo pipefail
+          python3 bot/backlog_watch.py --verify-only --receipts-file /tmp/verify-receipts.json
+          mkdir -p /tmp/verify-bundle/logs
+          cp /tmp/verify-receipts.json /tmp/verify-bundle/verify-receipts.json
+          cp bot/receipts/*.log /tmp/verify-bundle/logs/ 2>/dev/null || true
+      - name: Upload verify receipts
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-receipts
+          path: /tmp/verify-bundle
+          retention-days: 1

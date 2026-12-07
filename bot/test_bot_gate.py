@@ -290,13 +290,26 @@ def test_batch_reuse_identical_packet_set():
     assert bp.find_reusable_batch({}, [1, 2]) is None
 
 
-def test_fenced_code_never_parses_as_commands(monkeypatch):
-    # A comment quoting /approve or /packet inside a fenced block must not be consumed.
+def test_fenced_code_quotes_and_inline_backticks_never_parse_as_commands(monkeypatch):
+    # A comment quoting /approve or /packet inside fenced blocks, blockquotes,
+    # or inline backticks must never be consumed.
     comments = _cmts(
         (55, "c0wb0yp0tat0", "Example:\n```\n/approve 141876\n/packet 54572 approve\n```\nNothing here."),
         (56, "c0wb0yp0tat0", "Tilde fence:\n~~~\n/approve 141876 comment\n/packet 54572 stack\n~~~\nDone."),
         (57, "c0wb0yp0tat0", "Unclosed fence:\n```markdown\n/approve 141876\n/packet 54572 hold"),
         (58, "c0wb0yp0tat0", "> /approve 141876\n>> /packet 54572 approve\n  > /approve 54572 comment"),
+        (
+            59,
+            "c0wb0yp0tat0",
+            "\n".join([
+                "`/approve 123`",
+                "`/packet 123 approve`",
+                "Use `/packet 123 approve` to confirm",
+                "Run `/approve 123 comment` when ready",
+                "/approve `123`",
+                "/packet 123 `approve`",
+            ]),
+        ),
     )
     monkeypatch.setattr(bw, "_comments_all", lambda repo, number: comments)
     assert bw.scan_approvals(1, set()) == []
@@ -307,6 +320,7 @@ def test_parser_rejects_trailing_junk_prefix_collisions_and_invalid_numbers(monk
     bad_comments = _cmts(
         (60, "c0wb0yp0tat0", "\n".join([
             "/packets 54572 approve",
+            "/packet 123 approve extra",
             "/packet 54572 approve extra",
             "/packet 54572 approve # comment",
             "/packet -5 approve",
@@ -315,6 +329,7 @@ def test_parser_rejects_trailing_junk_prefix_collisions_and_invalid_numbers(monk
             "/packet 54572",
             "/packet 54572 bogus",
             "/approved 54572",
+            "/approve 123 now please",
             "/approve 54572 bogus",
             "/approve 54572 comment trailing junk",
             "/approve 54572 some comment body",
@@ -350,6 +365,7 @@ def test_extract_approval_body_preserves_fenced_code_and_quotes():
 def test_canonical_decision_enum_shared_by_watch_and_prep():
     assert bw.PACKET_ACTION_TO_STATUS is decisions.PACKET_ACTION_TO_STATUS
     assert bw.PACKET_ACTIONS is decisions.PACKET_ACTIONS
+    assert {s.value for s in decisions.PacketStatus} == {"approved", "stack", "hold", "prepared"}
     assert decisions.PACKET_ACTION_TO_STATUS["approve"] == decisions.PacketStatus.APPROVED == "approved"
     assert decisions.PACKET_ACTION_TO_STATUS["stack"] == decisions.PacketStatus.STACK == "stack"
     assert decisions.PACKET_ACTION_TO_STATUS["hold"] == decisions.PacketStatus.HOLD == "hold"
@@ -359,7 +375,85 @@ def test_canonical_decision_enum_shared_by_watch_and_prep():
     assert bp.is_decided("hold") is True
     assert bp.is_decided("prepared") is False
     assert bp.is_decided(None) is False
+    assert decisions.normalize_packet_status("approve") == "approved"
     assert decisions.normalize_packet_status(" APPROVE ") == "approved"
+    assert decisions.normalize_packet_status("approved") == "approved"
+    assert decisions.normalize_packet_status("stack") == "stack"
+    assert decisions.normalize_packet_status("hold") == "hold"
+    assert decisions.normalize_packet_status("prepared") == "prepared"
+
+
+def test_legacy_batch_state_migration_skips_approve_and_preserves_status(monkeypatch, tmp_path):
+    """batch_prep must recognize legacy status='approve' as decided and never overwrite it to 'prepared'."""
+    batch_state_path = tmp_path / "batch-state.json"
+    out_dir = tmp_path / "batches"
+    fixture = {
+        "batches": {"9": {"packets": [101, 102, 103, 104, 105], "open": True}},
+        "processed": {
+            "101": {"status": "approve", "decided_at": "2026-12-05T00:00:00Z"},
+            "102": {"status": "approved", "decided_at": "2026-12-05T00:00:00Z"},
+            "103": {"status": "stack", "decided_at": "2026-12-05T00:00:00Z"},
+            "104": {"status": "hold", "decided_at": "2026-12-05T00:00:00Z"},
+            "105": {"status": "prepared", "prepared_at": "2026-12-05T00:00:00Z"},
+        },
+    }
+    batch_state_path.write_text(json.dumps(fixture, indent=2), encoding="utf-8")
+
+    # Verify normalized status + is_decided across all canonical and legacy values.
+    loaded = json.loads(batch_state_path.read_text(encoding="utf-8"))
+    assert decisions.normalize_packet_status(loaded["processed"]["101"]["status"]) == "approved"
+    assert bp.is_decided(loaded["processed"]["101"]["status"]) is True
+    assert bp.is_decided(loaded["processed"]["102"]["status"]) is True
+    assert bp.is_decided(loaded["processed"]["103"]["status"]) is True
+    assert bp.is_decided(loaded["processed"]["104"]["status"]) is True
+    assert bp.is_decided(loaded["processed"]["105"]["status"]) is False
+
+    fetched: list[int] = []
+
+    def fake_fetch_issue(num: int) -> dict:
+        fetched.append(num)
+        return {
+            "number": num,
+            "kind": "issue",
+            "priority": "P2",
+            "needs_decision": False,
+            "is_feature": False,
+            "title": f"Issue {num}",
+            "state": "open",
+            "labels": ["tool/memory"],
+            "created_at": "2026-12-06T00:00:00Z",
+            "updated_at": "2026-12-06T00:00:00Z",
+            "author": "alice",
+            "body": "## Steps to reproduce\n1. run",
+            "comment_count": 0,
+            "last_comment": "",
+            "last_comment_user": "",
+            "html_url": f"https://github.com/NousResearch/hermes-agent/issues/{num}",
+        }
+
+    monkeypatch.setattr(bp, "STATE_PATH", batch_state_path)
+    monkeypatch.setattr(bp, "BATCHES_DIR", out_dir)
+    monkeypatch.setattr(bp, "fetch_issue", fake_fetch_issue)
+    monkeypatch.setattr(
+        bp.subprocess,
+        "run",
+        lambda *a, **kw: subprocess.CompletedProcess(a[0], 0, stdout="", stderr=""),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["batch_prep.py", "--numbers", "101", "102", "103", "104", "105", "--out", str(out_dir), "--no-issue"],
+    )
+    rc = bp.main()
+    assert rc == 0
+    # Only the undecided 'prepared' item (#105) was re-fetched; legacy 'approve' (#101) was skipped.
+    assert fetched == [105]
+    after = json.loads(batch_state_path.read_text(encoding="utf-8"))
+    assert after["processed"]["101"]["status"] == "approve"
+    assert after["processed"]["102"]["status"] == "approved"
+    assert after["processed"]["103"]["status"] == "stack"
+    assert after["processed"]["104"]["status"] == "hold"
+    assert after["processed"]["105"]["status"] == "prepared"
 
 
 def test_packet_decision_writes_canonical_status(monkeypatch, tmp_path):
@@ -470,14 +564,16 @@ def test_main_approve_skips_leg_b_under_repo_only_env_and_runs_packet_and_saves_
     assert env["posted_private"] == [(9, "✅ `/packet 54572 stack` — recorded (status: **stack**).")]
 
 
-def test_main_approve_403_credential_error_cleans_wal_runs_packet_and_saves_state(monkeypatch, tmp_path):
+def test_main_approve_403_credential_error_cleans_wal_runs_packet_and_saves_state(
+    monkeypatch, tmp_path, capsys
+):
     monkeypatch.setenv("LEG_B", "1")
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     env = _setup_offline_main(
         monkeypatch,
         tmp_path,
         gate_comments=_cmts(
-            (201, "c0wb0yp0tat0", "/approve 54572\nFirst note"),
+            (201, "c0wb0yp0tat0", "/approve 141876\nFirst note"),
             (202, "c0wb0yp0tat0", "/approve 72269\nSecond note"),
         ),
         batch_comments={9: _cmts((302, "c0wb0yp0tat0", "/packet 54572 hold"))},
@@ -496,6 +592,9 @@ def test_main_approve_403_credential_error_cleans_wal_runs_packet_and_saves_stat
     rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--approve", "--no-issue"])
     assert rc == 0
 
+    out = capsys.readouterr().out
+    assert "[approve #141876] upstream write not permitted" in out
+
     # Write-ahead existed before POST, was cleaned up on 403, and second /approve was not attempted.
     assert len(seen_wal_before_403) == 1
     assert seen_wal_before_403[0]["status"] == "pending"
@@ -503,10 +602,12 @@ def test_main_approve_403_credential_error_cleans_wal_runs_packet_and_saves_stat
 
     saved = json.loads(env["state_path"].read_text(encoding="utf-8"))
     assert saved.get("consumed_approval_ids") == []
+    assert saved.get("last_digest")
     # /packet leg and save_state still succeeded.
     assert saved.get("consumed_packet_ids") == [302]
     bst = json.loads(env["batch_state_path"].read_text(encoding="utf-8"))
     assert bst["processed"]["54572"]["status"] == "hold"
+    assert env["posted_private"] == [(9, "✅ `/packet 54572 hold` — recorded (status: **hold**).")]
 
 
 def test_write_ahead_written_before_post_and_updated_on_success(monkeypatch, tmp_path):
@@ -652,23 +753,175 @@ def test_packet_override_preserves_history_and_multi_command_comment(monkeypatch
     assert bw.load_committed_packet_ids(env["batch_state_path"]) == {801, 802}
 
 
+def test_packets_flag_runs_only_repo_local_gate_with_zero_upstream_path(monkeypatch, tmp_path):
+    """--packets processes /packet decisions without ever scanning /approve or posting upstream."""
+    monkeypatch.setenv("LEG_B", "1")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    env = _setup_offline_main(
+        monkeypatch,
+        tmp_path,
+        gate_comments=_cmts((901, "c0wb0yp0tat0", "/approve 141876\nMust not be touched by --packets")),
+        batch_comments={9: _cmts((902, "c0wb0yp0tat0", "/packet 54572 approve"))},
+        batch_state={"batches": {"9": {"packets": [54572]}}, "processed": {}},
+    )
+
+    monkeypatch.setattr(
+        bw, "scan_approvals", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("scan_approvals called under --packets"))
+    )
+    monkeypatch.setattr(
+        bw, "post_upstream_comment", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("upstream write under --packets"))
+    )
+
+    rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"])
+    assert rc == 0
+    bst = json.loads(env["batch_state_path"].read_text(encoding="utf-8"))
+    assert bst["processed"]["54572"]["status"] == "approved"
+    assert bst["processed"]["54572"]["packet_comment_ids"] == [902]
+    assert env["posted_private"] == [(9, "✅ `/packet 54572 approve` — recorded (status: **approved**).")]
+
+
+def test_deleted_state_json_packets_replay_emits_zero_duplicate_comments(monkeypatch, tmp_path):
+    """Deleting state.json from disk and re-running --packets twice must never duplicate confirmations."""
+    env = _setup_offline_main(
+        monkeypatch,
+        tmp_path,
+        batch_comments={9: _cmts((910, "c0wb0yp0tat0", "/packet 54572 approve"))},
+        batch_state={"batches": {"9": {"packets": [54572]}}, "processed": {}},
+    )
+    monkeypatch.setattr(
+        bw,
+        "snapshot",
+        lambda nums: {
+            str(n): {
+                "number": n, "title": "t", "state": "open", "labels": [],
+                "updated_at": "2026-12-06T00:00:00Z", "comments": 0,
+                "last_comment_id": None, "last_comment_user": None,
+                "last_comment_at": None, "last_comment_preview": "",
+            }
+            for n in nums
+        },
+    )
+
+    # First run records the decision and posts one confirmation comment.
+    rc1 = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"])
+    assert rc1 == 0
+    assert len(env["posted_private"]) == 1
+
+    # Explicitly delete state.json from disk and run --packets twice against batch-state.json.
+    env["state_path"].unlink()
+    assert not env["state_path"].exists()
+    rc2 = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"])
+    assert rc2 == 0
+
+    env["state_path"].unlink()
+    assert not env["state_path"].exists()
+    rc3 = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"])
+    assert rc3 == 0
+
+    # Zero duplicate confirmation comments across both post-deletion runs.
+    assert len(env["posted_private"]) == 1
+
+
+def test_verify_only_and_receipts_file_round_trip(monkeypatch, tmp_path):
+    """--verify-only writes receipts JSON; watch job loads --receipts-file without running verify()."""
+    receipts_file = tmp_path / "verify-receipts.json"
+    expected_receipts = {
+        "read-restore": {"exit": 0, "signal": "RECEIPT_SHA256 3ff6aee4"},
+        "wasi-case-table": {"exit": 0, "signal": "RESULT 7/7"},
+        "proto": {"exit": 0, "signal": "25 passed"},
+    }
+    monkeypatch.setattr(bw, "verify", lambda: expected_receipts)
+    monkeypatch.setattr(
+        bw, "conditional_events", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("events API must not run in --verify-only"))
+    )
+
+    rc_verify = bw.main(["--verify-only", "--receipts-file", str(receipts_file)])
+    assert rc_verify == 0
+    assert receipts_file.exists()
+    assert json.loads(receipts_file.read_text(encoding="utf-8")) == expected_receipts
+
+    # Watch run: forbid verify(), trigger a change via baseline, and load precomputed --receipts-file.
+    env = _setup_offline_main(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        bw, "verify", lambda: (_ for _ in ()).throw(AssertionError("verify() must not run when --receipts-file is used"))
+    )
+    monkeypatch.setattr(
+        bw,
+        "snapshot",
+        lambda nums: {
+            str(n): {
+                "number": n, "title": "t", "state": "open", "labels": [],
+                "updated_at": "2026-12-06T00:00:00Z", "comments": 0,
+                "last_comment_id": None, "last_comment_user": None,
+                "last_comment_at": None, "last_comment_preview": "",
+            }
+            for n in nums
+        },
+    )
+
+    rc_watch = bw.main([
+        "--state", str(env["state_path"]),
+        "--out", str(env["root"] / "bot" / "outbox"),
+        "--baseline",
+        "--receipts-file", str(receipts_file),
+        "--packets",
+        "--no-issue",
+    ])
+    assert rc_watch == 0
+    digest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
+    assert digest["receipts"] == expected_receipts
+
+
 def test_backlog_watch_workflow_hardening():
     wf_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "backlog-watch.yml"
     text = wf_path.read_text(encoding="utf-8")
 
-    # 1. No curl | bash installer from master.
+    # 1. No curl | bash installer from master anywhere in workflows.
     assert "| bash" not in text
+    assert not re.search(r"curl.*\|.*bash", text)
     assert "raw.githubusercontent.com/WasmEdge/WasmEdge/master" not in text
 
-    # 2. Pinned WasmEdge release archive + 64-hex SHA-256 + sha256sum verification.
-    assert "https://github.com/WasmEdge/WasmEdge/releases/download/" in text
-    assert re.search(r'WASMEDGE_SHA256:\s*"[0-9a-f]{64}"', text)
-    assert "sha256sum -c" in text
+    # 2. Zero mentions of --approve in backlog-watch.yml (cron never runs Leg B).
+    assert "--approve" not in text
 
-    # 3. Repo-only GITHUB_TOKEN guard explicitly sets LEG_B: "0".
-    assert re.search(r'LEG_B:\s*"0"', text)
+    # 3. Top-level permissions: {} and two split jobs (verify + watch).
+    assert re.search(r"^permissions:\s*\{\s*\}\s*$", text, re.M)
+    verify_idx = text.index("\n  verify:")
+    watch_idx = text.index("\n  watch:")
+    verify_block = text[verify_idx:watch_idx]
+    watch_block = text[watch_idx:]
 
-    # 4. Commit/push step uses git pull --rebase (with --autostash) in a retry loop.
-    assert "git pull --rebase --autostash" in text
-    assert re.search(r"for attempt in 1 2 3 4", text)
-    assert 'git push origin "HEAD:$BRANCH"' in text
+    # 4. Read-only verify job: contents: read, pinned WasmEdge + sha256sum -c, inline pytest, --verify-only, upload-artifact.
+    assert re.search(r"contents:\s*read", verify_block)
+    assert "write" not in verify_block
+    assert "https://github.com/WasmEdge/WasmEdge/releases/download/" in verify_block
+    assert re.search(r'WASMEDGE_SHA256:\s*"[0-9a-f]{64}"', verify_block)
+    assert "sha256sum -c" in verify_block
+    assert "pytest proto conversions/54572-fuzzy-guard bot" in verify_block
+    assert "--verify-only --receipts-file /tmp/verify-receipts.json" in verify_block
+    assert "actions/upload-artifact@v4" in verify_block
+
+    # 5. Write-privileged watch job: needs verify, contents/issues write, NO WasmEdge, download-artifact, --packets, inline pytest, rebase retry.
+    assert re.search(r"needs:\s*verify", watch_block)
+    assert re.search(r"contents:\s*write", watch_block)
+    assert re.search(r"issues:\s*write", watch_block)
+    assert "wasmedge" not in watch_block.lower()
+    assert "actions/download-artifact@v4" in watch_block
+    assert "--receipts-file /tmp/verify-receipts.json --record --packets" in watch_block
+    assert "pytest bot -q" in watch_block
+    assert "git pull --rebase --autostash" in watch_block
+    assert re.search(r"for attempt in 1 2 3\b", watch_block)
+    assert 'git push origin "HEAD:$BRANCH"' in watch_block
+
+    # 6. Full YAML parse verification when PyYAML is available.
+    try:
+        import yaml  # type: ignore[import-not-found]
+    except ImportError:
+        yaml = None
+    if yaml is not None:
+        doc = yaml.safe_load(text)
+        assert doc["permissions"] == {}
+        assert list(doc["jobs"].keys()) == ["verify", "watch"]
+        assert doc["jobs"]["verify"]["permissions"] == {"contents": "read"}
+        assert doc["jobs"]["watch"]["needs"] == "verify"
+        assert doc["jobs"]["watch"]["permissions"] == {"contents": "write", "issues": "write"}
