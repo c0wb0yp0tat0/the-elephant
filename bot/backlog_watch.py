@@ -576,6 +576,18 @@ def parse_packet_comments(comments: list[dict], owner: str = "c0wb0yp0tat0") -> 
     return packets
 
 
+def packet_confirmation_body(packet: dict, canonical_status: str) -> str:
+    return f"✅ `/packet {packet['number']} {packet['action']}` — recorded (status: **{canonical_status}**)."
+
+
+def packet_receipt_path(batch_issue: int, comment_id: int) -> Path:
+    return ROOT / "bot" / "receipts" / f"packet-confirmation-{batch_issue}-{comment_id}.json"
+
+
+def packet_confirmation_exists(batch_issue: int, body: str) -> bool:
+    return any((c.get("body") or "") == body for c in _comments_all(PRIVATE_REPO, batch_issue))
+
+
 def scan_packets(batch_state_path: Path, consumed: set[int] | None = None) -> list[dict]:
     """Scan recorded batch issues (batch-state.json) for /packet commands."""
     if not batch_state_path.exists():
@@ -876,11 +888,37 @@ def main(argv: list[str] | None = None) -> int:
                 prev_ids.add(p["comment_id"])
             proc["packet_comment_id"] = p["comment_id"]
             proc["packet_comment_ids"] = sorted(prev_ids)
+            body = packet_confirmation_body(p, canonical_status)
+            receipt = packet_receipt_path(p["batch_issue"], p["comment_id"])
+            pending = False
+            if receipt.exists():
+                try:
+                    pending = json.loads(receipt.read_text(encoding="utf-8")).get("status") == "pending"
+                except (OSError, json.JSONDecodeError):
+                    pending = False
+            if pending and packet_confirmation_exists(p["batch_issue"], body):
+                # Crash-after-post: the confirmation is already visible upstream.
+                # Promote without re-posting, then persist the durable ids.
+                write_json(receipt, {"status": "posted", "batch_issue": p["batch_issue"],
+                                     "packet_comment_id": p["comment_id"],
+                                     "body_sha256": hashlib.sha256(body.encode()).hexdigest()})
+                write_json(batch_state_path, bst)
+                print(f"[packet #{p['number']}] {p['action']} ({canonical_status}) recorded (comment {p['comment_id']})")
+                consumed_packets.add(p["comment_id"])
+                continue
+            # Fresh or reconciliation-retry: the confirmation is not visible
+            # upstream yet, so a pending receipt means the post never landed —
+            # retry it. Durable ids are persisted only after the confirmation
+            # posts or is observed (write-after-confirm, F4).
+            if not pending:
+                write_json(receipt, {"status": "pending", "batch_issue": p["batch_issue"],
+                                     "packet_comment_id": p["comment_id"],
+                                     "body_sha256": hashlib.sha256(body.encode()).hexdigest()})
+            comment_issue(p["batch_issue"], body)
             write_json(batch_state_path, bst)
-            comment_issue(
-                p["batch_issue"],
-                f"✅ `/packet {p['number']} {p['action']}` — recorded (status: **{canonical_status}**).",
-            )
+            write_json(receipt, {"status": "posted", "batch_issue": p["batch_issue"],
+                                 "packet_comment_id": p["comment_id"],
+                                 "body_sha256": hashlib.sha256(body.encode()).hexdigest()})
             print(f"[packet #{p['number']}] {p['action']} ({canonical_status}) recorded (comment {p['comment_id']})")
             consumed_packets.add(p["comment_id"])
         state["consumed_packet_ids"] = sorted(consumed_packets)
