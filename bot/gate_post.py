@@ -28,17 +28,35 @@ MAP = os.environ.get(
     "ELEPHANT_PROCESS_MAP",
     str(ROOT.parent.parent / "drop" / "rfc143379-20261125-reply-stage" / "PROCESS-MAP-20261206.md"),
 )
-CHECKERS = [
-    ("reply_check", ROOT / "kernel" / "40-8-reply-check.py"),
-    ("strict", ROOT / "kernel" / "40-8-reply-strict.py"),
-    ("lp_loop", ROOT / "kernel" / "lp-loop-check.py"),
-]
+# The 40/8 checkers live on ops-state (the razor moved them off main);
+# materialize them per-run from the ops-state ref, falling back to the local
+# checkout when the ref is unavailable (offline rig).
+CHECKERS = ["40-8-reply-check.py", "40-8-reply-strict.py", "lp-loop-check.py"]
+MEASURE_DIR = Path(os.environ.get("ELEPHANT_MEASURE_DIR", str(Path("/tmp/neg-check/measures"))))
+
+
+def _resolve_checkers() -> dict:
+    available = {}
+    MEASURE_DIR.mkdir(parents=True, exist_ok=True)
+    for name in CHECKERS:
+        local = ROOT / "kernel" / name
+        if local.exists():
+            available[name] = local
+            continue
+        out = subprocess.run(
+            ["git", "-C", str(ROOT), "show", f"origin/ops-state:kernel/{name}"],
+            capture_output=True, text=True, timeout=60)
+        if out.returncode == 0:
+            target = MEASURE_DIR / name
+            target.write_text(out.stdout, encoding="utf-8")
+            available[name] = target
+    return available
 
 
 def measure(comment_path: Path) -> dict:
     env = dict(os.environ, ELEPHANT_REPLY=str(comment_path), ELEPHANT_PROCESS_MAP=str(MAP))
     out = {}
-    for name, script in CHECKERS:
+    for name, script in _resolve_checkers().items():
         r = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, env=env, timeout=120)
         line = (r.stdout or r.stderr).strip().splitlines()
         out[name] = {"exit": r.returncode, "signal": line[-1] if line else ""}
@@ -48,23 +66,28 @@ def measure(comment_path: Path) -> dict:
 def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict) -> None:
     db = ROOT / "bot" / "ledger.db"
     short = sha[:12]
+    # Record ids are scoped by target thread: the same body posted to two
+    # issues is two post events (two artifacts/claims/decisions), while the
+    # body-level duplicate protection still works via per-thread ids.
+    scope = f"i{url.rstrip('/').split('/')[-1]}" if "issues/" in url else "x"
+    payload = json.dumps({"expression": "sha256 of the comment body", "result": sha,
+                          "verified": True, "backend": "sha256sum",
+                          "inputs": {k: f"{v['exit']}: {v['signal']}" for k, v in measurements.items()}})
     def run(*a):
         subprocess.run([ARK, "ledger", "--db", str(db), *a], check=True, capture_output=True, text=True, timeout=180)
     try:
-        run("--action", "register-artifact", "--artifact-id", f"comment-{short}", "--artifact-kind", "computation_artifact",
-            "--locator", url, "--payload-json", "{}")
-    except subprocess.CalledProcessError:
-        print(f"[kernel] {short} already recorded — refusing to re-record or re-post")
-        raise SystemExit(2)
-    run("--action", "register-artifact", "--artifact-id", f"comment-{short}", "--artifact-kind", "computation_artifact",
-        "--locator", url,
-        "--payload-json", json.dumps({"expression": "sha256 of the comment body", "result": sha,
-                                      "verified": True, "backend": "sha256sum",
-                                      "inputs": {k: f"{v['exit']}: {v['signal']}" for k, v in measurements.items()}}))
-    run("--action", "add-claim", "--claim-id", f"c-{short}", "--claim-type", "decision",
+        run("--action", "register-artifact", "--artifact-id", f"comment-{short}-{scope}", "--artifact-kind", "computation_artifact",
+            "--locator", url, "--payload-json", payload)
+    except subprocess.CalledProcessError as e:
+        err = (e.stderr or e.stdout or "").lower()
+        if "collision" in err or "already exists" in err or "unique" in err:
+            print(f"[kernel] {short} already recorded — refusing to re-record or re-post")
+            raise SystemExit(2)
+        raise
+    run("--action", "add-claim", "--claim-id", f"c-{short}-{scope}", "--claim-type", "decision",
         "--locator", url, "--stance", "supports", "--text", f"Comment {short} measured and recorded before posting.",
-        "--artifact-id", f"comment-{short}")
-    run("--action", "record-decision", "--decision-id", f"d-{short}",
+        "--artifact-id", f"comment-{short}-{scope}")
+    run("--action", "record-decision", "--decision-id", f"d-{short}-{scope}",
         "--title", f"Post comment {short}", "--rationale", "Measured by 40/8 trio and recorded in the kernel before posting.",
         "--status", "active", "--verdict", "positive")
     run("--action", "export-ceg", "--output", str(ROOT / "bot" / "receipts" / f"comment-{short}-ceg.json"))

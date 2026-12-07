@@ -23,3 +23,31 @@ kernel/*-evidence.json.html
 enforcement-evidence/
 portable-instrument-kit/
 hermes-memory-chain/
+
+# local kernel ledger outputs (regenerated, never public; receipts.json is the tracked pin)
+kernel/elephant-ceg.json
+kernel/elephant-decisions.json
+kernel/elephant-ceg-validation.json
+kernel/elephant-decisions-validation.json
+kernel/elephant-ledger.db
+kernel/reply-full-ledger.db
+kernel/reply-measured-ledger.db
+kernel/reply-ledger.db
+kernel/preview-ledger.db
+kernel/40-8-findings-ledger.db
+kernel/40-8-within-kernel-ledger.db
+kernel/bot-guidance-ledger.db
+conversions/54572-fuzzy-guard/conversion-54572-ledger.db
+
+conversions/54572-fuzzy-guard/conversion-54572-ceg.json
+conversions/54572-fuzzy-guard/conversion-54572-decisions.json
+conversions/54572-fuzzy-guard/conversion-54572-ledger.db
+
+# bot runtime state — the ops-state ledger owns this, never main
+bot/state.json
+bot/batch-state.json
+bot/outbox/
+bot/receipts/
+bot/reports/
+bot/batches/
+_site/

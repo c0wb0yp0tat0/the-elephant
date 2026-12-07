@@ -15,6 +15,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Ledger checkout — ops-state (dedicated subdir)
+        uses: actions/checkout@v4
+        with:
+          ref: ops-state
+          path: _ops_state
       - name: Instrument kit — enforcement-evidence (pinned ref)
         uses: actions/checkout@v4
         with:
@@ -36,10 +41,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install WasmEdge (WASI table prerequisite)
+      - name: Install WasmEdge 0.18.1 (pinned tarball + sha256)
         run: |
-          curl -sSf https://raw.githubusercontent.com/WasmEdge/WasmEdge/master/utils/install.sh | bash
-          ~/.wasmedge/bin/wasmedge --version
+          curl -fsSL -o /tmp/wasmedge.tar.gz \
+            https://github.com/WasmEdge/WasmEdge/releases/download/0.18.1/WasmEdge-0.18.1-ubuntu20.04_x86_64.tar.gz
+          echo "c55574ab932298b0c15ebe108f401a324a2b06e1e30ba426253db2d921893603  /tmp/wasmedge.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.wasmedge"
+          tar -xzf /tmp/wasmedge.tar.gz -C "$HOME/.wasmedge"
+          "$HOME/.wasmedge/bin/wasmedge" --version
       - name: Restore watch state
         uses: actions/cache@v4
         with:
@@ -47,21 +56,47 @@ jobs:
           key: backlog-watch-state-${{ github.run_id }}
           restore-keys: |
             backlog-watch-state-
+      - name: Restore batch-state from the ops-state ledger
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          src = pathlib.Path("_ops_state/bot/batch-state.json")
+          dst = pathlib.Path("bot/batch-state.json")
+          if src.exists():
+              dst.write_bytes(src.read_bytes())
+          elif not dst.exists():
+              dst.write_text("{}\n", encoding="utf-8")
+          PY
       - name: Install academic-research-kernel
         run: pip install -q academic-research-kernel==3.1.0 pytest markdown
       - name: Watch backlog
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ARK: academic-research-kernel
+          LEG_B: "0"
           ELEPHANT_READ_RESTORE_KIT: ${{ github.workspace }}/portable-instrument-kit/kit
           ELEPHANT_ENFORCEMENT_KIT: ${{ github.workspace }}/enforcement-evidence/kit/wasm
           KVNLOO_PLUGIN_CORE: ${{ github.workspace }}/hermes-memory-chain/memory-chain
         run: python3 bot/backlog_watch.py --state bot/state.json --verify --record --approve
-      - name: Commit digest + receipts
+      - name: Sync ledger artifacts into the ops-state checkout
+        run: |
+          python3 - <<'PY'
+          import pathlib, shutil
+          src = pathlib.Path("bot")
+          dst = pathlib.Path("_ops_state/bot")
+          dst.mkdir(parents=True, exist_ok=True)
+          for name in ("state.json", "batch-state.json"):
+              (dst / name).write_bytes((src / name).read_bytes())
+          for sub in ("receipts", "outbox", "reports", "batches"):
+              sub_src = src / sub
+              if sub_src.exists():
+                  shutil.copytree(sub_src, dst / sub, dirs_exist_ok=True)
+          PY
+      - name: Commit ledger to ops-state (main stays clean)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 render_site.py
-          git add -A -- . ':!bot/state.json' ':!bot/state.json.html'
-          git diff --cached --quiet || git commit -m "chore(bot): backlog watch digest"
-          git push
+          git -C _ops_state add bot/
+          git -C _ops_state diff --cached --quiet || git -C _ops_state commit -m "chore(bot): backlog watch digest"
+          git -C _ops_state pull --rebase origin ops-state
+          git -C _ops_state push origin ops-state

@@ -12,7 +12,22 @@ K="$ARK ledger --db $DB"
 NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 rm -f "$DB"
 
-sha() { sha256sum "$1" | cut -d' ' -f1; }
+# Content sources moved off main to ops-state with the razor split; resolve a
+# repo-relative path to the local ledger checkout when present, else the
+# ops-state ref. Machine paths never enter the ledger.
+LEDGER="${LEDGER:-$ROOT/_ops_state}"
+resolve() {
+  if [ -f "$LEDGER/$1" ]; then printf '%s' "$LEDGER/$1"
+  elif git -C "$ROOT" cat-file -e "ops-state:$1" 2>/dev/null; then printf 'ops-state:%s' "$1"
+  else printf 'MISSING:%s' "$1"; fi
+}
+
+sha() {
+  case "$1" in
+    ops-state:*) git -C "$ROOT" show "$1" | sha256sum | cut -d' ' -f1 ;;
+    *) sha256sum "$1" | cut -d' ' -f1 ;;
+  esac
+}
 
 # --- evidence receipts (thread ingredients) ---
 $K --action register-artifact --artifact-id "xngg-1204-strategy" --artifact-kind "evidence_receipt" \
@@ -36,16 +51,16 @@ $K --action register-artifact --artifact-id "ack-7443644943" --artifact-kind "ev
   --payload-json "{\"schema_version\":\"1.0\",\"query\":\"What did we promise in reply?\",\"identifiers\":{\"doi\":null,\"arxiv_id\":null,\"openalex_id\":null,\"pmid\":null},\"sources\":[{\"source\":\"our acknowledgment comment 7443644943\",\"queried_at\":\"$NOW\",\"status\":\"ok\",\"coverage\":\"full body\"}],\"claims\":[{\"claim\":\"the measured answer comes back after family time\",\"evidence_type\":\"full_text\",\"source\":\"7443644943\",\"locator\":\"body\",\"support_status\":\"supported\"}],\"generated_at\":\"$NOW\"}"
 
 $K --action register-artifact --artifact-id "read-kit-receipt" --artifact-kind "computation_artifact" \
-  --locator "$DIR/read-kit-receipt.json" \
-  --payload-json "{\"expression\":\"sha256 of the read kit's four-variant envelope receipt\",\"result\":\"$(sha "$DIR/read-kit-receipt.json")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"envelope\":\"GREEN-GREEN-GREEN-RED CONFIRMED\"}}"
+  --locator "$(resolve kernel/read-kit-receipt.json)" \
+  --payload-json "{\"expression\":\"sha256 of the read kit's four-variant envelope receipt\",\"result\":\"$(sha "$(resolve kernel/read-kit-receipt.json)")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"envelope\":\"GREEN-GREEN-GREEN-RED CONFIRMED\"}}"
 
 $K --action register-artifact --artifact-id "section-2-source" --artifact-kind "computation_artifact" \
-  --locator "$DIR/evidence/section-2.md" \
-  --payload-json "{\"expression\":\"sha256 of section 2 verbatim\",\"result\":\"$(sha "$DIR/evidence/section-2.md")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"scope\":\"section 2 only\"}}"
+  --locator "$(resolve kernel/evidence/section-2.md)" \
+  --payload-json "{\"expression\":\"sha256 of section 2 verbatim\",\"result\":\"$(sha "$(resolve kernel/evidence/section-2.md)")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"scope\":\"section 2 only\"}}"
 
 $K --action register-artifact --artifact-id "entropy-chart" --artifact-kind "computation_artifact" \
-  --locator "$DIR/evidence/hermes_upstream_entropy_and_backlog_20261205.png" \
-  --payload-json "{\"expression\":\"sha256 of the captured growth/backlog/churn chart\",\"result\":\"$(sha "$DIR/evidence/hermes_upstream_entropy_and_backlog_20261205.png")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"dimensions\":\"1720x2280\"}}"
+  --locator "$(resolve kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png)" \
+  --payload-json "{\"expression\":\"sha256 of the captured growth/backlog/churn chart\",\"result\":\"$(sha "$(resolve kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png)")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"dimensions\":\"1720x2280\"}}"
 
 # --- byte-pinned strategy, stack, rig, and verification artifacts ---
 for spec in \
@@ -103,9 +118,10 @@ for spec in \
   "evidence-finale:evidence/xngg-finale-7442867660.md" \
   ; do
   aid="${spec%%:*}"; file="${spec#*:}"
+  loc="$(resolve "$file")"
   $K --action register-artifact --artifact-id "$aid" --artifact-kind "computation_artifact" \
-    --locator "$ROOT/$file" \
-    --payload-json "{\"expression\":\"sha256 of $file\",\"result\":\"$(sha "$ROOT/$file")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{}}"
+    --locator "$loc" \
+    --payload-json "{\"expression\":\"sha256 of $file\",\"result\":\"$(sha "$loc")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{}}"
 done
 
 # --- claims ---
@@ -306,44 +322,26 @@ $K --action validate-decisions > "$DIR/elephant-decisions-validation.json"
 python3 - "$ROOT" "$DIR" <<'PY'
 import hashlib, json, pathlib, sys, datetime
 root, kdir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","CHAIN-LESSONS.md","LIFECYCLE.md","PLAN.md","ANSWER.md","README.md","NAVIGATION.md",
-         "index.html","run-record.md","capture.md","validation.txt","render_site.py",
-         "workers/worker-1/artifact.md","workers/worker-1/summary.md",
-         "analysis/spine-and-governance.md","analysis/red-team.md",
-         "analysis/instruments-and-generation.md","analysis/holds.md",
-         "evidence/xngg-1204-strategy.md","evidence/xngg-1205-stack.md",
-         "evidence/xngg-axiomatic.md","evidence/xngg-finale-7442867660.md",
-         "kernel/evidence/section-2.md",
-         "kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png",
-         "kernel/read-kit-receipt.json",
-         "kernel/elephant-ceg-validation.json",
-         "kernel/elephant-decisions-validation.json",
-         "verification/plugin-tests.log","verification/plugin-validate.json",
-         "verification/e8-battery-receipts.json","verification/e8-fix-receipts-canonical.json",
-         "verification/read-restore-envelope.log","verification/read-restore-instrument.log",
-         "verification/k-recency-gate.log","verification/wasi-wasmedge.log",
-         "verification/wasi-node.log","verification/wasi-hello.log",
-         "verification/kernel-doctor.json","verification/pin-34-reverify.json",
-         "verification/fleet-battery-20261203.md","verification/wasi-bench-20261205.md",
-         "verification/proto-tests.log",
-         "verification/kernel-tests.log","verification/compression-eval-tests.log",
-         "verification/mechanism-whole-lab-validate.log",
-         "verification/mechanism-validate-repository.log",
-         "verification/native-windows/kit-native-windows-wsl.log",
-         "verification/native-windows/attack-battery.log",
-         "verification/native-windows/run.json",
-         "verification/native-windows/run-47618115020.log",
-         "verification/plugin-install.log","verification/plugin-install-enable.log",
-         "verification/plugin-doctor-patched.log",
-         "bot/backlog_watch.py","bot/record_digest.py","bot/README.md","bot/state.json",
-         "bot/receipts/digest-8d7541f9deb9-ceg.json",
-         "bot/receipts/digest-8d7541f9deb9-decisions.json",
+# Pin scope: L1-L3 code + test + workflow manifests only (razor slice 1).
+# Prose/snapshots/site live on ops-state; Git tree SHAs + branch protection
+# guard main. Adding a file here requires it to be tracked on main.
+files = ["README.md",".gitignore","render_site.py","LICENSE",
+         "bot/backlog_watch.py","bot/batch_prep.py","bot/record_digest.py",
+         "bot/gate_post.py","bot/test_bot_gate.py","bot/README.md",
+         "proto/fams/authority.py","proto/fams/index.py","proto/fams/retrieval.py",
+         "proto/fams/guard.py","proto/fams/host.py","proto/fams/derived.py",
+         "proto/fams/concurrency.py","proto/fams/__init__.py",
+         "proto/test_proto.py","proto/bench_index.py","proto/README.md",
+         "conversions/54572-fuzzy-guard/fuzzy_guard_core.py",
+         "conversions/54572-fuzzy-guard/hermes_adapter.py",
+         "conversions/54572-fuzzy-guard/__init__.py",
+         "conversions/54572-fuzzy-guard/plugin.yaml",
+         "conversions/54572-fuzzy-guard/test_fuzzy_guard.py",
          ".github/workflows/backlog-watch.yml",
-         "proto/README.md","proto/fams/authority.py","proto/fams/index.py",
-         "proto/fams/retrieval.py","proto/test_proto.py",
-         "proto/bench_index.py","verification/index-benchmark.json",
-         "proto/fams/guard.py","proto/fams/host.py",
-         "proto/fams/derived.py","proto/fams/concurrency.py"]
+         ".github/workflows/pin-check.yml",
+         ".github/workflows/tests.yml",
+         ".github/workflows/site.yml",
+         "kernel/run.sh"]
 out = {"algorithm":"sha256","generated_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"files":{}}
 for rel in files:
     out["files"][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()

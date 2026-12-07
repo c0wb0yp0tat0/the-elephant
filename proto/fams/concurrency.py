@@ -32,7 +32,7 @@ class Reorder(ConcurrencyError):
 
 class VersionedStore:
     def __init__(self, data):
-        self._data = data
+        self._data = copy.deepcopy(data)
         self._generation = 0
         self._lock = threading.Lock()
 
@@ -65,14 +65,14 @@ class VersionedStore:
 
 class ToolRegistry:
     def __init__(self, tools=None):
-        self._tools = dict(tools or {})
+        self._tools = copy.deepcopy(dict(tools or {}))
         self._generation = 0
         self._lock = threading.Lock()
 
     def snapshot(self):
         """Return ``(generation, tools)`` captured at the start of a turn."""
         with self._lock:
-            return (self._generation, dict(self._tools))
+            return (self._generation, copy.deepcopy(self._tools))
 
     def apply(self, expected_generation, mutator):
         """Apply ``mutator(tools) -> new_tools`` only if the toolset is unchanged.
@@ -87,26 +87,26 @@ class ToolRegistry:
                     f"toolset changed mid-turn (expected generation {expected_generation}, "
                     f"now {self._generation}); referenced tools may be phantom"
                 )
-            self._tools = mutator(dict(self._tools))
+            self._tools = mutator(copy.deepcopy(self._tools))
             self._generation += 1
-            return (self._generation, dict(self._tools))
+            return (self._generation, copy.deepcopy(self._tools))
 
     def register(self, name, tool):
         """Out-of-band change (simulates the toolset shifting mid-turn)."""
         with self._lock:
-            self._tools[name] = tool
+            self._tools[name] = copy.deepcopy(tool)
             self._generation += 1
-            return (self._generation, dict(self._tools))
+            return (self._generation, copy.deepcopy(self._tools))
 
     def unregister(self, name):
         with self._lock:
             self._tools.pop(name, None)
             self._generation += 1
-            return (self._generation, dict(self._tools))
+            return (self._generation, copy.deepcopy(self._tools))
 
     def tools(self):
         with self._lock:
-            return dict(self._tools)
+            return copy.deepcopy(self._tools)
 
 
 class AppendLog:

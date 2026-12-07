@@ -1,21 +1,31 @@
 #!/usr/bin/env python3
-"""Render every document in the-elephant as a linked, human-readable HTML twin.
+"""Render the ops-state ledger as a linked, human-readable HTML site.
 
-Markdown -> <name>.html next to the source. JSON / shell / text -> a
-preformatted <name>.html. Every link inside a rendered page is rewritten to
-another rendered page — never to raw markdown. Subdirectories get an
-index.html so folder links land on a rendered listing too. The root
-index.html is the hand-written hub. No external assets, no network, no server.
+Engine-side tool (lives on main); content lives on ops-state. Everything is
+written under --out (default `_site`) ONLY — the source tree is never touched
+and the Pages upload artifact is the whitelisted `_site` directory.
+
+Markdown -> <name>.html. JSON / shell / text -> a preformatted <name>.html.
+Every link inside a rendered page is rewritten to another rendered page —
+never to raw markdown. Subdirectories get an index.html so folder links land
+on a rendered listing too. The ledger root's index.html is the hand-written
+hub (copied verbatim). No external assets, no network, no server.
 """
-from pathlib import Path
+from __future__ import annotations
+
+import argparse
 import html
+from pathlib import Path
 import posixpath
 import re
+import shutil
+
 import markdown
 
 ROOT = Path(__file__).resolve().parent
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".github",
-          "enforcement-evidence", "portable-instrument-kit", "hermes-memory-chain"}
+             "enforcement-evidence", "portable-instrument-kit", "hermes-memory-chain",
+             "_ops_state", "_site"}
 # Operational state files never render: upstream comment previews and etag/seen
 # bookkeeping are not site content.
 SKIP_FILES = {"bot/state.json", "bot/batch-state.json"}
@@ -101,30 +111,41 @@ def rewrite_links(body: str) -> str:
     return re.sub(r'href="([^"]+)"', fix, body)
 
 
-def render_markdown(path: Path) -> None:
+def render_markdown(path: Path, rel: Path, out: Path) -> None:
     text = path.read_text(encoding="utf-8")
-    # Escape raw HTML in the source before rendering: repo docs may embed
-    # upstream text (bot digests) that must never pass tags through.
-    body = markdown.markdown(html.escape(text, quote=False), extensions=["tables", "fenced_code", "sane_lists"])
+    # No whole-doc pre-escape: sources are repo-trusted, and pre-escaping
+    # double-escapes fenced code and breaks '>' blockquotes. Untrusted
+    # upstream fields are escaped at the source (backlog_watch.render_markdown).
+    body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
     body = rewrite_links(body)
-    rel = path.relative_to(ROOT)
-    path.with_suffix(".html").write_text(page(title_for(text, path.stem), body, rel), encoding="utf-8")
+    target = out / rel.with_suffix(".html")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(page(title_for(text, path.stem), body, rel), encoding="utf-8")
 
 
-def render_text(path: Path) -> None:
+def render_text(path: Path, rel: Path, out: Path) -> None:
     text = path.read_text(encoding="utf-8", errors="replace")
     body = f"<h1>{html.escape(path.name)}</h1><pre><code>{html.escape(text)}</code></pre>"
-    rel = path.relative_to(ROOT)
-    path.with_suffix(path.suffix + ".html").write_text(page(path.name, body, rel), encoding="utf-8")
+    target = out / Path(rel.as_posix() + ".html")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(page(path.name, body, rel), encoding="utf-8")
 
 
-def render_dir_indexes() -> int:
+def copy_static_html(path: Path, rel: Path, out: Path) -> None:
+    """Pre-rendered twins and the hand-written hub pass through verbatim."""
+    target = out / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(path.read_bytes())
+
+
+def render_dir_indexes(ledger: Path, out: Path) -> int:
     count = 0
-    dirs = sorted({p for p in ROOT.rglob("*") if p.is_dir() and not any(part in SKIP_DIRS for part in p.parts)})
+    dirs = sorted({p for p in ledger.rglob("*") if p.is_dir() and not any(part in SKIP_DIRS for part in p.parts)})
     for directory in dirs:
-        if directory == ROOT:
+        if directory == ledger:
             continue
-        rel_dir = directory.relative_to(ROOT)
+        rel_dir = directory.relative_to(ledger)
+        target_dir = out / rel_dir
         items = []
         for child in sorted(directory.iterdir()):
             if child.name == "index.html" or child.name.startswith("."):
@@ -138,27 +159,40 @@ def render_dir_indexes() -> int:
             elif child.suffix == ".png":
                 items.append(f'<li><a href="{child.name}">{child.name}</a><span class="kind">image</span></li>')
         body = f"<h1>{html.escape(rel_dir.as_posix())}/</h1><ul class=\"dirlist\">" + "".join(items) + "</ul>"
-        rel = rel_dir / "index.html"
-        (directory / "index.html").write_text(page(rel_dir.as_posix(), body, rel), encoding="utf-8")
+        target_dir.mkdir(parents=True, exist_ok=True)
+        (target_dir / "index.html").write_text(page(rel_dir.as_posix(), body, rel_dir / "index.html"), encoding="utf-8")
         count += 1
     return count
 
 
-def main() -> None:
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Render the ops-state ledger into _site (sources untouched).")
+    ap.add_argument("--ledger", type=Path, default=None, help="content root (default: repo root)")
+    ap.add_argument("--out", type=Path, default=None, help="output root (default: <repo>/_site)")
+    args = ap.parse_args()
+    ledger = (args.ledger or ROOT).resolve()
+    out = (args.out or (ROOT / "_site")).resolve()
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True, exist_ok=True)
     count = 0
-    for path in sorted(ROOT.rglob("*")):
-        rel = path.relative_to(ROOT).as_posix()
-        if any(part in SKIP_DIRS for part in path.parts) or rel in SKIP_FILES or not path.is_file():
+    for path in sorted(ledger.rglob("*")):
+        rel = path.relative_to(ledger)
+        if any(part in SKIP_DIRS for part in path.parts) or rel.as_posix() in SKIP_FILES or not path.is_file():
             continue
         if path.suffix == ".md":
-            render_markdown(path)
+            render_markdown(path, rel, out)
             count += 1
         elif path.suffix in TEXT_EXTS:
-            render_text(path)
+            render_text(path, rel, out)
             count += 1
-    count += render_dir_indexes()
-    print(f"rendered {count} documents (including directory indexes)")
+        elif path.suffix == ".html":
+            copy_static_html(path, rel, out)
+            count += 1
+    count += render_dir_indexes(ledger, out)
+    print(f"rendered {count} documents into {out} (ledger: {ledger})")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

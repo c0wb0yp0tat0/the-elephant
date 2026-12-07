@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import threading
 
-_FTS_TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*|[0-9]+")
+_FTS_TOKEN = re.compile(r"[^\W_]\w*|\d+", re.UNICODE)
 
 
 def fts5_phrase_query(signature: str) -> str:
@@ -20,26 +21,43 @@ def fts5_phrase_query(signature: str) -> str:
 
 
 class FailureIndex:
+    """FTS5 failure index over ONE shared in-memory connection.
+
+    A single :memory: connection with ``check_same_thread=False``, guarded by
+    an RLock so every add/search/lookup on the shared connection is
+    serialized. Rows written by one worker are visible to every other worker
+    (the previous per-thread connections gave each thread its own empty
+    database, so a cross-thread lookup returned nothing).
+    """
+
     def __init__(self):
-        self.db = sqlite3.connect(":memory:")
-        self.db.execute("CREATE VIRTUAL TABLE failures USING fts5(signature, fix, owner, ref)")
+        self._conn = sqlite3.connect(":memory:", check_same_thread=False)
+        self._conn.execute("CREATE VIRTUAL TABLE failures USING fts5(signature, fix, owner, ref)")
+        self._lock = threading.RLock()
+
+    @property
+    def db(self):
+        return self._conn
 
     def add(self, signature: str, fix: str, owner: str, ref: str) -> None:
-        self.db.execute("INSERT INTO failures(signature, fix, owner, ref) VALUES (?,?,?,?)", (signature, fix, owner, ref))
-        self.db.commit()
+        with self._lock:
+            self.db.execute("INSERT INTO failures(signature, fix, owner, ref) VALUES (?,?,?,?)", (signature, fix, owner, ref))
+            self.db.commit()
 
     def search(self, query: str, budget: int = 3) -> list[dict]:
         q = fts5_phrase_query(query)
         if not q:
             return []
-        rows = self.db.execute(
-            "SELECT signature, fix, owner, ref FROM failures WHERE failures MATCH ? LIMIT ?",
-            (q, budget),
-        ).fetchall()
+        with self._lock:
+            rows = self.db.execute(
+                "SELECT signature, fix, owner, ref FROM failures WHERE failures MATCH ? LIMIT ?",
+                (q, budget),
+            ).fetchall()
         return [{"signature": r[0], "fix": r[1], "owner": r[2], "ref": r[3]} for r in rows]
 
     def lookup(self, signature: str) -> list[dict]:
-        rows = self.db.execute(
-            "SELECT signature, fix, owner, ref FROM failures WHERE signature = ?", (signature,)
-        ).fetchall()
+        with self._lock:
+            rows = self.db.execute(
+                "SELECT signature, fix, owner, ref FROM failures WHERE signature = ?", (signature,)
+            ).fetchall()
         return [{"signature": r[0], "fix": r[1], "owner": r[2], "ref": r[3]} for r in rows]

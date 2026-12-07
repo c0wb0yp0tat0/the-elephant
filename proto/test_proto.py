@@ -403,3 +403,107 @@ def test_derived_revoke_with_tombstones(tmp_path):
     assert reg.is_revoked("b")
     with pytest.raises(RevokedWrite):
         tomb.assert_writable("src")
+
+
+# --- Day-1 audit regressions: threads, unicode FTS, torn tail, deepcopy ---
+
+def test_failure_index_thread_safe(tmp_path):
+    import threading
+    idx = FailureIndex()
+    barrier = threading.Barrier(2)
+    errors = []
+
+    def worker(tag, sig):
+        try:
+            barrier.wait()
+            idx.add(sig, "fix-" + tag, "u", tag)
+            assert idx.search(sig) != []
+        except Exception as e:  # pragma: no cover
+            errors.append(e)
+
+    t1 = threading.Thread(target=worker, args=("a", "thread-a: boom [Errno 2]"))
+    t2 = threading.Thread(target=worker, args=("b", "thread-b: boom [Errno 2]"))
+    t1.start(); t2.start(); t1.join(); t2.join()
+    assert errors == []
+
+
+def test_fts_unicode_and_mixed_tokens():
+    idx = FailureIndex()
+    idx.add("中文错误: 找不到文件", "fix1", "kvnloo", "z1")
+    idx.add("缓存写入失败 123abc", "fix2", "kvnloo", "z2")
+    assert idx.search("中文错误") and idx.search("123abc")  # was 0 hits before
+    assert idx.search("缓存写入失败 123abc")[0]["ref"] == "z2"
+
+
+def test_fts_line_number_change_documented_limit():
+    # A changed line number in a stack trace changes the tokens -> AND query
+    # misses; the exact-lookup fallback is what catches it (documented limit).
+    idx = FailureIndex()
+    sig = "FileNotFoundError: [Errno 2] No such file or directory, line 42"
+    idx.add(sig, "guard", "kvnloo", "s0")
+    assert idx.lookup(sig)  # exact lookup still recovers
+    assert idx.search("... line 43") == []  # known: token-AND recall limit
+
+
+def test_tombstones_survive_torn_tail_append(tmp_path):
+    path = tmp_path / "t.jsonl"
+    path.write_text('{"ref": "a", "reason": "r1", "origin": "u"}', encoding="utf-8")  # no trailing newline
+    tomb = Tombstones(path)
+    tomb.revoke("b", "r2", "u")
+    assert [r["ref"] for r in tomb.rows()] == ["a", "b"]
+
+
+def test_tool_registry_snapshot_is_deep():
+    reg = ToolRegistry({"patch": {"meta": {"strategy": "block_anchor"}}})
+    gen, snap = reg.snapshot()
+    snap["patch"]["meta"]["strategy"] = "MUTATED"
+    _, again = reg.snapshot()
+    assert again["patch"]["meta"]["strategy"] == "block_anchor"
+
+
+# --- xngg1021 review regressions: cross-thread FTS visibility + constructor aliasing ---
+
+def test_failure_index_cross_thread_visibility():
+    """Rows added by one worker must be visible to another (shared connection)."""
+    import threading
+    idx = FailureIndex()
+    start = threading.Barrier(3)  # main + both workers
+    done = threading.Barrier(3)   # both adds committed before any cross-search
+    seen = {}
+
+    def worker(tag, sig, other):
+        start.wait()
+        idx.add(sig, "fix-" + tag, "u", tag)
+        done.wait()
+        seen[tag] = idx.search(other) != []
+
+    t1 = threading.Thread(target=worker, args=("a", "thread-a: boom [Errno 2]", "thread-b"))
+    t2 = threading.Thread(target=worker, args=("b", "thread-b: crash [Errno 28]", "thread-a"))
+    t1.start(); t2.start()
+    start.wait()
+    done.wait()  # both inserts are committed before the cross-thread searches run
+    t1.join(); t2.join()
+    assert seen == {"a": True, "b": True}
+    # And a post-hoc lookup from the main thread sees both rows.
+    assert len(idx.lookup("thread-a: boom [Errno 2]")) == 1
+    assert len(idx.lookup("thread-b: crash [Errno 28]")) == 1
+
+
+def test_versioned_store_constructor_does_not_alias_input():
+    data = {"tools": {"patch": {"meta": {"strategy": "block_anchor"}}}}
+    store = VersionedStore(data)
+    data["tools"]["patch"]["meta"]["strategy"] = "MUTATED"
+    gen, out = store.read()
+    assert out["tools"]["patch"]["meta"]["strategy"] == "block_anchor"
+    # Mutating the returned copy must not reach the store either.
+    out["tools"]["patch"]["meta"]["strategy"] = "ALSO-MUTATED"
+    _, again = store.read()
+    assert again["tools"]["patch"]["meta"]["strategy"] == "block_anchor"
+
+
+def test_tool_registry_constructor_does_not_alias_input():
+    tools = {"patch": {"meta": {"strategy": "block_anchor"}}}
+    reg = ToolRegistry(tools)
+    tools["patch"]["meta"]["strategy"] = "MUTATED"
+    _, snap = reg.snapshot()
+    assert snap["patch"]["meta"]["strategy"] == "block_anchor"

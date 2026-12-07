@@ -1,19 +1,14 @@
-"""fuzzy_guard_core — pure-stdlib core for the wrong-region patch guard.
+"""fuzzy_guard_core — pure-stdlib similarity floor for fuzzy text matching.
 
-Zero host imports. This is the standalone, portable core extracted from the
-fix in PR #54575 (issue #54572): reject fuzzy-match regions whose content
-differs from old_string by more than formatting.
+Zero host imports. Host-specific naming and integration points live in the
+adapter layer; this core knows only strings and spans. It rejects regions
+whose content differs from the intended pattern by more than formatting
+(unicode form, whitespace runs; line-leading indentation preserved).
 
-The bug: the patch tool's block_anchor / context_aware strategies accept a
-region based on shared anchor lines even when the middle content is different,
-so a patch can "succeed" while editing the wrong place. The guard requires the
-matched region to be substantially the same text (unicode form and whitespace
-runs normalized away), so legitimate reflow/indentation drift still passes but
-a wrong-region match falls through to the no-match path.
-
-Author of the underlying fix: PR #54575 (fix(patch): reject wrong-region
-matches in the fuzzy edit fallback). This file is the pure-stdlib extraction
-of that fix, per the Q2 workflow: standalone core + thin adapters.
+Known limit (measured, documented in the tests): character-ratio similarity
+cannot distinguish inverted semantics (e.g. a negated condition) — a
+transactional guarded-patch design is the replacement for any write
+authorization decision, not this floor.
 """
 from __future__ import annotations
 
