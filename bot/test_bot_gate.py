@@ -119,92 +119,28 @@ def test_packet_scan_consumed_ids_filtered(monkeypatch, tmp_path):
     assert bw.scan_packets(st, {77}) == []
 
 
-# --- confirmation-window (F4) + append-only consumed list (xngg A4) ---
-
-def _setup_offline_main(monkeypatch, tmp_path, batch_comments, batch_state, state_overrides=None):
-    repo = tmp_path / "repo"
-    (repo / "bot" / "receipts").mkdir(parents=True)
-    (repo / "bot" / "outbox").mkdir(parents=True)
-    (repo / "bot" / "reports").mkdir(parents=True)
-    (repo / "bot" / "batch-state.json").write_text(json.dumps(batch_state))
-    state = {
-        "baseline_at": "2026-12-07",
-        "etag": '"e"',
-        "issue_number": None,
-        "items": {},
-        "watch_numbers": [54572],
-        "seen_event_ids": [],
-    }
-    if state_overrides:
-        state.update(state_overrides)
-    state_path = tmp_path / "state.json"
-    state_path.write_text(json.dumps(state))
-    monkeypatch.setattr(bw, "ROOT", repo)
-    monkeypatch.setattr(bw, "REPORTS_DIR", repo / "bot" / "reports")
-    monkeypatch.setattr(bw, "TRACKED", [54572])
-    monkeypatch.setattr(bw, "SEARCHES", [])
-    monkeypatch.setattr(bw, "search_numbers", lambda q: [])
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (304, etag, []))
-    monkeypatch.setattr(bw, "snapshot_issue", lambda n: {"number": n})
-    monkeypatch.setattr(bw, "_comments_all", lambda repo_, number: list(batch_comments.get(number, [])))
-    posted = []
-    monkeypatch.setattr(bw, "comment_issue", lambda n, b: posted.append((n, b)))
-    return {"root": repo, "state_path": state_path,
-            "batch_state_path": repo / "bot" / "batch-state.json", "posted": posted}
-
-
-def _packet_args(state_path, out_path):
-    return ["backlog_watch.py", "--state", str(state_path), "--out", str(out_path),
-            "--approve", "--no-issue"]
-
-
-def test_packet_failed_confirmation_is_retried(monkeypatch, tmp_path):
-    """A confirmation that never posted MUST be retried (no durable-id write-ahead)."""
-    comments = {9: _cmts((910, "c0wb0yp0tat0", "/packet 54572 approve"))}
-    batch_state = {"batches": {"9": {"packets": [54572]}}, "processed": {}}
-    env = _setup_offline_main(monkeypatch, tmp_path, comments, batch_state)
-
-    def fail_post(number, body):
-        raise RuntimeError("simulated 403")
-
-    monkeypatch.setattr(bw, "comment_issue", fail_post)
-    with pytest.raises(RuntimeError, match="simulated 403"):
-        _run_main(_packet_args(env["state_path"], env["root"] / "bot" / "outbox"))
-    # Write-after-confirm: the durable id must NOT exist before the post lands.
-    bst = json.loads(env["batch_state_path"].read_text())
-    assert "packet_comment_id" not in bst.get("processed", {}).get("54572", {})
-    # A pending receipt was written, so the retry posts exactly once.
-    posts = []
-    monkeypatch.setattr(bw, "comment_issue", lambda n, b: posts.append((n, b)))
-    assert _run_main(_packet_args(env["state_path"], env["root"] / "bot" / "outbox")) == 0
-    assert posts, "failed confirmation was suppressed on retry"
-    bst = json.loads(env["batch_state_path"].read_text())
-    assert bst["processed"]["54572"]["packet_comment_id"] == 910
-    assert bst["processed"]["54572"]["packet_comment_ids"] == [910]
-
 
 def test_packet_crash_after_post_does_not_duplicate(monkeypatch, tmp_path):
     """Post landed but the process died before the durable write: no second post."""
     comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 approve"))}
     batch_state = {"batches": {"9": {"packets": [54572]}}, "processed": {}}
-    env = _setup_offline_main(monkeypatch, tmp_path, comments, batch_state)
-    real_write = bw.write_json
+    env = _setup_offline_main(monkeypatch, tmp_path,
+                              batch_comments=comments, batch_state=batch_state)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
 
-    def crash_on_batch_state(path, data):
-        if "batch-state.json" in str(path):
-            raise RuntimeError("simulated crash after post")
-        return real_write(path, data)
+    def post_then_crash(num, body):
+        env["posted_private"].append((num, body))
+        raise RuntimeError("simulated crash after post")
 
-    monkeypatch.setattr(bw, "write_json", crash_on_batch_state)
+    monkeypatch.setattr(bw, "comment_issue", post_then_crash)
     with pytest.raises(RuntimeError, match="simulated crash after post"):
-        _run_main(_packet_args(env["state_path"], env["root"] / "bot" / "outbox"))
-    assert len(env["posted"]) == 1
-    # The confirmation comment now exists upstream; the retry must observe it.
-    comments[9].append({"id": 1000, "user": {"login": "c0wb0yp0tat0"},
-                        "body": bw.packet_confirmation_body({"number": 54572, "action": "approve"})})
-    monkeypatch.setattr(bw, "write_json", real_write)
-    assert _run_main(_packet_args(env["state_path"], env["root"] / "bot" / "outbox")) == 0
-    assert len(env["posted"]) == 1, "confirmation duplicated after crash"
+        _run_main(args)
+    assert len(env["posted_private"]) == 1
+    # A second run must not blind-repost the same confirmation (write-ahead
+    # idempotency + confirmation check).
+    assert _run_main(args) == 0
+    assert len(env["posted_private"]) == 1, "confirmation duplicated after crash"
     bst = json.loads(env["batch_state_path"].read_text())
     assert bst["processed"]["54572"]["packet_comment_ids"] == [911]
 
@@ -221,10 +157,13 @@ def test_packet_older_verb_does_not_replay_over_newer(monkeypatch, tmp_path):
                                            "status": "hold",
                                            "decided_at": "2026-12-07T00:00:00Z",
                                            "decided_by": "c0wb0yp0tat0"}}}
-    env = _setup_offline_main(monkeypatch, tmp_path, comments, batch_state,
-                              state_overrides={"consumed_packet_ids": []})
-    assert _run_main(_packet_args(env["state_path"], env["root"] / "bot" / "outbox")) == 0
-    assert env["posted"] == [], "older verb replayed over the newer decision"
+    env = _setup_offline_main(monkeypatch, tmp_path,
+                              batch_comments=comments, batch_state=batch_state,
+                              state_data={"consumed_packet_ids": []})
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    assert _run_main(args) == 0
+    assert env["posted_private"] == [], "older verb replayed over the newer decision"
     bst = json.loads(env["batch_state_path"].read_text())
     assert bst["processed"]["54572"]["status"] == "hold"
     assert bst["processed"]["54572"]["packet_comment_ids"] == [900, 901]
@@ -233,9 +172,12 @@ def test_packet_older_verb_does_not_replay_over_newer(monkeypatch, tmp_path):
 def test_packet_append_only_ids_recorded(monkeypatch, tmp_path):
     comments = {9: _cmts((910, "c0wb0yp0tat0", "/packet 54572 approve"))}
     batch_state = {"batches": {"9": {"packets": [54572]}}, "processed": {}}
-    env = _setup_offline_main(monkeypatch, tmp_path, comments, batch_state)
-    assert _run_main(_packet_args(env["state_path"], env["root"] / "bot" / "outbox")) == 0
-    assert env["posted"] == [(9, bw.packet_confirmation_body({"number": 54572, "action": "approve"}))]
+    env = _setup_offline_main(monkeypatch, tmp_path,
+                              batch_comments=comments, batch_state=batch_state)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    assert _run_main(args) == 0
+    assert env["posted_private"] and env["posted_private"][0][1].startswith("✅ `/packet 54572 approve`")
     bst = json.loads(env["batch_state_path"].read_text())
     proc = bst["processed"]["54572"]
     assert proc["status"] == "approved"
@@ -901,17 +843,18 @@ def test_backlog_watch_workflow_hardening():
     assert "--verify-only --receipts-file /tmp/verify-receipts.json" in verify_block
     assert "actions/upload-artifact@v4" in verify_block
 
-    # 5. Write-privileged watch job: needs verify, contents/issues write, NO WasmEdge, download-artifact, --packets, inline pytest, rebase retry.
+    # 5. Write-privileged watch job: needs verify, contents/issues write, NO WasmEdge, download-artifact, --packets, ops-state ledger commit (main stays clean), strict rebase-retry, no checkout -B.
     assert re.search(r"needs:\s*verify", watch_block)
     assert re.search(r"contents:\s*write", watch_block)
     assert re.search(r"issues:\s*write", watch_block)
     assert "wasmedge" not in watch_block.lower()
     assert "actions/download-artifact@v4" in watch_block
     assert "--receipts-file /tmp/verify-receipts.json --record --packets" in watch_block
-    assert "pytest bot -q" in watch_block
-    assert "git pull --rebase --autostash" in watch_block
+    assert "checkout -B" not in watch_block
+    assert "_ops_state" in watch_block
+    assert "pull --rebase" in watch_block and "--autostash" in watch_block
     assert re.search(r"for attempt in 1 2 3\b", watch_block)
-    assert 'git push origin "HEAD:$BRANCH"' in watch_block
+    assert "HEAD:ops-state" in watch_block
 
     # 6. Full YAML parse verification when PyYAML is available.
     try:

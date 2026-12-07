@@ -1,5 +1,6 @@
 bot/backlog_watch.py
 bot/batch_prep.py
+bot/decisions.py
 bot/gate_post.py
 bot/README.md
 bot/record_digest.py
