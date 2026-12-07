@@ -165,6 +165,46 @@ def render_batch(packets: list[dict], generated_at: str) -> str:
     return "\n".join(lines)
 
 
+def render_issue_body(packets: list[dict], generated_at: str, batch_rel: str) -> str:
+    """Compact issue body for the human-gate batch issue.
+
+    GitHub caps issue bodies at 65,536 chars; the full packet details live in
+    the committed batch file, so the issue carries a one-line summary per
+    packet, the command contract, and a pointer to the full file.
+    """
+    lines = [
+        f"# Conversion batch — {generated_at}",
+        "",
+        f"**{len(packets)} packet(s)** prepared for human review. Full packet details: "
+        f"`{batch_rel}` (this repo).",
+        "",
+        "| # | issue | author | recommendation |",
+        "|---|---|---|---|",
+    ]
+    for p in packets:
+        title = p["title"]
+        if len(title) > 72:
+            title = title[:69] + "..."
+        lines.append(f"| {p['number']} | {title} | {p['author']} | {p['recommendation']} |")
+    lines += [
+        "",
+        "To act on a packet, comment on this issue:",
+        "",
+        "```",
+        "/packet <issue-number> approve      # send to plugin land",
+        "/packet <issue-number> stack        # apply the 40/8 + kernel stack first",
+        "/packet <issue-number> hold         # leave it for later",
+        "```",
+        "",
+        "@c0wb0yp0tat0",
+    ]
+    body = "\n".join(lines)
+    # Defense in depth: never exceed the GitHub body cap.
+    if len(body) > 65_500:
+        body = body[:65_000] + "\n\n... [truncated: body exceeds GitHub's 65,536-char limit; see the batch file]"
+    return body
+
+
 def load_state() -> dict:
     if not STATE_PATH.exists():
         return {"processed": {}}
@@ -260,8 +300,9 @@ def main() -> int:
                 reuse = int(_no)
                 break
         if reuse is None:
+            issue_body = render_issue_body(packets, generated_at, f"bot/batches/batch-{stamp}.md")
             out = _run(["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST",
-                        "-f", f"title=Conversion batch — {generated_at[:10]}", "-f", f"body={body}",
+                        "-f", f"title=Conversion batch — {generated_at[:10]}", "-f", f"body={issue_body}",
                         "-f", "assignees[]=c0wb0yp0tat0"])
             issue = json.loads(out.stdout)
             reuse = issue["number"]
