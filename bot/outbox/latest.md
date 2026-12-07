@@ -1,12 +1,10 @@
-# Backlog watch — 2026-12-07T16:04:14Z
+# Backlog watch — 2026-12-07T16:32:58Z
 
-**3 change(s)** across 72 tracked items.
+**1 change(s)** across 72 tracked items.
 
-- [#165607](https://github.com/NousResearch/hermes-agent/issues/165607) new in scope: Context-length auto-detection fails behind llama-swap-style routers: bare /props 404s without a model param, so the llama.cpp probe never runs (256K fallback)
-- [#165607](https://github.com/NousResearch/hermes-agent/issues/165607) issue opened — **macrint** 
-- [#165047](https://github.com/NousResearch/hermes-agent/issues/165047) comments 2→3 — **Namsaraev**: One deployment clarification from an operator running Hermes with isolated execution profiles:
+- [#165277](https://github.com/NousResearch/hermes-agent/issues/165277) comments 3→5 — **argus-nous[bot]**: #165324 aims to fix this: it matches compaction end markers and merged delimiters only at line starts when trimming summaries, and checks after the last end marker for in-flight user restatements.
 
-The Docker Compose bind mount discussed above describes the upstream **"Hermes itself running in Docker"** deployment. It should not be conflate
+&lt;!-- argus:v1 item=165277 --&gt;
 
 ## Rig receipts
 
@@ -18,7 +16,7 @@ The Docker Compose bind mount discussed above describes the upstream **"Hermes i
 
 - 40/8 composition: **40/40 fired** (`run-record.md`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `4a5b31b590a5d0a2…`
+- Digest sha256: `af0168227cbe2977…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 

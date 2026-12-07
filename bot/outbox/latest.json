@@ -2,30 +2,16 @@
   "baseline": false,
   "changes": [
     {
-      "number": 165607,
-      "state": "open",
-      "title": "Context-length auto-detection fails behind llama-swap-style routers: bare /props 404s without a model param, so the llama.cpp probe never runs (256K fallback)",
-      "type": "new"
-    },
-    {
-      "action": "opened",
-      "event": "issue",
-      "number": 165607,
-      "title": "Context-length auto-detection fails behind llama-swap-style routers: bare /props 404s without a model param, so the llama.cpp probe never runs (256K fallback)",
-      "type": "activity",
-      "user": "macrint"
-    },
-    {
-      "from": 2,
-      "number": 165047,
-      "preview": "One deployment clarification from an operator running Hermes with isolated execution profiles:\n\nThe Docker Compose bind mount discussed above describes the upstream **\"Hermes itself running in Docker\"** deployment. It should not be conflate",
-      "to": 3,
+      "from": 3,
+      "number": 165277,
+      "preview": "#165324 aims to fix this: it matches compaction end markers and merged delimiters only at line starts when trimming summaries, and checks after the last end marker for in-flight user restatements.\n\n<!-- argus:v1 item=165277 -->",
+      "to": 5,
       "type": "comments",
-      "user": "Namsaraev"
+      "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T16:04:14Z",
+  "generated_at": "2026-12-07T16:32:58Z",
   "item_count": 72,
   "receipts": {
     "proto": {
@@ -42,6 +28,6 @@
     }
   },
   "search_count": 15,
-  "sha256": "efa3cf7dd01ac7cdd03666e36068178788a5604ea8f360388fdaae5387480465",
+  "sha256": "47ae3d65c5fab6b1de877ab526ffc42d7e682def11629da1bcff8ff00380a539",
   "tracked_count": 10
 }
