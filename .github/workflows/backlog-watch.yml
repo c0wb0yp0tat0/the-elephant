@@ -36,6 +36,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install WasmEdge (WASI table prerequisite)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/WasmEdge/WasmEdge/master/utils/install.sh | bash
+          ~/.wasmedge/bin/wasmedge --version
       - name: Restore watch state
         uses: actions/cache@v4
         with:

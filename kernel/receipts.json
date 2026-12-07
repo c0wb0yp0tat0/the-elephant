@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-07T02:53:08Z",
+  "generated_at": "2026-12-07T02:58:57Z",
   "files": {
     "STRATEGY.md": "d9c19a775ce049ea1b3af4cd12b2043cc559113bf01bb07039e1b3079fe2c2ef",
     "STACK.md": "7be68bf3efdac93695e2fc27d9fd87bbb9a0c1e55d2c7d94fac83b4be7435dfb",
@@ -64,7 +64,7 @@
     "bot/state.json": "8e5afbf49ebd6955352407793a976e1c81a31f3731ff8cb3eb826e116f128f3f",
     "bot/receipts/digest-8d7541f9deb9-ceg.json": "30e3cdd9b6a3603a1aae371bfb7b3fa7ef20927b35cad397eaf1ba2c0bdaba22",
     "bot/receipts/digest-8d7541f9deb9-decisions.json": "5faeb82120fa96b1311d4ba1c03b333aaf68efbba136faacd1c08adacf2c45e7",
-    ".github/workflows/backlog-watch.yml": "e678e2753775eb6a7555ce0e96e069d0e5f2cf43c6c44ed0e5671e4c61c2a044",
+    ".github/workflows/backlog-watch.yml": "4b99c30c2e5b54b1776b9d23834a820ef7847032aa68d24ca970dbc2486080cf",
     "proto/README.md": "8a7c5fc1ee3136620a00c88e7f174d19228f8086cc5edbeb0a064f25cdc9dd86",
     "proto/fams/authority.py": "e23bf2817e1ed7e4232910b86132dca4787640cb9bab04276d5f15dac453dd76",
     "proto/fams/index.py": "dbb959be51f008a01c4fc5d9d66bd07c7c49f8e27c347abe64fccc34f9564f75",
