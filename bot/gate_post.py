@@ -48,9 +48,14 @@ def measure(comment_path: Path) -> dict:
 def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict) -> None:
     db = ROOT / "bot" / "ledger.db"
     short = sha[:12]
-    now = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     def run(*a):
         subprocess.run([ARK, "ledger", "--db", str(db), *a], check=True, capture_output=True, text=True, timeout=180)
+    try:
+        run("--action", "register-artifact", "--artifact-id", f"comment-{short}", "--artifact-kind", "computation_artifact",
+            "--locator", url, "--payload-json", "{}")
+    except subprocess.CalledProcessError:
+        print(f"[kernel] {short} already recorded — refusing to re-record or re-post")
+        raise SystemExit(2)
     run("--action", "register-artifact", "--artifact-id", f"comment-{short}", "--artifact-kind", "computation_artifact",
         "--locator", url,
         "--payload-json", json.dumps({"expression": "sha256 of the comment body", "result": sha,
