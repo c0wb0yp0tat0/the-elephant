@@ -2,29 +2,21 @@
   "baseline": false,
   "changes": [
     {
-      "action": "opened",
-      "event": "issue",
-      "number": 165634,
-      "title": "Compaction drops skill_view file_path from pruned markers and drops steer messages from the verbatim user section",
-      "type": "activity",
-      "user": "emmagine79"
-    },
-    {
-      "from": 1,
-      "number": 165607,
-      "preview": "Good question \u2014 and on my setup the answer is **yes, it triggers a swap**. My router is llama-swap **v260** (`/api/version` \u2192 commit `fcefa7b`, which is exactly the upstream v260 tag commit). `autoload` handling only landed in **v272** (PR ",
-      "to": 2,
+      "from": 16,
+      "number": 141876,
+      "preview": "Restoring `action='read'` under `_file_lock` while routing both error hints (`closest_entries`/`matches`) and success echoes through `_scrub_withheld` closes the asymmetry cleanly without mutating the live store. One housekeeping note: the ",
+      "to": 17,
       "type": "comments",
-      "user": "macrint"
+      "user": "kvnloo"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T18:04:25Z",
+  "generated_at": "2026-12-07T18:34:16Z",
   "item_count": 73,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "25 passed in 0.16s"
+      "signal": "25 passed in 0.17s"
     },
     "read-restore": {
       "exit": 0,
@@ -36,6 +28,6 @@
     }
   },
   "search_count": 16,
-  "sha256": "be607699fcafda86c7dae70729e70f45e30e1cdd628865a3f9ff49903e102c3c",
+  "sha256": "53dff32b9c451c3fadcaeee9db9ebb0c418b55225bb0b62e1b2ae503ed0e6129",
   "tracked_count": 10
 }
