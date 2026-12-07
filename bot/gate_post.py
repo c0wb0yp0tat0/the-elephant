@@ -66,13 +66,17 @@ def measure(comment_path: Path) -> dict:
 def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict) -> None:
     db = ROOT / "bot" / "ledger.db"
     short = sha[:12]
+    # Record ids are scoped by target thread: the same body posted to two
+    # issues is two post events (two artifacts/claims/decisions), while the
+    # body-level duplicate protection still works via per-thread ids.
+    scope = f"i{url.rstrip('/').split('/')[-1]}" if "issues/" in url else "x"
     payload = json.dumps({"expression": "sha256 of the comment body", "result": sha,
                           "verified": True, "backend": "sha256sum",
                           "inputs": {k: f"{v['exit']}: {v['signal']}" for k, v in measurements.items()}})
     def run(*a):
         subprocess.run([ARK, "ledger", "--db", str(db), *a], check=True, capture_output=True, text=True, timeout=180)
     try:
-        run("--action", "register-artifact", "--artifact-id", f"comment-{short}", "--artifact-kind", "computation_artifact",
+        run("--action", "register-artifact", "--artifact-id", f"comment-{short}-{scope}", "--artifact-kind", "computation_artifact",
             "--locator", url, "--payload-json", payload)
     except subprocess.CalledProcessError as e:
         err = (e.stderr or e.stdout or "").lower()
@@ -80,10 +84,10 @@ def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict) ->
             print(f"[kernel] {short} already recorded — refusing to re-record or re-post")
             raise SystemExit(2)
         raise
-    run("--action", "add-claim", "--claim-id", f"c-{short}", "--claim-type", "decision",
+    run("--action", "add-claim", "--claim-id", f"c-{short}-{scope}", "--claim-type", "decision",
         "--locator", url, "--stance", "supports", "--text", f"Comment {short} measured and recorded before posting.",
-        "--artifact-id", f"comment-{short}")
-    run("--action", "record-decision", "--decision-id", f"d-{short}",
+        "--artifact-id", f"comment-{short}-{scope}")
+    run("--action", "record-decision", "--decision-id", f"d-{short}-{scope}",
         "--title", f"Post comment {short}", "--rationale", "Measured by 40/8 trio and recorded in the kernel before posting.",
         "--status", "active", "--verdict", "positive")
     run("--action", "export-ceg", "--output", str(ROOT / "bot" / "receipts" / f"comment-{short}-ceg.json"))
