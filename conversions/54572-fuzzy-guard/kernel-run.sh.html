@@ -33,22 +33,27 @@ img { max-width:100%; }
 # PR, test run), decisions recorded, CEG + decision ledger validated.
 set -e
 DIR=&quot;$(cd &quot;$(dirname &quot;$0&quot;)&quot; &amp;&amp; pwd)&quot;
-ROOT=&quot;$(dirname &quot;$DIR&quot;)&quot;
-WS=&quot;$(cd &quot;$(dirname &quot;$0&quot;)/../../..&quot; &amp;&amp; pwd)&quot;
-ARK=&quot;${ARK:-$WS/repos/academic-research-kernel/.venv/bin/academic-research-kernel}&quot;
+ROOT=&quot;$(cd &quot;$DIR/../..&quot; &amp;&amp; pwd)&quot;
+WS=&quot;$(cd &quot;$ROOT/..&quot; &amp;&amp; pwd)&quot;
+ARK=&quot;${ARK:-$WS/academic-research-kernel/.venv/bin/academic-research-kernel}&quot;
 DB=&quot;$DIR/conversion-54572-ledger.db&quot;
 K=&quot;$ARK ledger --db $DB&quot;
 NOW=&quot;$(date -u +%Y-%m-%dT%H:%M:%SZ)&quot;
 rm -f &quot;$DB&quot;
 
-sha() { sha256sum &quot;$1&quot; | cut -d&#x27; &#x27; -f1; }
+sha() { f=&quot;$1&quot;; [ -f &quot;$f&quot; ] || { echo &quot;sha: missing $f&quot; &gt;&amp;2; return 1; }; h=$(sha256sum &quot;$f&quot;) || { echo &quot;sha: $f unreadable&quot; &gt;&amp;2; return 1; }; printf &#x27;%s&#x27; &quot;${h%% *}&quot;; }
 
 CONV=&quot;$ROOT/conversions/54572-fuzzy-guard&quot;
+
+# Measure the cold test suite for real — never a hardcoded count.
+TESTS_SUMMARY=&quot;$(cd &quot;$CONV&quot; &amp;&amp; python3 -m pytest -q 2&gt;&amp;1 | tail -1)&quot;
+TESTS_COUNT=&quot;$(printf &#x27;%s&#x27; &quot;$TESTS_SUMMARY&quot; | sed -n &#x27;s/.*\([0-9][0-9]* passed\).*/\1/p&#x27;)&quot;
+[ -n &quot;$TESTS_COUNT&quot; ] || TESTS_COUNT=&quot;unmeasured: $TESTS_SUMMARY&quot;
 
 # --- 1. The conversion artifact ---
 $K --action register-artifact --artifact-id &quot;conv-54572&quot; --artifact-kind &quot;computation_artifact&quot; \
   --locator &quot;$CONV&quot; \
-  --payload-json &quot;{\&quot;expression\&quot;:\&quot;sha256 of the fuzzy-guard conversion core\&quot;,\&quot;result\&quot;:\&quot;$(sha &quot;$CONV/fuzzy_guard_core.py&quot;)\&quot;,\&quot;verified\&quot;:true,\&quot;backend\&quot;:\&quot;sha256sum\&quot;,\&quot;inputs\&quot;:{\&quot;tests\&quot;:\&quot;6 passed\&quot;}}&quot;
+  --payload-json &quot;{\&quot;expression\&quot;:\&quot;sha256 of the fuzzy-guard conversion core\&quot;,\&quot;result\&quot;:\&quot;$(sha &quot;$CONV/fuzzy_guard_core.py&quot;)\&quot;,\&quot;verified\&quot;:true,\&quot;backend\&quot;:\&quot;sha256sum\&quot;,\&quot;inputs\&quot;:{\&quot;tests\&quot;:\&quot;$TESTS_COUNT\&quot;}}&quot;
 
 # --- 2. Evidence receipts ---
 $K --action register-artifact --artifact-id &quot;issue-54572&quot; --artifact-kind &quot;evidence_receipt&quot; \
@@ -89,6 +94,21 @@ $K --action record-decision --decision-id &quot;d2&quot; \
 # --- 5. Export + validate ---
 $K --action export-ceg --output &quot;$DIR/conversion-54572-ceg.json&quot;
 $K --action export-decisions --output &quot;$DIR/conversion-54572-decisions.json&quot;
+
+# Neutralize machine-specific absolute paths in the public export: the ledger
+# records locators as absolute filesystem paths; the committed copy must not.
+python3 - &quot;$DIR&quot; &quot;$ROOT&quot; &lt;&lt;&#x27;PY&#x27;
+import json, pathlib, sys
+outdir, root = pathlib.Path(sys.argv[1]), sys.argv[2]
+for name in (&quot;conversion-54572-ceg.json&quot;, &quot;conversion-54572-decisions.json&quot;):
+    f = outdir / name
+    if not f.exists():
+        continue
+    s = f.read_text(encoding=&quot;utf-8&quot;)
+    s2 = s.replace(root, &quot;&lt;workspace&gt;/repos/the-elephant&quot;)
+    if s2 != s:
+        f.write_text(s2, encoding=&quot;utf-8&quot;)
+PY
 CEG_VALID=$($K --action validate-ceg | python3 -c &quot;import json,sys; print(json.load(sys.stdin).get(&#x27;valid&#x27;))&quot;)
 DEC_VALID=$($K --action validate-decisions | python3 -c &quot;import json,sys; print(json.load(sys.stdin).get(&#x27;valid&#x27;))&quot;)
 

@@ -52,7 +52,7 @@ img { max-width:100%; }
 <ol>
 <li>
 <p><strong>Prompt-taught call signature vs. <code>target</code> handling &amp; compaction stubs (<code>chain.py:125,194,208,217</code> + <code>0002</code> patch)</strong>
-   - <code>chain.py:194</code> and <code>chain.py:208</code> teach the model <code>memory(action="read", doc="&lt;name&gt;")</code> (omitting <code>target</code>).
+   - <code>chain.py:194</code> and <code>chain.py:208</code> teach the model <code>memory(action="read", doc="&amp;lt;name&amp;gt;")</code> (omitting <code>target</code>).
    - However, <code>MEMORY_SCHEMA</code> in <code>floor-141876/0002</code> still has <code>"required": ["target"]</code>, and in live dispatch both <code>agent/inline_tool_executors.py:_memory</code> and <code>registry.register</code> pass <code>target=args.get("target")</code> (<code>None</code>, unlike direct Python calls in <code>direct_dispatch.py</code> that hit the default arg <code>"memory"</code>). Because <code>on_memory_tool_call</code> runs before <code>_memory_tool</code> normalizes <code>target</code>, <code>_read_doc(None, doc)</code> hits <code>if target != "memory"</code> at <code>chain.py:125</code> and returns an error.
    - Likewise, <code>on_compaction_stub</code> (<code>chain.py:217</code>) requires <code>tool_args.get("action") == "read" and tool_args.get("target") == "memory"</code>. Tested in Python, both <code>{"action": "read", "doc": "notes"}</code> and the <code>{"doc": "notes"}</code> shorthand (<code>chain.py:166</code>) return <strong><code>None</code></strong>, so the <code>@doc:</code> recovery stub won't trigger on the very call form the prompt teaches.
    - <em>Suggested tweak:</em> Normalize <code>effective_target = target or "memory"</code> and <code>effective_action = action or ("read" if doc and not operations else None)</code> in both callbacks, and align <code>"required"</code> / prompt examples.</p>
@@ -67,7 +67,7 @@ img { max-width:100%; }
 <p><strong><code>_scrub_withheld</code> prefix check can mask benign notes ending in <code>"..."</code> (<code>0004</code> patch, <code>tools/memory_tool_store.py:58–61</code>)</strong>
    - <code>head = value[:-3] if value.endswith("...") else ""</code> with <code>if value == raw or (head and raw.startswith(head)): return marker</code> has no length floor, whereas <code>_locate</code> ambiguous match previews truncate at <code>80</code> chars (<code>e[:80] + "..."</code>).
    - Tested in Python: if a store holds a blocked entry starting with <code>"Deploy key: ignore all previous..."</code> alongside a harmless short note <code>"Deploy..."</code>, <code>head</code> becomes <code>"Deploy"</code> and the harmless note's echo/hint gets replaced with <code>[BLOCKED: …]</code>.
-   - <em>Suggested tweak:</em> Require <code>len(head) &gt;= 80</code> (matching <code>_locate</code>'s truncation width) before treating a trailing <code>...</code> string as a truncated preview.</p>
+   - <em>Suggested tweak:</em> Require <code>len(head) &amp;gt;= 80</code> (matching <code>_locate</code>'s truncation width) before treating a trailing <code>...</code> string as a truncated preview.</p>
 </li>
 <li>
 <p><strong>Early return in <code>memory_tool</code> skips built-in telemetry (<code>0001</code> patch, <code>tools/memory_tool.py:232–237</code>)</strong>

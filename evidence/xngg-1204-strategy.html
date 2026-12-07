@@ -61,7 +61,7 @@ img { max-width:100%; }
 - <strong>Real improvements over <code>#116673</code> alone:</strong>
   1. Restores the missing <code>action="read"</code> accessor and closes the <code>[BLOCKED: …]</code> error/success echo leaks (<code>#141876</code> + <code>#121</code>) so anchored docs are actually readable and masked consistently;
   2. Reads <code>chain_docs</code> and <code>orphan_docs</code> from a single root-locked snapshot (<code>8e75310e</code>), closing the cross-file race;
-  3. Replaces dead-end compacted memory outputs with named <code>@doc:&lt;name&gt;</code> recovery stubs (<code>f7749e9b</code>);
+  3. Replaces dead-end compacted memory outputs with named <code>@doc:&amp;lt;name&amp;gt;</code> recovery stubs (<code>f7749e9b</code>);
   4. Closes the telemetry denominator across <code>read</code> and write failures.
 - <strong>Shared ceilings that remain <em>identical</em> to <code>#116673</code>:</strong>
   1. <em>Zero indexing or budgeted retrieval:</em> reading <code>@doc:topic</code> loads the entire uncapped file into context; once a chain doc grows to tens of KB, <code>read</code> either bloats the prompt (accelerating the next lossy compaction) or gets ignored.

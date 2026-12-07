@@ -41,7 +41,7 @@ fork) and add the substrate the plugin deliberately lacks:</p>
 <p><code>python3 -m pytest proto -q</code> → <strong>18 passed</strong> (<code>verification/proto-tests.log</code>).</p>
 <p>Integration finding: <code>chain_core.py</code> lives in the plugin's <code>memory-chain/</code>
 subdirectory, not the repo root. The dependency path is
-<code>&lt;workspace&gt;/repos/hermes-memory-chain/memory-chain</code>; the first probe run
+<code>&amp;lt;workspace&amp;gt;/repos/hermes-memory-chain/memory-chain</code>; the first probe run
 failed on that path and the rerun passed. That is the kind of detail the probe
 exists to surface.</p>
 <p>The probe also covers the pre-action guard (prior failure warns, tombstoned ref
@@ -60,5 +60,5 @@ for the classifier/decision-rule module; this probe tests the core cold.</p>
 faster at p50 in this synthetic in-memory probe. It informs, it does not decide,
 the indexed-store choice.</p>
 <h2>Run</h2>
-<p><code>KVNLOO_PLUGIN=/path/to/hermes-memory-chain/memory-chain python3 -m pytest proto -q</code>
-(default path: <code>&lt;workspace&gt;/repos/hermes-memory-chain/memory-chain</code>).</p></article></main></body></html>
+<p><code>KVNLOO_PLUGIN_CORE=/path/to/hermes-memory-chain/memory-chain python3 -m pytest proto -q</code>
+(default path: <code>&amp;lt;workspace&amp;gt;/repos/hermes-memory-chain/memory-chain</code>).</p></article></main></body></html>

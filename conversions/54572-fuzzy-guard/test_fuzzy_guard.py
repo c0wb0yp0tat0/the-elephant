@@ -63,3 +63,29 @@ def test_non_similarity_strategy_untouched():
 def test_similarity_floor_value():
     assert 0.0 <= normalized_similarity("a", "b") < 0.90
     assert normalized_similarity("same text here", "same text here") >= 0.90
+
+
+# --- Section 4 regressions: block semantics + autojunk ---
+
+def test_dedent_out_of_block_is_not_identical():
+    region = "if ok:\n    log()\n    transfer()"
+    pattern = "if ok:\n    log()\ntransfer()"  # transfer() dedented out of the if
+    from fuzzy_guard_core import normalized_similarity
+    score = normalized_similarity(region, pattern)
+    assert score < 1.0  # used to be exactly 1.0 (whitespace collapse); indentation structure is real signal now
+    assert normalized_similarity("if ok:\n    log()\n    transfer()", "if ok:\n  log()\n  transfer()") >= 0.90  # legit whole-block re-indent still drifts through
+
+
+def test_autojunk_off_long_similar_strings():
+    from fuzzy_guard_core import normalized_similarity
+    a = "x" + "a" * 1000
+    b = "y" + "a" * 1000
+    score = normalized_similarity(a, b)
+    assert score > 0.99  # used to score 0.0 via autojunk on 1000-char runs
+
+
+def test_global_reindent_still_passes_floor():
+    from fuzzy_guard_core import normalized_similarity
+    region = "if ok:\n    log()\n    transfer()"
+    pattern = "if ok:\n  log()\n  transfer()"  # whole-block re-indent: legit drift
+    assert normalized_similarity(region, pattern) >= 0.90

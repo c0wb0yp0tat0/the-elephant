@@ -107,7 +107,7 @@ img { max-width:100%; }
 <h3>DP3 — PureStub / retrieval</h3>
 <ul>
 <li>Budgeted reads: per-call char cap/pagination for chain docs; no whole-file loads into context.</li>
-<li>Compaction stubs name the doc and the exact re-read call (<code>memory(action="read", doc="&lt;name&gt;")</code>), with content-hash drift detection.</li>
+<li>Compaction stubs name the doc and the exact re-read call (<code>memory(action="read", doc="&amp;lt;name&amp;gt;")</code>), with content-hash drift detection.</li>
 <li>Retrieval API returns plain dicts/strings: <code>search(query, budget)</code>, <code>read(name, cursor, budget)</code>, <code>lookup_failure(signature)</code>, <code>resolve(origin)</code>.</li>
 <li>Seed: <code>chain_core.read_doc</code> / <code>read_anchor</code> / <code>sanitize</code> / <code>transform_stub</code> / <code>orphans</code>. Indexed search, failure-origin records, and budgets are fresh-repo work (<code>TRACK-B-KVNLOO.md</code>).</li>
 </ul>

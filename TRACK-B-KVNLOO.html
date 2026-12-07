@@ -69,7 +69,7 @@ img { max-width:100%; }
 </table>
 <h2>What is different (and stays different)</h2>
 <ul>
-<li><strong>Anchor model vs. keyed state.</strong> The plugin chains <code>memories/docs/&lt;name&gt;.md</code> from <code>MEMORY.md</code> anchors and refuses unreferenced writes. The fresh repo is keyed state with generation CAS and an index; it is not anchor-budget-bound. Do not force the plugin to become the substrate.</li>
+<li><strong>Anchor model vs. keyed state.</strong> The plugin chains <code>memories/docs/&amp;lt;name&amp;gt;.md</code> from <code>MEMORY.md</code> anchors and refuses unreferenced writes. The fresh repo is keyed state with generation CAS and an index; it is not anchor-budget-bound. Do not force the plugin to become the substrate.</li>
 <li><strong>Voluntary reads vs. enforced reads.</strong> The plugin makes docs readable and teachable; it does not enforce failure-time lookup. The fresh repo's pre-action guard is the enforcement point.</li>
 <li><strong>Host engine dependency.</strong> <code>hermes_adapter._write_doc</code> still routes doc writes through the host store engine via <code>services.memory_tool</code>; the atomic-write callback extraction is an open row, not a solved one.</li>
 <li><strong>No CLI/MCP/WASI adapters in the plugin.</strong> <code>tests/direct_dispatch.py</code> is a test harness, not an adapter. Those are fresh-repo work.</li>
@@ -90,7 +90,7 @@ img { max-width:100%; }
 <li><code>test_core_is_harness_neutral.py</code> is part of the 47: core imports only stdlib; adapter has no private core imports; core works with plain files and no Hermes.</li>
 <li><code>hermes plugins install kvnloo/hermes-memory-chain --ref 54225890294f35b7a5c9e13372a192929689a9de --yes-deps</code>: installs and enables by name (<code>verification/plugin-install.log</code>, <code>verification/plugin-install-enable.log</code>). Two packaging findings:</li>
 <li>The installer warns that the repo root has no <code>plugin.yaml</code> (it lives in <code>memory-chain/</code>). The install still finds the manifest; catalog packaging should point at the plugin directory or add a root manifest.</li>
-<li><code>hermes plugins doctor memory-chain</code> misses the installed id, and <code>hermes plugins doctor &lt;path&gt;</code> fails on an unpatched core. With the seam on <code>PYTHONPATH</code>, doctor passes: <code>runtime discovery, manifest parsing, import, and registration passed</code>, 5 hooks (<code>verification/plugin-doctor-patched.log</code>).</li>
+<li><code>hermes plugins doctor memory-chain</code> misses the installed id, and <code>hermes plugins doctor &amp;lt;path&amp;gt;</code> fails on an unpatched core. With the seam on <code>PYTHONPATH</code>, doctor passes: <code>runtime discovery, manifest parsing, import, and registration passed</code>, 5 hooks (<code>verification/plugin-doctor-patched.log</code>).</li>
 </ul>
 <h2>Open rows</h2>
 <ul>

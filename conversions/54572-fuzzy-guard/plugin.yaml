@@ -1,0 +1,7 @@
+name: fuzzy-guard
+version: 1.0.0
+description: >-
+  Wrong-region patch guard (issue #54572, fix PR #54575) - drops fuzzy-match
+  regions below the content-similarity floor before a patch tool edits.
+provides_hooks:
+  - pre_tool_call

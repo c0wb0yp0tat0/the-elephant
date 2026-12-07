@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import hashlib
+import html
 import json
 import os
 from pathlib import Path
@@ -224,18 +225,19 @@ def render_markdown(digest: dict) -> str:
     for change in digest["changes"]:
         number = change["number"]
         url = f"https://github.com/{UPSTREAM}/issues/{number}"
+        esc = lambda v: html.escape(str(v or ""), quote=False)
         if change["type"] == "comments":
-            lines.append(f"- [#{number}]({url}) comments {change['from']}→{change['to']} — **{change.get('user')}**: {change.get('preview','')}")
+            lines.append(f"- [#{number}]({url}) comments {change['from']}→{change['to']} — **{esc(change.get('user'))}**: {esc(change.get('preview'))}")
         elif change["type"] == "state":
             lines.append(f"- [#{number}]({url}) state {change['from']} → {change['to']}")
         elif change["type"] == "labels":
             lines.append(f"- [#{number}]({url}) labels {change['from']} → {change['to']}")
         elif change["type"] == "new":
-            lines.append(f"- [#{number}]({url}) new in scope: {change.get('title','')}")
+            lines.append(f"- [#{number}]({url}) new in scope: {esc(change.get('title'))}")
         elif change["type"] == "left_scope":
             lines.append(f"- [#{number}]({url}) left scope")
         elif change["type"] == "activity":
-            lines.append(f"- [#{number}]({url}) {change.get('event')} {change.get('action')} — **{change.get('user')}** {change.get('preview','')}")
+            lines.append(f"- [#{number}]({url}) {esc(change.get('event'))} {esc(change.get('action'))} — **{esc(change.get('user'))}** {esc(change.get('preview'))}")
         else:
             lines.append(f"- [#{number}]({url}) updated {change.get('at','')}")
     if digest.get("receipts"):

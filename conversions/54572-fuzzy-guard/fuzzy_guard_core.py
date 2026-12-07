@@ -35,11 +35,27 @@ def _unicode_normalize(s: str) -> str:
     return unicodedata.normalize("NFKC", s)
 
 
+def _norm(s: str) -> str:
+    """Normalize unicode form and horizontal runs, keep newlines + leading indentation.
+
+    Collapsing every whitespace run to one space erases Python block semantics:
+    a statement dedented out of an ``if ok:`` block would score 1.0 against the
+    original. Newlines and each line's leading indentation are preserved, so
+    dedent/re-indent of a line is a real difference while global re-indents
+    still pass under the 0.90 floor.
+    """
+    normalized = _unicode_normalize(s)
+    out = []
+    for line in normalized.splitlines():
+        indent = re.match(r"[ \t]*", line).group(0)
+        body = re.sub(r"[ \t]+", " ", line[len(indent):]).rstrip()
+        out.append(indent + body)
+    return "\n".join(out).strip()
+
+
 def normalized_similarity(region: str, pattern: str) -> float:
-    """Similarity of two strings ignoring unicode form and whitespace runs."""
-    def _norm(s: str) -> str:
-        return re.sub(r"\s+", " ", _unicode_normalize(s)).strip()
-    return SequenceMatcher(None, _norm(region), _norm(pattern)).ratio()
+    """Similarity of two strings ignoring unicode form and horizontal runs."""
+    return SequenceMatcher(None, _norm(region), _norm(pattern), autojunk=False).ratio()
 
 
 def guard_matches(strategy_name: str, matches: list[tuple[int, int]],
