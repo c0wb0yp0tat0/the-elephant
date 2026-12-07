@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Spine + schema/governance — the strategy run</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
+</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><p><a href="../NAVIGATION.html">← map</a> · <a href="../STRATEGY.html">strategy</a> · <a href="../STACK.html">stack</a> · <a href="../RIG.html">rig</a> · <a href="../run-record.html">run record</a> · <a href="../kernel/index.html">kernel</a></p>
+<h1>Spine + schema/governance — the strategy run</h1>
+<h2>1. Calibration Ledger (pre-committed)</h2>
+<ul>
+<li><strong>Decision:</strong> adopt the dual-track + fresh-repo strategy (Tracks A–D) and the DP1–DP5 stack as the working plan for Failure-as-Memory + Governed State.</li>
+<li><strong>Confidence before outcome:</strong> 0.7. The ingredients are verified (plugin 47/47, E8 0/8, 82 tests, WASI 7/7, read-restore receipts), but the fresh repo and the <code>46</code>-session replay are unbuilt.</li>
+<li><strong>Base rate:</strong> 0/4 first-pass acceptances for prior deliverables in this session line.</li>
+<li><strong>Counter-evidence:</strong> the strategy could still be doc-only; the <code>46</code>-session corpus may not be stageable; the indexed-store choice is unbenchmarked; Windows WASI gaps are real. Each has a check (verification pack, open rows, pre-registration, named gaps).</li>
+<li><strong>Scoring rule:</strong> after the pair's review, score the outcome against this pre-commit in the run record. No post-hoc re-framing.</li>
+</ul>
+<h2>2. Failure-Type Triage</h2>
+<ul>
+<li><strong>Preventable (process defect):</strong> comment-first flattening — generating a reply before the strategy and receipts exist. Response: real-work-first standard, pre-registration, executable gates.</li>
+<li><strong>Complex (emergent):</strong> upstream queue dynamics and cross-runtime behavior. Response: bounded probes and per-seat rows, not prediction; the Windows gaps stay named.</li>
+<li><strong>Intelligent (informative):</strong> xngg1021's architectural cuts and kvnloo's measured seams. Response: adopt them as evidence and build on them; do not re-derive or flatten them.</li>
+</ul>
+<h2>3. Optionality Engineering</h2>
+<ul>
+<li>Four tracks, each reversible: core floor (pin + <code>git am</code>), plugin route (MIT, tested), fresh repo (additive), field/bench (dispatchable).</li>
+<li>The courtesy queue preserves the upstream option without spending the schedule on it; the can't-do list caps the plugin boundary.</li>
+<li>The <code>46</code>-session replay and the indexed-store choice are staged as probes, not commitments.</li>
+<li>Probe criterion: validator PASS + kernel validate PASS + renderer zero broken links + cold-reader success on the strategy + receipts present. Failing any one stops the line.</li>
+</ul>
+<h2>4. Cynefin Sense-Making</h2>
+<ul>
+<li><strong>Domain: Complicated.</strong> The architecture is legible in the thread and the rig records; the work is expert execution across code, storage, and transports. Not complex (no predictive claim), not chaotic (order exists), not clear (judgment was required and corrected).</li>
+<li>Method follows domain: analyze with the relevant expertise; do not brainstorm new obligations or flatten the source.</li>
+</ul>
+<h2>6. Value of Information</h2>
+<ul>
+<li><strong>High VOI:</strong> the <code>46</code>-session next-turn recovery metric; the failure-origin lookup/move-on/resurrection baselines; the DP1–DP3 cold + WASI identity checks; the plugin install/CI rows; the indexed-store benchmark.</li>
+<li><strong>Low VOI (not bought):</strong> re-deriving xngg's queue counts; another comment draft; a pooled fleet pass that hides the Windows gaps.</li>
+<li><strong>Stop rule:</strong> the budget ceiling is this run. Further research requires a named decision it would change.</li>
+</ul>
+<h2>7. Double-Loop Escalation Gate</h2>
+<ul>
+<li>The recurring failure was optimizing the comment and calling it strategy. Single-loop fixes (better prose) failed, so the governing goal changed: <strong>the deliverable is a real strategy and stack plan whose claims are receipts; the comment is a readout.</strong></li>
+<li>Owner: this repo. Metric: verified artifacts + gate PASS + field criteria — not comment quality or row count.</li>
+</ul>
+<h2>8. Deutero-Learning</h2>
+<ul>
+<li>How the system learned: the maintainer's corrections were treated as evidence; the thread's ingredients and the rig's records were loaded before generating again.</li>
+<li>One process change feeds back: <strong>real-work-first</strong> — run the instruments and pin the receipts before writing the plan that cites them. The kernel is the carriage, never the evidence.</li>
+</ul>
+<h2>9. SDCA / Hold-the-Gain</h2>
+<ul>
+<li><strong>Standard:</strong> <code>STRATEGY.md</code> + <code>STACK.md</code> + <code>RIG.md</code> + pre-registration + <code>run-record.md</code> + <code>kernel/run.sh</code> + <code>render_site.py</code> + the validator. <strong>Owner:</strong> this repo. <strong>Cadence:</strong> re-run instruments, kernel, renderer, and validator on every revision; receipts must still match.</li>
+<li><strong>Removal trigger:</strong> any claim without a receipt is removed, not padded.</li>
+</ul>
+<h2>10. Base-Rate Sharpening</h2>
+<ul>
+<li>Prior folded in: 0/4 accepted first passes for prior deliverables. Confidence is 0.7 because the ingredients are verified, not because the prose improved.</li>
+<li>Next fold: the pair's verdict and the first real probe outcomes become the next prior.</li>
+</ul>
+<h2>11. Schema Envelope</h2>
+<ul>
+<li>The worker artifact and summary follow the dispatch envelope: five required sections, integrity rules, no shared-index writes. <code>validation/validate_run.py</code> checks the contract mechanically.</li>
+</ul>
+<h2>12. Two-Way Door</h2>
+<ul>
+<li>Every track is reversible: local patch stacks, additive repos, staged answers, dispatchable benches. Rollback is exact and named; public surfaces move only on the word.</li>
+</ul>
+<h2>13. Cynefin Context-Sensing Gate</h2>
+<ul>
+<li>Before tool choice, the domain was classified Complicated (see §4). Tool choice follows: canonical catalog + deterministic kernel + real instruments, not a generative storm.</li>
+</ul>
+<h2>14. Rollback-Note Debt Ledger</h2>
+<ul>
+<li>Withdrawing the wash repo (<code>a withdrawn scratch repo</code>) disturbs its history and local clone; no reference to it exists in this repo.</li>
+<li>Withdrawing the public #54572 offer would disturb a live thread for no benefit; it is left as-is.</li>
+<li>The fresh repo, plugin, and benches are additive; withdrawing them disturbs no public surface.</li>
+</ul></article></main></body></html>

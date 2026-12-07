@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>batch-state.json</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
+</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>batch-state.json</h1><pre><code>{
+  &quot;processed&quot;: {
+    &quot;116673&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;Finn763&quot;,
+        &quot;fix_shape&quot;: &quot;agent loop / tool execution (agent/*)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;comp/agent&quot;,
+          &quot;comp/tools&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 116673,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;feat(memory): let MEMORY.md anchor a chain of documents&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:50Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;139606&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;c0wb0yp0tat0&quot;,
+        &quot;fix_shape&quot;: &quot;tool surface (tools/*)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;comp/cli&quot;,
+          &quot;comp/tools&quot;,
+          &quot;needs-decision&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 139606,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;feat(tools): seven-stage acceptance pipeline for memory writes (#135039)&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:52Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;141876&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;c0wb0yp0tat0&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;comp/cli&quot;,
+          &quot;comp/tools&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 141876,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(memory): restore the read action (the 14-line reversal of 56ee8a5cc6)&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:53Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;143379&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;c0wb0yp0tat0&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P4&quot;,
+          &quot;area/compression&quot;,
+          &quot;comp/agent&quot;,
+          &quot;comp/tools&quot;,
+          &quot;tool/file&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/security&quot;
+        ],
+        &quot;number&quot;: 143379,
+        &quot;plugin_ready&quot;: false,
+        &quot;recommendation&quot;: &quot;needs stack work first&quot;,
+        &quot;stack_heavy&quot;: true,
+        &quot;title&quot;: &quot;RFC: THE DOC-CHAIN SUBSTRATE&#x27;S NETWORK \u2014 the read, the governance, the compaction&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:54Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;162649&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;VincentPorquet777&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;tool/memory&quot;
+        ],
+        &quot;number&quot;: 162649,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;plugin-catalog: update NeoCore to 0.3.14 (multilingual recall, neocore_feedback)&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:54Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;162694&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;pedroberaldo87&quot;,
+        &quot;fix_shape&quot;: &quot;agent loop / tool execution (agent/*)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;comp/agent&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 162694,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;Scripted `hermes chat -q`, Kanban and webhook sessions reach memory providers as `agent_context=\&quot;primary\&quot;`&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:55Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;162695&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;pedroberaldo87&quot;,
+        &quot;fix_shape&quot;: &quot;agent loop / tool execution (agent/*)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;comp/agent&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 162695,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;`@file` / `@folder` contents are synced to memory providers as the user&#x27;s message&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:56Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;162762&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;andyshi70&quot;,
+        &quot;fix_shape&quot;: &quot;agent loop / tool execution (agent/*)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;comp/agent&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 162762,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Feature]: Cross-Device Memory Sync (Work/Home Continuity)&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:57Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;162783&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;AyishikD&quot;,
+        &quot;fix_shape&quot;: &quot;auth/credential handling (auth.json, provider adapters)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/auth&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 162783,
+        &quot;plugin_ready&quot;: false,
+        &quot;recommendation&quot;: &quot;needs stack work first&quot;,
+        &quot;stack_heavy&quot;: true,
+        &quot;title&quot;: &quot;feat(plugin-catalog): add recallic plugin&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:58Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;162966&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;unsupportedpastels&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/test&quot;
+        ],
+        &quot;number&quot;: 162966,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;test(plugins): conformance suites for platform, memory and context-engine plugin kinds&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:59Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;163006&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;monerostar&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;comp/plugins&quot;,
+          &quot;os/macos&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 163006,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;hermes memory status reports &#x27;available&#x27; while the Hindsight daemon is dead; recall/retain failures are swallowed silently&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:00Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;163045&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;EntropyEngineer&quot;,
+        &quot;fix_shape&quot;: &quot;agent loop / tool execution (agent/*)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;comp/agent&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 163045,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Bug]: MemoryManager registers provider tools before initialization&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:00Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;163079&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;Gaurav06Poddar&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 163079,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(agent): refresh memory provider tool routing after initialize&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:01Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;163479&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;0xthomass&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;platform/webhook&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 163479,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;feat(cron,gateway): profile_context opt-out for cron jobs and webhook routes&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:02Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;163517&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;yusten6eo&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;comp/cli&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 163517,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;`hermes plugins show` reports \&quot;not enabled\&quot; for bundled / model-provider / active memory-provider plugins that `plugins list` reports as enabled&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:03Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;163712&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;domenicomassafra&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;comp/cron&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 163712,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;Cron output delivered into Bot Chat reaches memory providers as the user&#x27;s own message&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:04Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;163824&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;sterman&quot;,
+        &quot;fix_shape&quot;: &quot;agent loop / tool execution (agent/*)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/config&quot;,
+          &quot;comp/agent&quot;,
+          &quot;comp/tools&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 163824,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Feature]: post-build (memory-provider / context-engine) tools should follow the default deferral policy, and ignored `defer` names should warn&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:05Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;163929&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;raitoxlol&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/compression&quot;,
+          &quot;comp/agent&quot;,
+          &quot;comp/plugins&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 163929,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Feature]: Pass an explicit turn_origin to memory providers&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:06Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164017&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;Efendiminati&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 164017,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;feat(catalog): add projects-hub&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:06Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164161&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;GJMcClintock&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164161,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(memory): mirror background-review memory writes to external providers&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:07Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164261&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;rumugius&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;comp/gateway&quot;,
+          &quot;comp/tui-gateway&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 164261,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Feature]: Supported graceful local Gateway shutdown from a Desktop plugin&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:08Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164374&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;TheMadHat&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;comp/agent&quot;,
+          &quot;provider/bedrock&quot;,
+          &quot;tool/file&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164374,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Bug]: Bedrock context table has no amazon.ergo-1.0 entry \u2014 1M window silently capped to 128K, compaction 8x early&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:09Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164387&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;Geelhem&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;area/config&quot;,
+          &quot;area/local-models&quot;,
+          &quot;provider/ollama&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164387,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(agent): scope model.ollama_num_ctx to local runtimes and re-derive on switch_model&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:10Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164392&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;uni5592427&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/compression&quot;,
+          &quot;area/sessions&quot;,
+          &quot;comp/agent&quot;,
+          &quot;tool/delegate&quot;,
+          &quot;tool/memory&quot;,
+          &quot;tool/web&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 164392,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Feature]: Track when a session has read outside content, keep it through compression, and expose it to plugins and memory&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:11Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164420&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;raitoxlol&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;tool/memory&quot;
+        ],
+        &quot;number&quot;: 164420,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;plugin-catalog: add teresis memory provider&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:11Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164421&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;sageseashop25-lgtm&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;
+        ],
+        &quot;number&quot;: 164421,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;docs(agents): gate instruction text with checks, and measure whether the rest earns context&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:12Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164450&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;Ricky74192&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/compression&quot;,
+          &quot;area/sessions&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 164450,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;feat(desktop): a side chat beside the conversation&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:13Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164490&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;loka0001&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;area/sessions&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164490,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(sessions): follow local reset receipts across Bot Chat reads and delivery&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:14Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164568&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;dakshbhatia&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;tool/memory&quot;
+        ],
+        &quot;number&quot;: 164568,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;catalog: add Brain Local Memory for personal Hermes chats&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:15Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164570&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;ernsk&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/compression&quot;,
+          &quot;area/sessions&quot;,
+          &quot;comp/gateway&quot;,
+          &quot;comp/tui-gateway&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 164570,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Feature]: let shell hooks and plugins start a fresh session with a handoff (context threshold / phase end), incl. Desktop/TUI&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:16Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164579&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;prakash-02-dp&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;comp/agent&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164579,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Bug]:&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:17Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164591&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;ruizanthony&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;area/sessions&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164591,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(gateway): a cold local restore rebinds an older segment of its own lineage&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:18Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164593&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;A-KH17&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;comp/tools&quot;,
+          &quot;tool/file&quot;,
+          &quot;type/perf&quot;
+        ],
+        &quot;number&quot;: 164593,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;Compaction: uncapped &#x27;Archived tool output&#x27; list can push the summary near the threshold and cause repeated re-compaction&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:18Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164597&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;CodeSencor&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/compression&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164597,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(compression): re-arm attempt budget after plugin context-engine compaction&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:19Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164600&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;OngSoonEe&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164600,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(compression): stop grounding from dropping the task summary on restart resumes&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:20Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164608&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;itpartypattaya&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;os/windows&quot;,
+          &quot;tool/memory&quot;,
+          &quot;tool/web&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164608,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;plugin-catalog: holographic 0.39.1&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:21Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164627&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;fedebyes&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;comp/agent&quot;,
+          &quot;type/perf&quot;
+        ],
+        &quot;number&quot;: 164627,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Bug]: proactive tool-result prune can never commit once the held generation is stale \u2014 StaleHeldHistory skip repeats for the process lifetime&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:22Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164631&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;fedebyes&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164631,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(agent): name the session and warn once when the proactive prune goes stale&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:22Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164668&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;MondyPH&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;area/sessions&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164668,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(verify): resolve verification state across a session&#x27;s compression lineage&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:23Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164740&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;HanenVit&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/config&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 164740,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(memory): make external prefetch timeout configurable&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:24Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164748&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;CyberTron0317&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/compression&quot;,
+          &quot;area/config&quot;,
+          &quot;area/local-models&quot;,
+          &quot;comp/cli&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 164748,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;Local runtime: desktop reserve too small on a workstation laptop, and no way to request a smaller context window&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:25Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164761&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;100yenadmin&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/compression&quot;
+        ],
+        &quot;number&quot;: 164761,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;plugin-catalog: bump hermes-lcm-x to v0.31.2&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:26Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164786&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;soliman-hub&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/sessions&quot;,
+          &quot;comp/gateway&quot;,
+          &quot;tool/memory&quot;,
+          &quot;tool/terminal&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 164786,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;feat(gateway): a working folder for hosted Group Chats (groups.context workspace)&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:27Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164799&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;TayHCode&quot;,
+        &quot;fix_shape&quot;: &quot;memory read/write path (tools/memory_tool_store.py family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;tool/mcp&quot;,
+          &quot;tool/memory&quot;,
+          &quot;tool/skills&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 164799,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;feat(skills): add optional coldmemory MCP and MemoryProvider skill&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:27Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164830&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;teknium1&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/compression&quot;,
+          &quot;area/config&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 164830,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;Compaction hooks can tell the summarizer what to keep (pre_compression, salvage #93391)&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:28Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164855&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;teknium1&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;provider/openai&quot;,
+          &quot;provider/other&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164855,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;Gateways that report &#x27;context too long&#x27; only in the error code now compress and retry instead of failing the turn&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:29Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164919&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;Ryfferty&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;area/sessions&quot;,
+          &quot;comp/cli&quot;,
+          &quot;type/perf&quot;
+        ],
+        &quot;number&quot;: 164919,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Bug]: Opening one long-lineage session in Desktop freezes every REST endpoint \u2014 the lineage transcript read loads all segments with no LIMIT, and the retries starve the default executor&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:30Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164947&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;krj56&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;comp/desktop&quot;,
+          &quot;tool/delegate&quot;,
+          &quot;tool/tts&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164947,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;voice-live: long spoken requests lose their beginning when delegated&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:31Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;164950&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;krj56&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;tool/delegate&quot;,
+          &quot;tool/tts&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 164950,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;fix(voice-live): keep the whole spoken request in delegations&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:32Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;165047&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;Namsaraev&quot;,
+        &quot;fix_shape&quot;: &quot;agent loop / tool execution (agent/*)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/profiles&quot;,
+          &quot;comp/agent&quot;,
+          &quot;comp/gateway&quot;,
+          &quot;comp/plugins&quot;,
+          &quot;platform/telegram&quot;,
+          &quot;tool/memory&quot;,
+          &quot;type/security&quot;
+        ],
+        &quot;number&quot;: 165047,
+        &quot;plugin_ready&quot;: false,
+        &quot;recommendation&quot;: &quot;needs stack work first&quot;,
+        &quot;stack_heavy&quot;: true,
+        &quot;title&quot;: &quot;[Feature]: Authenticated attachment admission and consent-controlled document processing&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:33Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;165079&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;kkhanaaa&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;area/compression&quot;,
+          &quot;comp/agent&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 165079,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;Known-provider base_url skips /models probe; falls back to 256K even when endpoint metadata cache holds the correct window&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:33Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;165090&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;HouMinXi&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/compression&quot;,
+          &quot;comp/agent&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 165090,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Feature]: Raise or configure the four-job compression limit for concurrent sessions&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:34Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;165091&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;HouMinXi&quot;,
+        &quot;fix_shape&quot;: &quot;compaction/summary path (agent/context_compressor family)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: false,
+        &quot;labels&quot;: [
+          &quot;P3&quot;,
+          &quot;area/compression&quot;,
+          &quot;comp/agent&quot;,
+          &quot;type/feature&quot;
+        ],
+        &quot;number&quot;: 165091,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;human read required&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Feature]: Public validation before a built-in compression candidate commits&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:47:35Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;54572&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;MaxFreedomPollard&quot;,
+        &quot;fix_shape&quot;: &quot;tool surface (tools/*)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;comp/tools&quot;,
+          &quot;tool/file&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 54572,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;patch tool (replace mode) can edit the wrong region when old_string is not an exact match&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:48Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    },
+    &quot;72269&quot;: {
+      &quot;packet&quot;: {
+        &quot;author&quot;: &quot;driftpatch&quot;,
+        &quot;fix_shape&quot;: &quot;agent loop / tool execution (agent/*)&quot;,
+        &quot;has_patch_hint&quot;: true,
+        &quot;has_repro&quot;: true,
+        &quot;labels&quot;: [
+          &quot;P2&quot;,
+          &quot;comp/agent&quot;,
+          &quot;tool/skills&quot;,
+          &quot;type/bug&quot;
+        ],
+        &quot;number&quot;: 72269,
+        &quot;plugin_ready&quot;: true,
+        &quot;recommendation&quot;: &quot;plugin land&quot;,
+        &quot;stack_heavy&quot;: false,
+        &quot;title&quot;: &quot;[Bug]: Self-improvement review can write a task&#x27;s unresolved failure up as a confident, validated skill&quot;
+      },
+      &quot;prepared_at&quot;: &quot;2026-12-06T17:46:49Z&quot;,
+      &quot;status&quot;: &quot;prepared&quot;
+    }
+  }
+}
+</code></pre></article></main></body></html>

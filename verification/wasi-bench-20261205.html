@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>8-seat WASI bench — seat-kit run 47522831924 (2026-12-05)</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
+</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>8-seat WASI bench — seat-kit run 47522831924 (2026-12-05)</h1>
+<p><strong>Bench:</strong> the kit's own 8-seat <code>seat-kit</code> workflow (<code>c0wb0yp0tat0/hermes-agent</code>, dispatch on main), not an improvised workflow. <strong>Transport:</strong> <code>kit/SEAT-KIT.sh --verify</code> on each seat, using the seat's already-kitted runtimes (no re-deploy). <strong>Logical parts:</strong> the WASI scorer (7-case decision table under a WASI runtime) plus the read-instrument/receipt check. <strong>Run:</strong> https://github.com/c0wb0yp0tat0/hermes-agent/actions/runs/47522831924 · head <code>f05a6d71c460d425e231062131400374b6353e73</code> · conclusion <strong>failure</strong> (avrea-windows pre-kit Python failure).</p>
+<h2>The 8-seat result</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>seat</th>
+<th>runner</th>
+<th>kit</th>
+<th>WASI scorer</th>
+<th>runtime</th>
+<th>kit_sha256</th>
+<th>SEAT_RECEIPT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>github-ubuntu</td>
+<td>ubuntu-latest</td>
+<td>KITTED</td>
+<td><strong>CASE-TABLE-PASS</strong></td>
+<td>wasm3-x86-64-v2</td>
+<td><code>2fd6a9cd167cdab0b7abb2c757013f35f8db96854b072d04bc398e178b6d2fd2</code></td>
+<td><code>7e44dd81d9d8a9de224131f33b59b4051ae55d4d2710891dfdb0fb00798d86d7</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>seat-rig-rig</td>
+<td>rig</td>
+<td>KITTED</td>
+<td><strong>CASE-TABLE-PASS</strong></td>
+<td>wasmedge</td>
+<td><code>3b746c359e95380381360367b65c8cd6a8f6c56548734277093c37c66fbb4a91</code></td>
+<td><code>5f95f495a43a76d80c7a8a312dc234d371cb14aeb13a45609bc232d7a754d9a8</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>p0tat0-loom</td>
+<td>loom</td>
+<td>KITTED</td>
+<td><strong>CASE-TABLE-PASS</strong></td>
+<td>wasm3-x86-64-v2</td>
+<td><code>3b746c359e95380381360367b65c8cd6a8f6c56548734277093c37c66fbb4a91</code></td>
+<td><code>968cdc9f886d6fad0fe30468f5df3d662e8ee196fbad252b3ed5be0c73ed222d</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>github-windows</td>
+<td>windows-latest</td>
+<td>KITTED</td>
+<td><strong>no verdict — GAP</strong></td>
+<td>wasmedge.exe / wasirun-node: no evidence</td>
+<td><code>b5c22b1d56ba2f2a44b68ec749bfc27f23723146eafc39672ad479adc8280ee0</code></td>
+<td><code>abc7b7c6e146e9f3c4ca2fcd9fb1f3acaab757898382c5b25876319a65d1ca83</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>avrea-linux-x64</td>
+<td>avrea-ubuntu-latest-2-vcpu</td>
+<td>KITTED</td>
+<td><strong>CASE-TABLE-PASS</strong></td>
+<td>wasm3-x86-64-v2</td>
+<td><code>2fd6a9cd167cdab0b7abb2c757013f35f8db96854b072d04bc398e178b6d2fd2</code></td>
+<td><code>c15718d6e34e18ad9093f2961e2e0947466994c29abab7968c9a7fecd2b10171</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>avrea-linux-arm64</td>
+<td>avrea-ubuntu-latest-arm-2-vcpu</td>
+<td>KITTED</td>
+<td><strong>CASE-TABLE-PASS</strong></td>
+<td>wasm3-arm64</td>
+<td><code>2fd6a9cd167cdab0b7abb2c757013f35f8db96854b072d04bc398e178b6d2fd2</code></td>
+<td><code>794cef429c7f97992fef8e57f3b2c9ad91ad4de23bb812cd1594bcfbe13f5c87</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>avrea-macos</td>
+<td>avrea-macos-26-8-vcpu</td>
+<td>KITTED</td>
+<td><strong>CASE-TABLE-PASS</strong></td>
+<td>wasm3 (built from source on the seat)</td>
+<td><code>c6d19dd30115b8c784f91099fc51fe892724f664a5f840741e316c66bcf2fa12</code></td>
+<td><code>a31e1ce70e562234ed2f3a389f010bd32e3b5f550607dd51176b8a0f9d7061dc</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>avrea-windows</td>
+<td>avrea-windows-2025-2-vcpu</td>
+<td><strong>NOT REACHED</strong> — Python 3.15.2 provisioning failed (<code>uv: command not found</code> after install exit 1), 13s, no artifact</td>
+<td>not run</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tally, 8 seats:</strong> kit KITTED <strong>7/8</strong>; WASI scorer <strong>PASS 6/8</strong>, <strong>no-verdict 1/8</strong> (github-windows), <strong>not run 1/8</strong> (avrea-windows). The run is red because avrea-windows failed before the kit; that is the known Python 3.15.2 provisioning runner-state (the lesson: the revert to the exact green line confirms it is a runner-state finding, not a workflow issue), not a kit failure. github-windows is kitted and has a receipt, but the Windows WASI runtimes produce no verdict — that is a real Windows WASI runtime-path gap, not a kit red.</p>
+<h2>The 9th seat (WSL2) — re-measured on the correct transport (run 47525137721)</h2>
+<p>The bench's own <code>seat-kit</code> WSL job (<code>145682746035</code>) misfired on transport — GitHub-hosted <code>windows-latest</code>, <code>wsl --install Ubuntu</code>, <code>--verify</code> on a fresh unkitted seat, hence <code>NOT KITTED</code>. That was a transport error, not a WSL finding. The seat was then re-measured the right way: the <code>seat-kit-wsl</code> workflow on <code>[self-hosted, windows]</code> (runner seat-win-wsl2 / seat-win-wsl2) against the <strong>existing</strong> <code>seat-win-wsl2</code> distro — no fresh OS install; the workflow aborts with <code>seat-win-wsl2_MISSING_DO_NOT_AUTO_IMPORT</code> if the distro is absent. Run <strong>47525137721</strong> (head after the seat-kit-wsl push on main), conclusion <strong>success</strong>, completed 2026-12-05T13:34:37Z.</p>
+<p>Seat result (inside WSL2, Ubuntu/Python 3.10.12, x86_64, 6 core / 7554MB):</p>
+<ul>
+<li>SEAT-KIT: <strong>KITTED</strong> — all 400 manifest files present; read-restore instrument (60 cycles) <strong>RESULT: ALL PASS</strong> (RECEIPT_SHA256 <code>9ae32fde…a6307</code>); attack battery <strong>ALL CASES CAUGHT</strong>; escalation/enforcement probes match expected verdicts (ALL PASS · ALL PASS · FINDING); receipts match the 60-cycle pin.</li>
+<li>kit_sha256 <code>2fd6a9cd167cdab0b7abb2c757013f35f8db96854b072d04bc398e178b6d2fd2</code> (same kit line as github-ubuntu and the avrea-linux rows); SEAT_RECEIPT <code>093ec3e23ad13ede79343e7174bfdeb94add86d67600d2089d5a222ad9d7885c</code>; receipt written to <code>kit/receipts/seat-win-wsl2.json</code>.</li>
+<li>WASI scorer: <strong>no verdict — GAP</strong> (<code>runtime=wasirun-node CASE-TABLE-FAIL</code>: want=True got=None on 3 cases; no runtime on this seat reproduces the 7-case table) — the same Windows-stratum WASI runtime-path gap class as github-windows, not a kit red.</li>
+</ul>
+<p>Consistency note (held, not resolved): the demonstration record (<code>DEMONSTRATION-RECORD-20261129.md</code>, 2026-11-29) shows <code>wsl | Ubuntu inside WSL2 | success | wasmedge</code>; this run's scorer found only <code>wasirun-node</code>, which failed the case table. The seat's runtime manifest (wasmedge present then, wasirun-node now) is the open question on that row — the kit + instrument state is green either way. Tracked alongside <code>WASMEDGE-WINDOWS-OBSERVATION-HELD.md</code>.</p>
+<p>The 8-seat matrix is unaffected (WSL is the 9th row, not one of the 8).</p>
+<h2>Receipts / artifacts</h2>
+<ul>
+<li><code>seat-kit-artifacts/seat-kit-&lt;seat&gt;.log</code> for the 7 kitted seats (the logs the workflow uploaded).</li>
+<li><code>seat-kit-artifacts/WSL-job-145682746035.log</code>, <code>seat-kit-artifacts/avrea-windows-job-145682746244.log</code> (fetched from the run's job logs).</li>
+<li>WSL re-measure (correct transport): run page https://github.com/c0wb0yp0tat0/hermes-agent/actions/runs/47525137721 · artifact <code>seat-kit-wsl-log</code> (id 15934208676) · receipt <code>kit/receipts/seat-win-wsl2.json</code> (SEAT_RECEIPT <code>093ec3e2…7885c</code>).</li>
+<li>The run page: https://github.com/c0wb0yp0tat0/hermes-agent/actions/runs/47522831924</li>
+<li>Bench 40/8: <code>WASI-BENCH-40-8.md</code> (this run).</li>
+<li>Kernel: <code>runs/wasi-bench-20261205/run-ledger.db</code> + <code>ceg.json</code> / <code>decisions.json</code> and validations.</li>
+</ul></article></main></body></html>

@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+bot/ledger.db
+
+
+# kernel ledgers and run artifacts — never public
+*.db
+*.db-shm
+*.db-wal
+kernel/*-ledger.db
+kernel/*-ceg.json
+kernel/*-decisions.json
+kernel/40-8-evidence.json
+kernel/bot-guidance-evidence.json
+
+# kernel ledger twins — derived from never-public ledgers
+kernel/*-ceg.json.html
+kernel/*-decisions.json.html
+kernel/*-evidence.json.html

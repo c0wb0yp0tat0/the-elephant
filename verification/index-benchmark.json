@@ -1,0 +1,17 @@
+{
+  "probe": "sqlite-fts5-vs-flat-substring",
+  "rows": 5000,
+  "queries": 200,
+  "limit": 10,
+  "fts5": {
+    "p50_ms": 0.036,
+    "p95_ms": 0.0492,
+    "mean_ms": 0.0383
+  },
+  "flat": {
+    "p50_ms": 0.3215,
+    "p95_ms": 0.3468,
+    "mean_ms": 0.3228
+  },
+  "note": "Synthetic in-memory probe; informs, does not decide, the indexed-store choice."
+}

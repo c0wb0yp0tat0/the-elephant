@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Capture pipeline — source→artifact lineage (mechanism 24)</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
+</style></head><body><nav><a href="./index.html">Home</a><a href="./NAVIGATION.html">Map</a><a href="./ANSWER.html">Answer</a><a href="./PLAN.html">Plan</a><a href="./run-record.html">Run record</a><a href="./kernel/receipts.json.html">Receipts</a></nav><main><article><p><a href="NAVIGATION.html">← map</a> · <a href="STRATEGY.html">strategy</a> · <a href="STACK.html">stack</a> · <a href="RIG.html">rig</a> · <a href="run-record.html">run record</a> · <a href="kernel/index.html">kernel</a></p>
+<h1>Capture pipeline — source→artifact lineage (mechanism 24)</h1>
+<h2>Harvest (full fidelity)</h2>
+<ul>
+<li>xngg1021's practical recommendation (<code>7421343736</code>): close <code>#143379</code> small and open a dedicated harness-neutral repo for Failure-as-Memory + Governed State — <code>evidence/xngg-1204-strategy.md</code>.</li>
+<li>xngg1021's stack follow-up (<code>7428983637</code>): pin/patch stack, five catches, true harness-neutral layout, public-domain provenance — <code>evidence/xngg-1205-stack.md</code>.</li>
+<li>xngg1021's Axiomatic Design cut (<code>7381137630</code>): lower-triangular DP1–DP5, pure-stdlib core — <code>evidence/xngg-axiomatic.md</code>.</li>
+<li>xngg1021's finale (<code>7442867660</code>), section 2 only, heading through closing wish — <code>kernel/evidence/section-2.md</code>; the growth/backlog/churn chart — <code>kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png</code> (sha256 <code>23475084fa49…</code>).</li>
+<li>Our acknowledgment (<code>7443644943</code>) — evidence receipt <code>ack-7443644943</code>.</li>
+<li>The read kit's receipt — <code>kernel/read-kit-receipt.json</code> (sha256 <code>3ff6aee4…</code>).</li>
+<li>Live instrument output — <code>verification/</code>: read-restore envelope + 4-arm, K-gate, WASI hello/case tables, plugin tests + validation, E8 battery + head tests, pin reverify, kernel doctor, fleet/WASI records.</li>
+</ul>
+<h2>Refine</h2>
+<ul>
+<li><code>STRATEGY.md</code> — the ingredients refined into Tracks A–D, success criteria, phases, owners, and open rows.</li>
+<li><code>STACK.md</code> — DP1–DP5, components, repo layout, interfaces, data model, verification stack.</li>
+<li><code>RIG.md</code> — the evidence inventory and honest limits.</li>
+</ul>
+<h2>Full-Fidelity Distill</h2>
+<ul>
+<li><code>PLAN.md</code> — execution order and immediate next actions.</li>
+<li><code>ANSWER.md</code> and <code>workers/worker-1/artifact.md</code> — the staged comment, downstream of the receipts.</li>
+</ul>
+<h2>Fold</h2>
+<ul>
+<li><code>run-record.md</code> — the run, the gates, and the 40/40 composition check folded into one record. The kernel ledger folds the claims, decisions, and byte-pins.</li>
+</ul>
+<h2>Retokenize-on-Save</h2>
+<ul>
+<li><code>README.md</code>, <code>NAVIGATION.md</code>, and <code>index.html</code> are the human index: strategy, stack, evidence, boundary, gate status. Regenerated whenever the file set changes so a cold reader can orient without the source thread.</li>
+</ul>
+<h2>Reconciliation</h2>
+<ul>
+<li>Every artifact is byte-pinned in <code>kernel/receipts.json</code> and registered as a computation artifact in the kernel ledger; the CEG's identity claim binds them. Index and source reconcile by hash, not by assertion.</li>
+</ul></article></main></body></html>

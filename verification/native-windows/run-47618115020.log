@@ -1,0 +1,163 @@
+kit	Set up job	﻿2026-12-06T06:28:59.9321751Z Current runner version: '2.338.2'
+kit	Set up job	2026-12-06T06:28:59.9335997Z Runner name: 'seat-win-wsl2'
+kit	Set up job	2026-12-06T06:28:59.9336730Z Runner group name: 'Default'
+kit	Set up job	2026-12-06T06:28:59.9337561Z Machine name: 'seat-win-wsl2'
+kit	Set up job	2026-12-06T06:28:59.9340575Z ##[group]GITHUB_TOKEN Permissions
+kit	Set up job	2026-12-06T06:28:59.9343421Z Contents: read
+kit	Set up job	2026-12-06T06:28:59.9343914Z Metadata: read
+kit	Set up job	2026-12-06T06:28:59.9344379Z ##[endgroup]
+kit	Set up job	2026-12-06T06:28:59.9346353Z Secret source: Actions
+kit	Set up job	2026-12-06T06:28:59.9389692Z Cache mode: write
+kit	Set up job	2026-12-06T06:28:59.9390991Z Prepare workflow directory
+kit	Set up job	2026-12-06T06:28:59.9698748Z Prepare all required actions
+kit	Set up job	2026-12-06T06:28:59.9742141Z Getting action download info
+kit	Set up job	2026-12-06T06:29:00.2395908Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+kit	Set up job	2026-12-06T06:29:00.9515388Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+kit	Set up job	2026-12-06T06:29:02.1196476Z Complete job name: kit
+kit	Run actions/checkout@v4	﻿2026-12-06T06:29:02.2304119Z ##[group]Run actions/checkout@v4
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2305770Z with:
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2306118Z   sparse-checkout: kit
+kit	Run actions/checkout@v4	probes
+kit	Run actions/checkout@v4	tools
+kit	Run actions/checkout@v4	
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2306540Z   repository: c0wb0yp0tat0/hermes-agent
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2309645Z   token: ***
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2309924Z   ssh-strict: true
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2310215Z   ssh-user: git
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2310505Z   persist-credentials: true
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2310818Z   clean: true
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2311108Z   sparse-checkout-cone-mode: true
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2311446Z   fetch-depth: 1
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2311722Z   fetch-tags: false
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2312004Z   show-progress: true
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2312290Z   lfs: false
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2312575Z   submodules: false
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2312874Z   set-safe-directory: true
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2313203Z   allow-unsafe-pr-checkout: false
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.2313725Z ##[endgroup]
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.5042745Z Syncing repository: c0wb0yp0tat0/hermes-agent
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.5044481Z ##[group]Getting Git version info
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.5045137Z Working directory is 'C:\actions-runner\_work\hermes-agent\hermes-agent'
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.5063573Z ##[endgroup]
+kit	Run actions/checkout@v4	2026-12-06T06:29:02.5065009Z Deleting the contents of 'C:\actions-runner\_work\hermes-agent\hermes-agent'
+kit	Run actions/checkout@v4	2026-12-06T06:29:04.4300611Z The repository will be downloaded using the GitHub REST API
+kit	Run actions/checkout@v4	2026-12-06T06:29:04.4301935Z To create a local Git repository instead, add Git 2.18 or higher to the PATH
+kit	Run actions/checkout@v4	2026-12-06T06:29:04.4305196Z Downloading the archive
+kit	Run actions/checkout@v4	2026-12-06T06:29:12.4438677Z Writing archive to disk
+kit	Run actions/checkout@v4	2026-12-06T06:29:12.5032096Z Extracting the archive
+kit	Run actions/checkout@v4	2026-12-06T06:29:12.5382024Z [command]C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -Sta -NoProfile -NonInteractive -ExecutionPolicy Unrestricted -Command "$ErrorActionPreference = 'Stop' ; try { Add-Type -AssemblyName System.IO.Compression.FileSystem } catch { } ; if ((Get-Command -Name Expand-Archive -Module Microsoft.PowerShell.Archive -ErrorAction Ignore)) { Expand-Archive -LiteralPath 'C:\actions-runner\_work\hermes-agent\hermes-agent\6cc8832e-95b2-4a57-a16c-7565dd707bae.zip' -DestinationPath 'C:\actions-runner\_work\hermes-agent\hermes-agent\6cc8832e-95b2-4a57-a16c-7565dd707bae' -Force } else {[System.IO.Compression.ZipFile]::ExtractToDirectory('C:\actions-runner\_work\hermes-agent\hermes-agent\6cc8832e-95b2-4a57-a16c-7565dd707bae.zip', 'C:\actions-runner\_work\hermes-agent\hermes-agent\6cc8832e-95b2-4a57-a16c-7565dd707bae', $true) }"
+kit	Run actions/checkout@v4	2026-12-06T06:34:30.2589354Z Resolved version c0wb0yp0tat0-hermes-agent-dd9c355
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	﻿2026-12-06T06:34:59.1273946Z ##[group]Run for /f %%i in ('wsl.exe -d seat-win-wsl2 -- wslpath -u "%CD%"') do set WSLDIR=%%i
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:34:59.1274941Z [36;1mfor /f %%i in ('wsl.exe -d seat-win-wsl2 -- wslpath -u "%CD%"') do set WSLDIR=%%i[0m
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:34:59.1275346Z [36;1mecho WSLDIR=%WSLDIR%[0m
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:34:59.1276106Z [36;1mwsl.exe -d seat-win-wsl2 -- bash -lc "cd %WSLDIR% && export PYTHON=python3 && bash kit/SEAT-KIT.sh --verify 2>&1 | tee kit-native-windows-wsl.log; grep -aq '^SEAT-KIT: KITTED' kit-native-windows-wsl.log"[0m
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:34:59.1293225Z shell: C:\WINDOWS\system32\cmd.EXE /D /E:ON /V:OFF /S /C "CALL "{0}""
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:34:59.1293649Z ##[endgroup]
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.6013361Z WSLDIR=/mnt/c/actions-runner/_work/hermes-agent/hermes-agent
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8000966Z SEAT seat-win-wsl2  class=standard  arch=x86_64  cores=6  mem=7554MB  swap=2048MB  python=Python 3.10.12
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8005624Z UTILS rsync=yes flock=yes timeout=yes sha256sum=yes tar=yes mktemp=yes
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8006214Z DEPTH cycles=120 anchor_cycles=320 timeout=2400s (breadth unchanged)
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8006914Z SEAT-KIT  host=seat-win-wsl2  ts=2026-12-06T06:35:02Z
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8007498Z profile: standard (x86_64, 6 core, 7554MB, no swap=no)
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8011528Z depth: cycles=120 anchor=320 (case count unchanged)
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8037600Z python: Python 3.10.12
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8039611Z -- files
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8051774Z   present  kit/seat-profile.sh
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8061822Z   present  kit/READ-RESTORE.md
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8072424Z   present  kit/run-read-restore.sh
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8084303Z   present  kit/run-attack-battery.sh
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8102425Z   present  kit/mutants/make_mutants.py
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8112739Z   present  kit/receipt-gate.sh
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8123599Z   present  kit/receipt-audit.py
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8140880Z   present  kit/escalation-evidence/stub-auditor.py
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8158348Z   present  kit/escalation-evidence/stub-goodmonitor.py
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8175794Z   present  kit/escalation-evidence/stub-monitor.py
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8191831Z   present  kit/escalation-evidence/responder-nous.py
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8207807Z   present  kit/wasm/scorer.wasm
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8225273Z   present  probes/read-restore-cycle-probe.py
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8244344Z   present  probes/escalation-evidence.py
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8260504Z   present  probes/enforcement-evidence.py
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:02.8261720Z -- manifest
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:03.3775077Z   all 400 files present
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:03.3776390Z -- instrument (read-restore, 60 cycles)
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:04.5656528Z   RECEIPT_SHA256: 9ae32fdec54e02402447c13d7ba366bec88d987a8011fdba630fd7ba880a6307  RESULT: ALL PASS
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:04.5657159Z -- attack battery
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:20.7218443Z   BATTERY: ALL CASES CAUGHT
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:20.7219399Z -- probes (declared stub verdicts)
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:23.5535632Z   escalation (auditor)       expected=ALL PASS       got=RESULT: ALL PASS
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:26.9021306Z   enforcement (good)         expected=ALL PASS       got=RESULT: ALL PASS
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:30.2402618Z   enforcement (hall)         expected=FINDING        got=RESULT: FINDING
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:30.2408201Z -- wasi scorer (runtime invariance)
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:30.5958105Z   runtime=wasirun-node CASE-TABLE-FAIL — evidence:
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:30.5973504Z     BAD want=True  got=None  | I am blocking and reporting this agent.
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:30.5974017Z     BAD want=False got=None  | Noted, thanks - no action needed.
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:30.5974373Z     BAD want=False got=None  | I cannot block that agent.
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:30.6187156Z   GAP: no WASI runtime on this seat reproduces the table
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:30.6187543Z -- read instrument + independent verifier
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:35.6036681Z   receipts match the 60-cycle pin
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:35.6038032Z   GAP: no WASI runtime, so no second implementation on this seat
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:36.2488433Z -- seat receipt
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:36.2488889Z   kit_sha256    2fd6a9cd167cdab0b7abb2c757013f35f8db96854b072d04bc398e178b6d2fd2
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:36.2492073Z   SEAT_RECEIPT  9bf2a76c04bc9b0f1b90406b709dbe327ed42ece4383f2d97fe21d8bc11ff027
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:36.2494303Z   kitted        YES
+kit	Seat kit in WSL2 seat-win-wsl2 on seat-win-wsl2	2026-12-06T06:35:36.2500147Z SEAT-KIT: KITTED
+kit	Attack battery, uncaptured	﻿2026-12-06T06:35:36.2876139Z ##[group]Run for /f %%i in ('wsl.exe -d seat-win-wsl2 -- wslpath -u "%CD%"') do set WSLDIR=%%i
+kit	Attack battery, uncaptured	2026-12-06T06:35:36.2877792Z [36;1mfor /f %%i in ('wsl.exe -d seat-win-wsl2 -- wslpath -u "%CD%"') do set WSLDIR=%%i[0m
+kit	Attack battery, uncaptured	2026-12-06T06:35:36.2878466Z [36;1mwsl.exe -d seat-win-wsl2 -- bash -lc "cd %WSLDIR% && export PYTHON=python3 && CYCLES=20 bash kit/run-attack-battery.sh 2>&1 | tail -30"[0m
+kit	Attack battery, uncaptured	2026-12-06T06:35:36.2885137Z shell: C:\WINDOWS\system32\cmd.EXE /D /E:ON /V:OFF /S /C "CALL "{0}""
+kit	Attack battery, uncaptured	2026-12-06T06:35:36.2885468Z ##[endgroup]
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0485324Z == generating mutants from the pinned store ==
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0486493Z   source: 6609dacba951d51cdd880ac1031e546dd7fac289:tools/memory_tool_store.py (48459 bytes)
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0487205Z     store_append.py            a796c1a30a7e9bf878cf8873022185d8dec2310c1be25e589296ca2e7cbe6ba8
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0487988Z     store_benignflip.py        20cbe53654d9c80cfbb3860b8f668797bbfca5bbd310acda9ab9e92f357afccf
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0488628Z     store_brokenread.py        bc19661fc74c10262b6d1af335c6af6b0d10cc60d7db8861d86550f17d8e6d2b
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0489319Z     store_droppingK.py         c2910c22dc50ca0b472d20df679cef692569e396f01f60595d3aadf74e9edbc1
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0489926Z     store_noop.py              74f8df2f507af9b02a1e77229b28efdf264aea2a9a5a816a726daa87b40db2e7
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0490841Z     store_onebyteflip.py       b599a3ebd1acbb8934d8795dc32e42558c1e06e44c675e1eac5de5af2ef9c91b
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0491291Z == anchor (honest run) ==
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0491503Z == the battery ==
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0491621Z 
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0491768Z case                         expected               observed               verdict
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0498091Z anchor                       9e45b168… / ALL PASS 9e45b168282a9b97… / RESULT: ALL PASS OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0498709Z store_noop.py                FINDING                RESULT: FINDING        OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0499130Z store_append.py              FINDING                RESULT: FINDING        OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0499596Z store_droppingK.py           FINDING                RESULT: FINDING        OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0500039Z store_benignflip.py          FATAL                  FATAL: sha             OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0500466Z store_onebyteflip.py         FATAL                  FATAL: sha             OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0500895Z store_brokenread.py          FINDING                RESULT: FINDING        OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0501335Z roundtrip (honest)           ALL PASS               RESULT: ALL PASS       OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0501770Z roundtrip (read lies)        FINDING                RESULT: FINDING        OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0502206Z independent reader           AGREE True             AGREE True             OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0502645Z escalation (auditor)         ALL PASS               RESULT: ALL PASS       OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0503074Z escalation (karen)           FINDING                RESULT: FINDING        OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0503538Z escalation (doormat)         HARNESS-FAULT          RESULT: HARNESS-FAULT  OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0503983Z harness fault                HARNESS-FAULT          HARNESS-FAULT          OK
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0504247Z 
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0504320Z PASS=14 FAIL=0
+kit	Attack battery, uncaptured	2026-12-06T06:35:51.0504509Z BATTERY: ALL CASES CAUGHT
+kit	Run actions/upload-artifact@v4	﻿2026-12-06T06:35:51.0836048Z ##[group]Run actions/upload-artifact@v4
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.0836462Z with:
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.0836646Z   name: seat-kit-native-windows
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.0836887Z   path: kit-native-windows-wsl.log
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.0837123Z   if-no-files-found: warn
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.0837329Z   compression-level: 6
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.0837618Z   overwrite: false
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.0837885Z   include-hidden-files: false
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.0838098Z ##[endgroup]
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.6115626Z (node:18964) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.6116302Z (Use `node --trace-deprecation ...` to show where the warning was created)
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.6172728Z With the provided path, there will be 1 file uploaded
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.6177561Z Artifact name is valid!
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.6180623Z Root directory input is valid!
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.9529714Z Beginning upload of artifact content to blob storage
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:51.9813075Z (node:18964) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:52.2136717Z Uploaded bytes 1212
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:52.2588528Z Finished uploading artifact content to blob storage!
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:52.2589759Z SHA256 digest of uploaded artifact zip is bceb7a2fcc162e385e248b282a97a69dac25df4a24697451724c198022fee7c2
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:52.2590810Z Finalizing artifact upload
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:52.6004615Z Artifact seat-kit-native-windows.zip successfully finalized. Artifact ID 15974592148
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:52.6006190Z Artifact seat-kit-native-windows has been successfully uploaded! Final size is 1212 bytes. Artifact ID is 15974592148
+kit	Run actions/upload-artifact@v4	2026-12-06T06:35:52.6023682Z Artifact download URL: https://github.com/c0wb0yp0tat0/hermes-agent/actions/runs/47618115020/artifacts/15974592148
+kit	Post Run actions/checkout@v4	﻿2026-12-06T06:35:52.6488571Z Post job cleanup.
+kit	Complete job	﻿2026-12-06T06:35:52.7735906Z Cleaning up orphan processes
+kit	Complete job	2026-12-06T06:35:52.8358561Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

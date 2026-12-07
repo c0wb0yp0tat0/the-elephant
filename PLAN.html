@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Plan — Failure-as-Memory + Governed State (2026-12-06)</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
+</style></head><body><nav><a href="./index.html">Home</a><a href="./NAVIGATION.html">Map</a><a href="./ANSWER.html">Answer</a><a href="./PLAN.html">Plan</a><a href="./run-record.html">Run record</a><a href="./kernel/receipts.json.html">Receipts</a></nav><main><article><p><a href="NAVIGATION.html">← map</a> · <a href="STRATEGY.html">strategy</a> · <a href="STACK.html">stack</a> · <a href="RIG.html">rig evidence</a> · <a href="run-record.html">run record</a> · <a href="kernel/index.html">kernel</a></p>
+<h1>Plan — Failure-as-Memory + Governed State (2026-12-06)</h1>
+<p><strong>The strategy is <code>STRATEGY.md</code>. The stack is <code>STACK.md</code>. The evidence is <code>RIG.md</code>.</strong> This page is the execution order. The public comment is downstream of these receipts.</p>
+<h2>Phase 0 — close the RFC small (Track A)</h2>
+<ul>
+<li><code>#141876</code> + <code>#121</code> chokepoints + the <code>#118</code> minimal seam; lean <code>@doc:</code> only if it wins the arena replay.</li>
+<li>Verified on this host: E8 battery <strong>0/8 leaks</strong>, <strong>82</strong> head tests pass, pin <strong>34/34</strong>. <code>#141876</code> remains open (<code>P2</code>, 0 reviews); local pin + <code>git am</code> is the path until it lands.</li>
+<li>Exit: core ask frozen; no new concepts added to <code>#143379</code>.</li>
+</ul>
+<h2>Phase 1 — harden the plugin route (Track B)</h2>
+<ul>
+<li><code>kvnloo/hermes-memory-chain</code> <code>port/v0.1</code>: <code>chain_core.py</code> pure stdlib + <code>hermes_adapter.py</code>; <strong>47/47 tests</strong> and <code>validate ok: true</code>, <code>0 warnings</code> on this host.</li>
+<li>Next: activate CI, test <code>hermes plugins install</code>, extract the atomic-write callback, trial on <code>3oltan-seo</code>'s contour.</li>
+<li>Exit: the plugin is a reference adapter, not a fork of core logic.</li>
+</ul>
+<h2>Phase 2 — stand up the fresh repo (Track C)</h2>
+<ul>
+<li>Working name <code>failure-as-memory</code> (maintainer's call). DP1–DP3 pure-stdlib core; schema; adapters (Hermes/CLI/MCP/WASI); can't-do list; cold tests; kernel lineage/CEG/decision ledgers.</li>
+<li>Exit: the same bytes run cold and under WASI with identical receipts.</li>
+</ul>
+<h2>Phase 3 — failure-origin + pre-action enforcement (Track C)</h2>
+<ul>
+<li>Failure-origin record schema, failure-time lookup, origin-authority planes, tombstones, revocation.</li>
+<li>Exit: lookup rate <code>&gt;6.4%</code>, silent move-on <code>&lt;41.5%</code>, resurrection <code>0</code>.</li>
+</ul>
+<h2>Phase 4 — field and bench (Track D)</h2>
+<ul>
+<li><code>3oltan-seo</code> contour, fleet matrix, <code>46</code>-session replay scored on next-turn re-read/action recovery, independent red-team, ACES loop to the knee.</li>
+<li>Exit: every success criterion in <code>STRATEGY.md</code> has a receipt.</li>
+</ul>
+<h2>Phase 5 — the comment</h2>
+<ul>
+<li>Written from the receipts, staged, word-gated. Not a deliverable of this repo.</li>
+</ul>
+<h2>Immediate next actions (real work)</h2>
+<ol>
+<li>Obtain kvnloo's frozen <code>46</code>-session / <code>59</code>-summary replay set (or his runner) and pre-register the next-turn recovery metric. Local sessions are not a substitute.</li>
+<li>Draft the DP1–DP3 schema + <code>Host</code> interface in a scratch branch; run the cold and WASI tests before any adapter. <strong>Probe done:</strong> <code>proto/</code> passes <code>18/18</code> with <code>chain_core</code> imported as a dependency from <code>memory-chain/</code> (<code>verification/proto-tests.log</code>). Next: expand the schema and benchmark the indexed store.</li>
+<li>Pre-register the fleet/WASI bench for the new core; keep the Windows gaps as named rows.</li>
+<li>Only then write the comment.</li>
+</ol></article></main></body></html>

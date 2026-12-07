@@ -1,0 +1,1 @@
+PASS: minimal run artifact contract is satisfied
