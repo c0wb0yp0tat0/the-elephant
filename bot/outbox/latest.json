@@ -2,35 +2,21 @@
   "baseline": false,
   "changes": [
     {
-      "number": 165634,
-      "state": "open",
-      "title": "Compaction drops skill_view file_path from pruned markers and drops steer messages from the verbatim user section",
-      "type": "new"
-    },
-    {
-      "from": 1,
-      "number": 164161,
-      "preview": "Tested this against the Upstash provider (upstash-hermes-memory 0.2.2, PR head 125bf68). Review writes reach the provider on this PR and never on main.\n\nThe PR's test file: 4 passed on the head, 3 failed / 1 passed on main d398823. It also ",
-      "to": 2,
+      "from": 0,
+      "number": 165607,
+      "preview": "Hi! I looked into how `detect_local_server_type()` and `_query_local_context_length_uncached()` interact here and have a targeted fix.\n\nTo avoid changing `detect_local_server_type()` or adding probe traffic for proxies that already report t",
+      "to": 1,
       "type": "comments",
-      "user": "sertugkaya"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "number": 165634,
-      "title": "Compaction drops skill_view file_path from pruned markers and drops steer messages from the verbatim user section",
-      "type": "activity",
-      "user": "argus-nous[bot]"
+      "user": "Cemilcanoz"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T17:03:11Z",
+  "generated_at": "2026-12-07T17:32:45Z",
   "item_count": 73,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "25 passed in 0.17s"
+      "signal": "25 passed in 0.24s"
     },
     "read-restore": {
       "exit": 0,
@@ -42,6 +28,6 @@
     }
   },
   "search_count": 16,
-  "sha256": "3fdc3e80aacb9c8b1ab11209c033ecbb5b8ae102d51b9511c7a4d296d7223b73",
+  "sha256": "9c2458aab184502b84a0d00e7dff6364d63bcdc986cfd665babeb1cd1c5718b6",
   "tracked_count": 10
 }
