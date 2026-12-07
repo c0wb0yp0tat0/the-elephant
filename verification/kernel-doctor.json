@@ -1,0 +1,28 @@
+{
+  "tool": "academic-research-kernel",
+  "version": "3.1.0",
+  "status": "ok",
+  "python": "3.14.7",
+  "dependencies": {
+    "jsonschema": "4.26.0",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0"
+  },
+  "schema_resources": {
+    "status": "ok",
+    "count": 26
+  },
+  "research": {
+    "pdf_ready": false,
+    "pdf_parser": "not installed; use [research]",
+    "font_decoder": "not installed; use [research]",
+    "portable_skill": "available"
+  },
+  "readiness": {
+    "core_verification_and_mcp": "ready",
+    "pdf_reading": "not ready"
+  },
+  "mcp_tools": 24,
+  "errors": []
+}

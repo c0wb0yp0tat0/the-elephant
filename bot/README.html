@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — the human-gated bot</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
+</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — the human-gated bot</h1>
+<p><strong>Purpose:</strong> watch <code>NousResearch/hermes-agent</code>'s backlog, run the rig's checks on what changed, and put a receipt-backed digest in front of the human gate. It never writes upstream.</p>
+<h2>Shape</h2>
+<ul>
+<li><strong>Event/schedule:</strong> GitHub Actions cron (<code>.github/workflows/backlog-watch.yml</code>) or a local <code>no_agent</code> cron. The watchdog is silent when idle.</li>
+<li><strong>Read:</strong> authenticated <code>gh api</code> against the upstream repo — tracked issues/PRs plus <code>tool/memory</code> and <code>area/compression</code> searches.</li>
+<li><strong>Diff:</strong> state-file snapshot; only changes print. First run baselines and announces.</li>
+<li><strong>Verify:</strong> the rig's instruments run on change — read-restore envelope (portable-instrument-kit <code>RUN.sh</code>), WASI case table (enforcement-evidence <code>xcheck.py</code>), proto battery. Logs land in <code>bot/receipts/</code>. In CI all three run from pinned-ref checkouts; locally they run from the rig's kit clones (<code>ELEPHANT_READ_RESTORE_KIT</code> / <code>ELEPHANT_ENFORCEMENT_KIT</code> / <code>KVNLOO_PLUGIN_CORE</code> override).</li>
+<li><strong>Kernel:</strong> <code>record_digest.py</code> registers the digest as a computation artifact, adds a decision claim, and exports CEG + decision-ledger receipts to <code>bot/receipts/</code>.</li>
+<li><strong>Human gate:</strong> a private GitHub issue in this repo, assigned to <code>@c0wb0yp0tat0</code>, updated only on changes. No Telegram, no extra dashboard.</li>
+<li><strong>Upstream:</strong> read-only. No comments, labels, closes, assignments, or PRs on <code>NousResearch/hermes-agent</code>.</li>
+</ul>
+<h2>Usage</h2>
+<pre><code class="language-bash"># baseline (first run), local state, no issue writes
+python3 bot/backlog_watch.py --baseline --no-issue --state /tmp/backlog-state.json
+
+# normal local run with rig verification + kernel receipts
+python3 bot/backlog_watch.py --verify --record
+
+# dispatch the full seat battery (human-approved only)
+python3 bot/backlog_watch.py --dispatch-bench
+
+# execute human-approved commands (also runs in CI on every cron tick)
+python3 bot/backlog_watch.py --approve
+</code></pre>
+<h2>Gate commands (consumed idempotently by <code>--approve</code>)</h2>
+<ul>
+<li>On the watch issue (this repo, issue #1): <code>/approve &amp;lt;upstream-issue-number&amp;gt; [comment]</code> — the
+  body after the command is posted upstream only if the command is from the repo owner
+  (<code>c0wb0yp0tat0</code>). Consumed comment ids are recorded in <code>state.json</code>
+  (<code>consumed_approval_ids</code>); re-running never double-posts.
+  <strong>Leg B ownership:</strong> the CI <code>GITHUB_TOKEN</code> is scoped to this repo and cannot post to
+  <code>NousResearch/hermes-agent</code>; a Leg B command in CI fails loudly with this note. The posting
+  Leg B lives on the rig, running <code>--approve</code> with an upstream-scoped fine-grained PAT.</li>
+<li>On a batch issue (created by <code>batch_prep.py</code>, recorded in <code>bot/batch-state.json</code>
+  <code>batches</code>): <code>/packet &amp;lt;issue&amp;gt; approve|stack|hold</code> — the decision lands in
+  <code>batch-state.json</code> <code>processed</code> with the deciding comment id, and the batch issue gets a
+  confirmation comment. <code>/packet</code> commands on unrecorded issues are ignored.</li>
+</ul>
+<h2>State and outputs</h2>
+<ul>
+<li>State: <code>~/.hermes/state/backlog-watch.json</code> locally; in CI, <code>bot/state.json</code> is restored/saved with <code>actions/cache</code> (unique key per run, prefix restore) so tick-by-tick etag/seen-event updates never hit git. The committed <code>bot/state.json</code> is the seed; digests and receipts commit only on change.</li>
+<li>Digest: <code>bot/outbox/latest.json</code> + <code>latest.md</code>.</li>
+<li>Receipts: <code>bot/receipts/</code> (instrument logs, kernel CEG/decision exports, and the verification card — 40/8 composition + kernel verdicts + instrument signals).</li>
+<li>Ledger: <code>bot/ledger.db</code> (gitignored; exports are the durable record).</li>
+</ul>
+<h2>Verification contract</h2>
+<ul>
+<li>First run prints the baseline and creates the human-gate issue (#1).</li>
+<li>Second run is silent.</li>
+<li>A forced state change produces exactly one change report; <code>--replay-events FILE</code> replays a saved event list through the same path for deterministic tests.</li>
+<li>Upstream is never written.</li>
+</ul></article></main></body></html>

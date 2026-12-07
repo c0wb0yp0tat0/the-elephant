@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Track B fold — kvnloo/hermes-memory-chain `port/v0.1` (private, 2026-12-06)</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
+</style></head><body><nav><a href="./index.html">Home</a><a href="./NAVIGATION.html">Map</a><a href="./ANSWER.html">Answer</a><a href="./PLAN.html">Plan</a><a href="./run-record.html">Run record</a><a href="./kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Track B fold — kvnloo/hermes-memory-chain <code>port/v0.1</code> (private, 2026-12-06)</h1>
+<p><strong>Decision:</strong> fold <code>kvnloo/hermes-memory-chain@5422589029</code> (<code>port/v0.1</code>) into this strategy as the reference adapter and the DP1/DP3 seed. Do <strong>not</strong> build a parallel plugin and do <strong>not</strong> re-run the framework twice. Compare once, record the diff, and put the remaining work in the fresh repo.</p>
+<p><strong>Why:</strong> xngg1021's kudos (<code>7428983637</code>) is for this repo and this branch. It is real work: <code>chain_core.py</code> is pure stdlib, <code>hermes_adapter.py</code> is the thin host wrapper, the core-seam series is packaged, and the branch passes <code>47</code> tests with <code>hermes plugins validate</code> at <code>0 warnings</code> on this host (<code>verification/plugin-tests.log</code>, <code>verification/plugin-validate.json</code>).</p>
+<h2>Mapping: my DP cut onto Kevin's actual files</h2>
+<table>
+<thead>
+<tr>
+<th>DP</th>
+<th>In <code>port/v0.1</code> today</th>
+<th>What the fresh repo adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DP1 RootLock / storage</td>
+<td><code>chain_core.py</code>: <code>Host.lock</code>, <code>read_raw</code>, <code>anchor_path</code>, <code>doc_path</code>, <code>doc_stats</code>, <code>ENTRY_DELIMITER</code>; <code>hermes_adapter._held_view</code> holds the anchor lock across read + inventory; <code>_doc_view</code> runs doc writes through the host's atomic path</td>
+<td>Generation CAS, append-only provenance journal, content-addressed entries, <code>SQLite WAL + FTS5</code> candidate, budgeted reads</td>
+</tr>
+<tr>
+<td>DP2 Origin + Tombstone</td>
+<td><code>anchor_gate</code> refuses writes to unreferenced/orphaned docs (a proto-tombstone); <code>orphans()</code> lists them</td>
+<td>Real tombstones, origin-authority planes, user-only invariant plane, revocation that survives summaries/background review</td>
+</tr>
+<tr>
+<td>DP3 PureStub / retrieval</td>
+<td><code>read_doc</code>, <code>read_anchor</code>, <code>sanitize</code>, <code>transform_stub</code>, <code>chain_doc_names</code>, <code>orphans</code>; compaction stubs point back to the doc</td>
+<td>Indexed search, failure-origin record schema, pagination/char budgets, content-hash drift detection</td>
+</tr>
+<tr>
+<td>DP4 CompactionHook / pre-action guard</td>
+<td><code>transform_stub</code> + <code>on_compaction_stub</code>; <code>veto</code> + <code>on_pre_tool_call</code>; core-seam telemetry/host-service patches</td>
+<td>Failure-time <code>pre_tool_call</code> lookup against the failure-origin ledger; closed telemetry denominator for plugin-handled reads</td>
+</tr>
+<tr>
+<td>DP5 ThinGlue / adapters</td>
+<td><code>hermes_adapter.py</code>, <code>plugin.yaml</code>, <code>core-seam/against-main-plus-memv3-fix/</code> (hook bus, store veto, telemetry, host services)</td>
+<td>CLI, MCP, CI, and WASI adapters; <code>deploy.sh</code>; seat receipts</td>
+</tr>
+</tbody>
+</table>
+<h2>What is different (and stays different)</h2>
+<ul>
+<li><strong>Anchor model vs. keyed state.</strong> The plugin chains <code>memories/docs/&amp;lt;name&amp;gt;.md</code> from <code>MEMORY.md</code> anchors and refuses unreferenced writes. The fresh repo is keyed state with generation CAS and an index; it is not anchor-budget-bound. Do not force the plugin to become the substrate.</li>
+<li><strong>Voluntary reads vs. enforced reads.</strong> The plugin makes docs readable and teachable; it does not enforce failure-time lookup. The fresh repo's pre-action guard is the enforcement point.</li>
+<li><strong>Host engine dependency.</strong> <code>hermes_adapter._write_doc</code> still routes doc writes through the host store engine via <code>services.memory_tool</code>; the atomic-write callback extraction is an open row, not a solved one.</li>
+<li><strong>No CLI/MCP/WASI adapters in the plugin.</strong> <code>tests/direct_dispatch.py</code> is a test harness, not an adapter. Those are fresh-repo work.</li>
+</ul>
+<h2>The fold, concretely</h2>
+<ol>
+<li>Track B pins <code>kvnloo/hermes-memory-chain@5422589029</code> (<code>port/v0.1</code>) and re-runs its 47 tests on every pin bump.</li>
+<li>Track C reuses <code>chain_core.py</code> as the DP1/DP3 seed (MIT; xngg1021's thread input is public-domain) — either as a dependency or as a credited copy. <strong>UNKNOWN until the first schema probe:</strong> dependency vs. copy.</li>
+<li>Fixes that belong to the plugin go to kvnloo's repo first; the fresh repo does not fork the adapter.</li>
+<li>The fresh repo adds what the plugin deliberately does not have: indexed retrieval, failure-origin records, pre-action enforcement, origin authority, tombstones, and CLI/MCP/WASI adapters.</li>
+<li>No second plugin run. The comparison is this file; the receipts are <code>verification/plugin-tests.log</code> and <code>verification/plugin-validate.json</code>.</li>
+</ol>
+<h2>Verification on this host</h2>
+<ul>
+<li>Base: <code>f7373501</code> + <code>core-seam/floor-141876/*.patch</code> + <code>core-seam/against-main-plus-memv3-fix/*.patch</code>.</li>
+<li><code>pytest tests -q</code>: <strong>47 passed</strong> (<code>verification/plugin-tests.log</code>).</li>
+<li><code>hermes plugins validate memory-chain --json</code>: <code>ok: true</code>, <code>warnings: []</code> (<code>verification/plugin-validate.json</code>).</li>
+<li><code>test_core_is_harness_neutral.py</code> is part of the 47: core imports only stdlib; adapter has no private core imports; core works with plain files and no Hermes.</li>
+<li><code>hermes plugins install kvnloo/hermes-memory-chain --ref 54225890294f35b7a5c9e13372a192929689a9de --yes-deps</code>: installs and enables by name (<code>verification/plugin-install.log</code>, <code>verification/plugin-install-enable.log</code>). Two packaging findings:</li>
+<li>The installer warns that the repo root has no <code>plugin.yaml</code> (it lives in <code>memory-chain/</code>). The install still finds the manifest; catalog packaging should point at the plugin directory or add a root manifest.</li>
+<li><code>hermes plugins doctor memory-chain</code> misses the installed id, and <code>hermes plugins doctor &amp;lt;path&amp;gt;</code> fails on an unpatched core. With the seam on <code>PYTHONPATH</code>, doctor passes: <code>runtime discovery, manifest parsing, import, and registration passed</code>, 5 hooks (<code>verification/plugin-doctor-patched.log</code>).</li>
+</ul>
+<h2>Open rows</h2>
+<ul>
+<li>Dependency vs. credited copy for <code>chain_core.py</code> (decide at the schema probe).</li>
+<li>Atomic-write callback extraction so doc writes do not need the host store engine. Probe: <code>proto/fams/host.py</code> exercises a callback-only write path in the 18/18 suite; the adapter still uses the host engine today.</li>
+<li>CI activation and <code>hermes plugins install</code> path: install works; repo-root manifest warning and doctor id lookup are packaging rows for kvnloo's repo.</li>
+<li>Whether the fresh repo's index is <code>SQLite WAL + FTS5</code> (candidate, not decided).</li>
+</ul></article></main></body></html>

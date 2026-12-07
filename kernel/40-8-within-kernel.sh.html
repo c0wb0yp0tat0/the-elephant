@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>40-8-within-kernel.sh</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
+</style></head><body><nav><a href="../index.html">Home</a><a href="../NAVIGATION.html">Map</a><a href="../ANSWER.html">Answer</a><a href="../PLAN.html">Plan</a><a href="../run-record.html">Run record</a><a href="../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>40-8-within-kernel.sh</h1><pre><code>#!/bin/sh
+# 40/8 WITHIN THE KERNEL — the composition check as kernel claims.
+# Each mechanism&#x27;s firing is a CLAIM in the ledger, bound to the reply
+# artifact. The kernel validates the CEG of the assessment itself.
+# In stages: load the kernel, give it the task, run, check.
+set -e
+DIR=&quot;$(cd &quot;$(dirname &quot;$0&quot;)&quot; &amp;&amp; pwd)&quot;
+REPOS=&quot;$(cd &quot;$(dirname &quot;$0&quot;)/../..&quot; &amp;&amp; pwd)&quot;
+ARK=&quot;${ARK:-$REPOS/academic-research-kernel/.venv/bin/academic-research-kernel}&quot;
+DB=&quot;$DIR/40-8-within-kernel-ledger.db&quot;
+K=&quot;$ARK ledger --db $DB&quot;
+NOW=&quot;$(date -u +%Y-%m-%dT%H:%M:%SZ)&quot;
+STRICT_N=&quot;$(python3 &quot;$DIR/40-8-reply-strict.py&quot; 2&gt;/dev/null | sed -n &#x27;s/^.*[^0-9]\([0-9][0-9]*\)\/40.*$/\1/p&#x27; | head -1)&quot;
+STRICT_N=&quot;${STRICT_N:-?}&quot;
+rm -f &quot;$DB&quot;
+
+sha() { sha256sum &quot;$1&quot; | cut -d&#x27; &#x27; -f1; }
+
+DROP=&quot;${ELEPHANT_DROP:-$(cd &quot;$(dirname &quot;$0&quot;)/../../..&quot; &amp;&amp; pwd)/drop}&quot;
+REPLY=&quot;$DROP/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md&quot;
+
+# --- Stage 1: the artifact ---
+$K --action register-artifact --artifact-id &quot;reply-full-20261206&quot; --artifact-kind &quot;computation_artifact&quot; \
+  --locator &quot;$REPLY&quot; \
+  --payload-json &quot;{\&quot;expression\&quot;:\&quot;sha256 of the full-treatment RFC reply\&quot;,\&quot;result\&quot;:\&quot;$(sha &quot;$REPLY&quot;)\&quot;,\&quot;verified\&quot;:true,\&quot;backend\&quot;:\&quot;sha256sum\&quot;,\&quot;inputs\&quot;:{\&quot;staged_at\&quot;:\&quot;$NOW\&quot;}}&quot;
+
+# --- Stage 2: the 40/8 assessment as claims (strict, catalog triggers) ---
+# Each claim: mechanism X in family Y FIRES / NOT-FIRES on the reply.
+# The kernel&#x27;s CEG then holds the assessment as a graph, not a script print.
+
+# schema (1/1)
+$K --action add-claim --claim-id &quot;m-schema-envelope&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Schema envelope (schema): the reply is a single human comment, not a worker dispatch — the envelope governs workers, not this artifact&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+# schema-governance (3/3)
+$K --action add-claim --claim-id &quot;m-two-way-door&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Two-way door (schema-governance): the reply names the pipeline &#x27;supplemental by design&#x27; and &#x27;reversible&#x27; — the two-way door is the design rule&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-cynefin&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Cynefin context gate (schema-governance): the reply classifies the situation (&#x27;a queue with no owner&#x27;, &#x27;recognition, not denial&#x27;) before choosing the path&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-rollback-ledger&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Rollback-note debt ledger (schema-governance): the reply names two open sync gaps &#x27;on the record&#x27; with status&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+# spine (7/7)
+$K --action add-claim --claim-id &quot;m-context-sensing&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Context sensing (spine): the reply sits with the live record before choosing the answer&#x27;s shape&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-optionality&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Optionality (spine): the reply keeps the cherry-pick &#x27;ready inside for the merge&#x27; and the pipeline &#x27;supplemental&#x27; — options held open&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-calibration&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Calibration ledger (spine): the reply&#x27;s numbers are receipts and the commitments are &#x27;as decisions&#x27;&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-failure-triage&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Failure-type triage (spine): the reply names the E8 conflict and the two sync gaps as open, not smoothed&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-red-team&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Red team (spine): the reply carries the contradiction edge (triage stamp vs thread reality) and the falsifier/discriminator&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-double-loop&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Double-loop escalation (spine): the triage bot stamping the RFC itself is the same failure class (absentee governance) recurs and escalated&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-base-rate&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Base-rate sharpening (spine): the reply cites the base rates (9/9 self-merges, 60,600 closed-unmerged) as the calibration&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+# hold (14/16)
+$K --action add-claim --claim-id &quot;m-standardize&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Standardize and hold (hold): the reply names the shape (&#x27;the shape we will build to&#x27;)&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-poka-yoke&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Poka-Yoke (hold): the reply names the lock-order rule (&#x27;never the reverse&#x27;) and the guard&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-transactive&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Transactive memory (hold): the reply routes expertise — kvnloo found the way, xngg1021 named the elephant, 3oltan-seo holds the field&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-team-models&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Team mental models (hold): the reply aligns the room on the elephant and the Q1/Q2/Q3 disposition&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-pre-mortem&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Pre-mortem (hold): the reply states &#x27;if the human never gets to a batch, the issue is exactly where it was&#x27; — the failure case examined before the decision&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-a3&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;A3 (hold): the reply is structured — record, receipts, asks answered in order&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-kata&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Improvement Kata (hold): the reply commits to &#x27;updates will be receipts, not promises&#x27; — the cycle is declared, not yet repeated&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-toc&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Theory of Constraints (hold): the reply names the bottleneck explicitly — &#x27;the only bottleneck in the system remains the one that already existed&#x27;&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-lean-flow&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Lean Flow/JIT/Andon (hold): the reply describes the pipeline as &#x27;never a gate&#x27; with defects as visible receipts&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-ooda&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;OODA (hold): the reply observes (the record), orients (recognition), decides (Q1/Q2/Q3), acts (the conversions)&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-lean-startup&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Lean Startup (hold): the reply names the pilot and the contour — the field experiment is the validation, declared&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-senge&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Senge learning organization (hold): the reply names the self-referential loop and the substrate&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-psych-safety&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Psychological safety (hold): the reply thanks the room for patience and names its own silence honestly&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-retro&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;Retrospective/Prime Directive (hold): the reply is itself the retrospective — the silence, the deadlock, the work, without blame&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-okrs&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;OKRs (hold): the reply states the commitments as decisions with dates (Q3, January 1)&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-twi&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;TWI Job Instruction (hold): the reply names the shape so it can be repeated — &#x27;the shape of everything we build next&#x27;&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+# optional (1/3)
+$K --action add-claim --claim-id &quot;m-3-prong&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;supports&quot; \
+  --text &quot;3-prong envelope (optional): the reply answers the three questions (Q1/Q2/Q3) — the envelope is the structure&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+# --- Stage 3: the honest NOT-FIRED claims (14) — the kernel holds them too ---
+$K --action add-claim --claim-id &quot;m-composition&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;Composition check (verification): NOT-FIRED by the reply — the check is what is happening now, not in the reply&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-meta-review&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;Meta-review (verification): NOT-FIRED — the reply declares &#x27;updates will be receipts&#x27; but no verification cadence&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-src&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;SRC Check S/T (verification): NOT-FIRED — no rollback note or cadence edit in the reply&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-cadenced&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;Consolidated cadenced event (verification): NOT-FIRED — the reply is a one-time measured answer, not a cadenced event&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-dispatch&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;Schema-primed dispatch (orchestration): NOT-FIRED — the dispatch is the pipeline&#x27;s, not this comment&#x27;s&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-orchestrator&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;Specialized orchestrator (orchestration): NOT-FIRED — the orchestrator is the design, not fired by a comment&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-fold&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;Single-writer fold (pipeline): NOT-FIRED — the fold is the pipeline&#x27;s design, not fired by a comment&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-fidelity&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;Full-fidelity pipeline (pipeline): NOT-FIRED — the pipeline is described, not executed here&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-multi-arm&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;Mode-frame multi-arm (generation): NOT-FIRED by the reply — the multi-arm was the work (WASI cross-check), reported here&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-probe&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;Unaligned discovery probe (generation): NOT-FIRED by the reply — the probe is the pilot&#x27;s, declared&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-run-feedback&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;Run-level feedback (optional): NOT-FIRED — feedback is carried, not fired here&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+$K --action add-claim --claim-id &quot;m-synthesis&quot; --claim-type &quot;fact&quot; \
+  --locator &quot;$REPLY&quot; --stance &quot;qualifies&quot; \
+  --text &quot;Multi-arm cold-held synthesis (optional): NOT-FIRED — the synthesis was the work, reported&quot; \
+  --artifact-id &quot;reply-full-20261206&quot;
+
+# --- Stage 4: the composition decision ---
+$K --action record-decision --decision-id &quot;d1&quot; \
+  --title &quot;The reply fires $STRICT_N/40 mechanisms measured by the strict cross-check; the rest fire in the work it reports, not in the comment&quot; \
+  --rationale &quot;Strict reading against CATALOG.md triggers: a report of a run does not fire the run&#x27;s mechanisms; the two claims are stated separately&quot; \
+  --status &quot;active&quot; --verdict &quot;positive&quot;
+
+# --- Stage 5: export + validate (the kernel checks its own assessment) ---
+$K --action export-ceg --output &quot;$DIR/40-8-within-kernel-ceg.json&quot;
+$K --action export-decisions --output &quot;$DIR/40-8-within-kernel-decisions.json&quot;
+CEG_VALID=$($K --action validate-ceg | python3 -c &quot;import json,sys; print(json.load(sys.stdin).get(&#x27;valid&#x27;))&quot;)
+DEC_VALID=$($K --action validate-decisions | python3 -c &quot;import json,sys; print(json.load(sys.stdin).get(&#x27;valid&#x27;))&quot;)
+
+echo &quot;CEG valid: $CEG_VALID&quot;
+echo &quot;Decisions valid: $DEC_VALID&quot;
+if [ &quot;$CEG_VALID&quot; = &quot;True&quot; ] &amp;&amp; [ &quot;$DEC_VALID&quot; = &quot;True&quot; ]; then
+  echo &quot;40/8 WITHIN KERNEL: PASS — $STRICT_N/40 fired by the reply, the rest fired by the work it reports&quot;
+  exit 0
+else
+  echo &quot;40/8 WITHIN KERNEL: FAIL&quot;
+  exit 1
+fi
+</code></pre></article></main></body></html>

@@ -1,0 +1,90 @@
+== host ==
+Linux 7.0.14-16-pve x86_64
+Python 3.13.5
+== instrument ==
+MEMORY.md exceeds its char limit on load: 3117/2200 chars. Entries stay loaded; further additions are blocked until it is back under the limit.
+MEMORY.md exceeds its char limit on load: 3117/2200 chars. Entries stay loaded; further additions are blocked until it is back under the limit.
+STORE_SHA256: a43818a69ce7dad506f680e8701d7e4e665c73d853b0b4bd2776fa0747a1586a
+STORE_BINDING: pinned
+WRITER_CHILD: rc=0 stdout='WROTE 200' stderr=''
+{
+  "bucket": 50,
+  "buckets": [
+    {
+      "from": 1,
+      "misses": 0,
+      "to": 50
+    },
+    {
+      "from": 51,
+      "misses": 0,
+      "to": 100
+    },
+    {
+      "from": 101,
+      "misses": 0,
+      "to": 150
+    },
+    {
+      "from": 151,
+      "misses": 0,
+      "to": 200
+    },
+    {
+      "from": 201,
+      "misses": 0,
+      "to": 250
+    },
+    {
+      "from": 251,
+      "misses": 0,
+      "to": 300
+    },
+    {
+      "from": 301,
+      "misses": 0,
+      "to": 320
+    }
+  ],
+  "cold_detail_resolution": 1.0,
+  "cold_details_survived": 20,
+  "cold_details_total": 20,
+  "concurrent": {
+    "final_converged": true,
+    "rollbacks": 0,
+    "writer_patches": 200
+  },
+  "cycles": 320,
+  "miss_rate": 0.0,
+  "miss_total": 0,
+  "null_arm": {
+    "reads": 20,
+    "stable": true
+  },
+  "oracle": {
+    "phantom_reads": 0,
+    "stale_reads": 0
+  },
+  "pressure": {
+    "add_refused": true,
+    "entries": 80,
+    "survivors": 80
+  },
+  "proper_time": {
+    "bits_rewritten": 14480,
+    "cycles": 320
+  },
+  "store": "6609dac"
+}
+RECEIPT_SHA256: 9e45b168282a9b97ccb5797373bff97230200348ebbce0321307c6f62735c462
+SIDE-ENV-DATE (unhashed): <hermes-cache>/rr_fixture_ais_fsqw/SIDE-ENV-DATE.json
+CLOCK external_s=1.057817 bits_rewritten=14480 bits_per_s=13688.568
+FINDING_ROWS: none
+RESULT: ALL PASS
+== comparator (identity control) ==
+  "improved": 0,
+  "regressed": 0,
+  "resolution_floor": 0.003125
+}
+DELTA_RECEIPT_SHA256: 4fa0d60ad81ef84e46cde5e121437f2ddfe0339c42a3df9ef884d82490057131
+RESULT: UNCHANGED

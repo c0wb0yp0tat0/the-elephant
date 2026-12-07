@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>latest.json</title><style>
+:root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
+@media (prefers-color-scheme: light) {
+  :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+nav { position:sticky; top:0; background:color-mix(in srgb,var(--bg) 90%,transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; flex-wrap:wrap; font-size:.9rem; }
+nav a { color:var(--muted); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+main { max-width:860px; margin:0 auto; padding:30px 20px 80px; }
+article { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+h1,h2,h3 { line-height:1.3; }
+h1 { font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:.4em; }
+h2 { font-size:1.2rem; margin-top:1.6em; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:1em 0; font-size:.92em; }
+th,td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--muted); font-size:.8em; text-transform:uppercase; letter-spacing:.05em; }
+code { background:color-mix(in srgb,var(--card) 75%,var(--line)); padding:1px 5px; border-radius:5px; font-size:.88em; }
+pre { background:color-mix(in srgb,var(--card) 75%,var(--line)); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+blockquote { border-left:3px solid var(--line); margin:1em 0; padding:2px 16px; color:var(--muted); }
+img { max-width:100%; }
+.dirlist { list-style:none; padding:0; }
+.dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
+.dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
+</style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>latest.json</h1><pre><code>{
+  &quot;baseline&quot;: false,
+  &quot;changes&quot;: [
+    {
+      &quot;number&quot;: 164947,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;voice-live: long spoken requests lose their beginning when delegated&quot;,
+      &quot;type&quot;: &quot;new&quot;
+    },
+    {
+      &quot;number&quot;: 165047,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;[Feature]: Authenticated attachment admission and consent-controlled document processing&quot;,
+      &quot;type&quot;: &quot;new&quot;
+    },
+    {
+      &quot;number&quot;: 165079,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Known-provider base_url skips /models probe; falls back to 256K even when endpoint metadata cache holds the correct window&quot;,
+      &quot;type&quot;: &quot;new&quot;
+    },
+    {
+      &quot;number&quot;: 165090,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;[Feature]: Raise or configure the four-job compression limit for concurrent sessions&quot;,
+      &quot;type&quot;: &quot;new&quot;
+    },
+    {
+      &quot;number&quot;: 165091,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;[Feature]: Public validation before a built-in compression candidate commits&quot;,
+      &quot;type&quot;: &quot;new&quot;
+    },
+    {
+      &quot;number&quot;: 165180,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;[Feature]: Public config schema API for memory provider plugins&quot;,
+      &quot;type&quot;: &quot;new&quot;
+    },
+    {
+      &quot;number&quot;: 165229,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;sync_status shows stale &#x27;local_events&#x27; count after successful push&quot;,
+      &quot;type&quot;: &quot;new&quot;
+    },
+    {
+      &quot;number&quot;: 165237,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Local endpoint probe-down falls through to hardcoded catalog (&#x27;qwen&#x27; \u2192 131072) with INFO-only logging \u2014 sessions compress at ~105k despite a 512K server&quot;,
+      &quot;type&quot;: &quot;new&quot;
+    },
+    {
+      &quot;number&quot;: 165251,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;[Bug]: kanban stop-guard false protocol_violation after context compression prunes the terminal handoff call&quot;,
+      &quot;type&quot;: &quot;new&quot;
+    },
+    {
+      &quot;number&quot;: 165277,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;[Bug]: Compaction silently truncates summaries that quote the end marker&quot;,
+      &quot;type&quot;: &quot;new&quot;
+    }
+  ],
+  &quot;event_status&quot;: 200,
+  &quot;generated_at&quot;: &quot;2026-12-07T03:00:00Z&quot;,
+  &quot;item_count&quot;: 69,
+  &quot;receipts&quot;: {
+    &quot;proto&quot;: {
+      &quot;exit&quot;: 0,
+      &quot;signal&quot;: &quot;25 passed in 0.21s&quot;
+    },
+    &quot;read-restore&quot;: {
+      &quot;exit&quot;: 0,
+      &quot;signal&quot;: &quot;RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9&quot;
+    },
+    &quot;wasi-case-table&quot;: {
+      &quot;exit&quot;: 0,
+      &quot;signal&quot;: &quot;RESULT: CASE-TABLE-PASS&quot;
+    }
+  },
+  &quot;search_count&quot;: 12,
+  &quot;sha256&quot;: &quot;6dabc8a3ea168514613484f4b6232df5e965ef8d107487edfecfb42913ce5b91&quot;,
+  &quot;tracked_count&quot;: 10
+}
+</code></pre></article></main></body></html>
