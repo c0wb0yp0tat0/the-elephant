@@ -322,26 +322,17 @@ $K --action validate-decisions > "$DIR/elephant-decisions-validation.json"
 python3 - "$ROOT" "$DIR" <<'PY'
 import hashlib, json, pathlib, sys, datetime
 root, kdir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-# Pin scope: L1-L3 code + test + workflow manifests only (razor slice 1).
+# Pin scope: the engine manifest (razor slice 1), read from the single source.
 # Prose/snapshots/site live on ops-state; Git tree SHAs + branch protection
 # guard main. Adding a file here requires it to be tracked on main.
-files = ["README.md",".gitignore","render_site.py","LICENSE",
-         "bot/backlog_watch.py","bot/batch_prep.py","bot/record_digest.py",
-         "bot/gate_post.py","bot/test_bot_gate.py","bot/README.md",
-         "proto/fams/authority.py","proto/fams/index.py","proto/fams/retrieval.py",
-         "proto/fams/guard.py","proto/fams/host.py","proto/fams/derived.py",
-         "proto/fams/concurrency.py","proto/fams/__init__.py",
-         "proto/test_proto.py","proto/bench_index.py","proto/README.md",
-         "conversions/54572-fuzzy-guard/fuzzy_guard_core.py",
-         "conversions/54572-fuzzy-guard/hermes_adapter.py",
-         "conversions/54572-fuzzy-guard/__init__.py",
-         "conversions/54572-fuzzy-guard/plugin.yaml",
-         "conversions/54572-fuzzy-guard/test_fuzzy_guard.py",
-         ".github/workflows/backlog-watch.yml",
-         ".github/workflows/pin-check.yml",
-         ".github/workflows/tests.yml",
-         ".github/workflows/site.yml",
-         "kernel/run.sh"]
+self_files = {"kernel/engine-manifest.txt", "kernel/receipts.json"}
+manifest_path = root / "kernel" / "engine-manifest.txt"
+if not manifest_path.exists():
+    raise SystemExit("kernel/engine-manifest.txt missing — run.sh cannot pin without it")
+files = sorted(
+    l.strip() for l in manifest_path.read_text(encoding="utf-8").splitlines()
+    if l.strip() and not l.startswith("#") and l.strip() not in self_files
+)
 out = {"algorithm":"sha256","generated_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"files":{}}
 for rel in files:
     out["files"][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()
