@@ -49,8 +49,14 @@
     "regenerated": "203 packets: 104 pr review, 47 plugin land, 25 design gate, 27 human read; the 25 PRs formerly mislabeled plugin land are pr review; #141876 and #143379 no longer misbucketed."
   },
   "receipts": {
-    "factual_pass": "203/203 exact",
-    "pending": "lab second opinion"
+    "factual_pass": {
+      "exit": 0,
+      "signal": "203/203 title/author/label exact; 0 closed"
+    },
+    "lab_second_opinion": {
+      "exit": 0,
+      "signal": "independent cold audit folded"
+    }
   },
   "standards": {
     "authors": "every packet names its issue author; no credit is taken anywhere.",
