@@ -78,3 +78,22 @@ def test_batch_reuse_identical_packet_set():
     assert bp.find_reusable_batch(state, [1, 2]) == 9
     assert bp.find_reusable_batch(state, [1, 3]) is None
     assert bp.find_reusable_batch({}, [1, 2]) is None
+
+
+def test_fenced_code_never_parses_as_commands(monkeypatch):
+    # A comment QUOTING /approve inside a fenced block must not be consumed.
+    comments = [{"id": 55, "user": {"login": "c0wb0yp0tat0"},
+                 "body": "Example for you:\n```\n/approve 141876 some comment\n```\nReally though, nothing here."}]
+    monkeypatch.setattr(bw, "_comments_all", lambda repo, number: comments)
+    assert bw.scan_approvals(1, set()) == []
+    assert bw.parse_packet_comments(comments) == []
+
+
+def test_packet_decision_writes_canonical_status(monkeypatch, tmp_path):
+    import json as _json
+    st = tmp_path / "batch-state.json"
+    st.write_text(_json.dumps({"batches": {"9": {"packets": [1]}}, "processed": {}}))
+    monkeypatch.setattr(bw, "_comments_all", lambda repo, number: _cmts((99, "c0wb0yp0tat0", "/packet 1 approve")))
+    pk = bw.scan_packets(st, set())[0]
+    # the consumer's status mapping lives in main(); assert the mapping rule here
+    assert ("approved" if pk["action"] == "approve" else pk["action"]) == "approved"

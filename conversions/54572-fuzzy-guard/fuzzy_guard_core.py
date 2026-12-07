@@ -50,7 +50,7 @@ def _norm(s: str) -> str:
         indent = re.match(r"[ \t]*", line).group(0)
         body = re.sub(r"[ \t]+", " ", line[len(indent):]).rstrip()
         out.append(indent + body)
-    return "\n".join(out).strip()
+    return "\n".join(out).strip("\n")  # keep the first line's leading indentation
 
 
 def normalized_similarity(region: str, pattern: str) -> float:

@@ -18,6 +18,7 @@ import hashlib
 import html
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -340,7 +341,7 @@ def scan_approvals(issue_number: int, consumed: set[int] | None = None) -> list[
         if consumed and c.get("id") in consumed:
             continue
         body = c.get("body") or ""
-        for line in body.splitlines():
+        for line in _command_lines(body):
             line = line.strip()
             if not line.startswith("/approve"):
                 continue
@@ -365,6 +366,13 @@ def scan_approvals(issue_number: int, consumed: set[int] | None = None) -> list[
 PACKET_ACTIONS = {"approve", "stack", "hold"}
 
 
+def _command_lines(body: str) -> list[str]:
+    """Lines of a comment body, with fenced code blocks removed — quoted
+    examples of /approve or /packet must never be consumed as commands."""
+    body = re.sub(r"```.*?```", "", body, flags=re.S)
+    return body.splitlines()
+
+
 def parse_packet_comments(comments: list[dict], owner: str = "c0wb0yp0tat0") -> list[dict]:
     """Pull /packet <issue> approve|stack|hold commands from owner comments."""
     packets = []
@@ -372,7 +380,7 @@ def parse_packet_comments(comments: list[dict], owner: str = "c0wb0yp0tat0") -> 
         user = (c.get("user") or {}).get("login", "")
         if user != owner:
             continue
-        for line in (c.get("body") or "").splitlines():
+        for line in _command_lines(c.get("body") or ""):
             line = line.strip()
             if not line.startswith("/packet"):
                 continue
@@ -559,7 +567,11 @@ def main() -> int:
                 number = a["number"]
                 action = a["action"]
                 if action == "comment":
-                    body_lines = [ln for ln in a["body"].splitlines() if not ln.strip().startswith("/approve")]
+                    if os.environ.get("LEG_B", "1") != "1":
+                        print(f"[approve #{number}] Leg B disabled in this environment (LEG_B=0); "
+                              f"command stays pending for the rig")
+                        continue
+                    body_lines = [ln for ln in _command_lines(a["body"]) if not ln.strip().startswith("/approve")]
                     body = "\n".join(body_lines).strip()
                     if not body:
                         print(f"[approve #{number}] no body after /approve; skipping")
@@ -585,7 +597,7 @@ def main() -> int:
             bst = json.loads(batch_state_path.read_text(encoding="utf-8")) if batch_state_path.exists() else {}
             key = str(p["number"])
             proc = bst.setdefault("processed", {}).setdefault(key, {})
-            proc["status"] = p["action"]
+            proc["status"] = "approved" if p["action"] == "approve" else p["action"]
             proc["decided_at"] = now
             proc["decided_by"] = "c0wb0yp0tat0"
             proc["packet_comment_id"] = p["comment_id"]

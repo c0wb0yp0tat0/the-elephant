@@ -55,6 +55,10 @@ def main() -> int:
     run("--action", "export-ceg", "--output", str(receipts_dir / f"digest-{short}-ceg.json"))
     ceg = json.loads(run("--action", "validate-ceg"))
     run("--action", "export-decisions", "--output", str(receipts_dir / f"digest-{short}-decisions.json"))
+    # Committed exports must never carry machine paths: neutralize the rig root.
+    for _f in (receipts_dir / f"digest-{short}-ceg.json", receipts_dir / f"digest-{short}-decisions.json"):
+        _t = _f.read_text(encoding="utf-8").replace("/root/workspace", "<workspace>")
+        _f.write_text(_t, encoding="utf-8")
     decisions = json.loads(run("--action", "validate-decisions"))
 
     run_record = ROOT / "run-record.md"

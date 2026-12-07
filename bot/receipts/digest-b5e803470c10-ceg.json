@@ -96,7 +96,7 @@
     {
       "id": "ev-1a1f2d3b5ab00a5aa69c",
       "anchor_type": "evidence_receipt",
-      "locator": "/root/workspace/repos/the-elephant/bot/batches/batch-20261207T023419Z.json",
+      "locator": "<workspace>/repos/the-elephant/bot/batches/batch-20261207T023419Z.json",
       "metadata": {
         "artifact_id": "digest-1ef867c407ce",
         "artifact_provenance_tier": "external_unverified",
@@ -106,7 +106,7 @@
     {
       "id": "ev-3d91f02d509faf360f3f",
       "anchor_type": "evidence_receipt",
-      "locator": "/root/workspace/repos/the-elephant/bot/outbox/latest.json",
+      "locator": "<workspace>/repos/the-elephant/bot/outbox/latest.json",
       "metadata": {
         "artifact_id": "digest-8d7541f9deb9",
         "artifact_provenance_tier": "external_unverified",
@@ -116,7 +116,7 @@
     {
       "id": "ev-98acd8152976d5263ded",
       "anchor_type": "evidence_receipt",
-      "locator": "/root/workspace/repos/the-elephant/bot/batches/batch-20261207T040326Z.json",
+      "locator": "<workspace>/repos/the-elephant/bot/batches/batch-20261207T040326Z.json",
       "metadata": {
         "artifact_id": "digest-b58900c34959",
         "artifact_provenance_tier": "external_unverified",
@@ -146,7 +146,7 @@
     {
       "id": "ev-1fba9c9807ba36bc1bcf",
       "anchor_type": "evidence_receipt",
-      "locator": "/root/workspace/repos/the-elephant/bot/batches/batch-20261207T023824Z.json",
+      "locator": "<workspace>/repos/the-elephant/bot/batches/batch-20261207T023824Z.json",
       "metadata": {
         "artifact_id": "digest-d5f98c7317ed",
         "artifact_provenance_tier": "external_unverified",
@@ -156,7 +156,7 @@
     {
       "id": "ev-436247c999afa238ba68",
       "anchor_type": "evidence_receipt",
-      "locator": "/root/workspace/repos/the-elephant/bot/batches/batch-20261206T174735Z.json",
+      "locator": "<workspace>/repos/the-elephant/bot/batches/batch-20261206T174735Z.json",
       "metadata": {
         "artifact_id": "digest-e4f4403dca82",
         "artifact_provenance_tier": "external_unverified",

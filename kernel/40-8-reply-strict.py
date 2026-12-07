@@ -139,7 +139,9 @@ def main() -> int:
         # appear in the reply text. A positive verdict without its anchor in
         # the text is a false positive — mark NOT-FIRED.
         anchors = re.findall(r"'([^']{5,})'", verdict)
-        anchored = all(a.lower() in text.lower() for a in anchors) if anchors else positive
+        # A positive row with no quoted anchor cannot be verified against the text:
+        # it must NOT fire (an empty/replay input then measures honestly).
+        anchored = all(a.lower() in text.lower() for a in anchors) if anchors else False
         ok = positive and anchored
         fired += 1 if ok else 0
         rows.append((name, family, trigger, ok, verdict))

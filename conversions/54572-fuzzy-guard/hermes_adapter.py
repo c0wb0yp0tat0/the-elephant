@@ -7,7 +7,10 @@ strategy match and before the replacement is applied).
 """
 from __future__ import annotations
 
-from fuzzy_guard_core import guard_matches
+try:
+    from .fuzzy_guard_core import guard_matches  # Hermes namespace loader (no sys.path insert)
+except ImportError:  # pytest collects the package flat
+    from fuzzy_guard_core import guard_matches
 
 
 def apply_guard(strategy_name, matches, content, old_string):

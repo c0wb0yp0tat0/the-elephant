@@ -16,15 +16,26 @@ sha() { f="$1"; [ -f "$f" ] || { echo "sha: missing $f" >&2; return 1; }; h=$(sh
 
 CONV="$ROOT/conversions/54572-fuzzy-guard"
 
-# Measure the cold test suite for real — never a hardcoded count.
-TESTS_SUMMARY="$(cd "$CONV" && python3 -m pytest -q 2>&1 | tail -1)"
-TESTS_COUNT="$(printf '%s' "$TESTS_SUMMARY" | sed -n 's/.*\([0-9][0-9]* passed\).*/\1/p')"
-[ -n "$TESTS_COUNT" ] || TESTS_COUNT="unmeasured: $TESTS_SUMMARY"
+# Measure the cold test suite for real — with pytest's exit code honored.
+set +e
+TESTS_SUMMARY="$(cd "$CONV" && python3 -m pytest -q 2>&1)"
+PY_RC=$?
+set -e
+if [ "$PY_RC" -ne 0 ]; then
+  echo "COLD TESTS FAILED (rc=$PY_RC): $(printf '%s' "$TESTS_SUMMARY" | tail -1)" >&2
+  exit 1
+fi
+TESTS_COUNT="$(printf '%s' "$TESTS_SUMMARY" | sed -n 's/.*[^0-9]\([0-9][0-9]*\) passed.*/\1/p' | tail -1)"
+[ -n "$TESTS_COUNT" ] || TESTS_COUNT="unmeasured: $(printf '%s' "$TESTS_SUMMARY" | tail -1)"
+
+# Core sha computed ONCE into a variable — a failing substitution must abort
+# (set -e does not see a failure swallowed inside --payload-json arguments).
+CORE_SHA="$(sha "$CONV/fuzzy_guard_core.py")" || { echo "sha failed: cannot record the artifact" >&2; exit 1; }
 
 # --- 1. The conversion artifact ---
 $K --action register-artifact --artifact-id "conv-54572" --artifact-kind "computation_artifact" \
   --locator "$CONV" \
-  --payload-json "{\"expression\":\"sha256 of the fuzzy-guard conversion core\",\"result\":\"$(sha "$CONV/fuzzy_guard_core.py")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"tests\":\"$TESTS_COUNT\"}}"
+  --payload-json "{\"expression\":\"sha256 of the fuzzy-guard conversion core\",\"result\":\"$CORE_SHA\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"tests\":\"$TESTS_COUNT\",\"core_sha\":\"$CORE_SHA\"}}"
 
 # --- 2. Evidence receipts ---
 $K --action register-artifact --artifact-id "issue-54572" --artifact-kind "evidence_receipt" \
