@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-07T04:58:30Z",
+  "generated_at": "2026-12-07T05:10:20Z",
   "files": {
     "README.md": "c134d7733825e158949934b2b6a506987275363c3ab98ba951b0c7c877bf7bc1",
     ".gitignore": "223275cbb0dafff1c108c169420ce8298ac6765a31d9bb75925ea7655b061881",
@@ -9,7 +9,7 @@
     "bot/backlog_watch.py": "cd7515eaa90f5938978f3627c7dd6f7671c867f074f5205689e0d6b8e8962009",
     "bot/batch_prep.py": "c257e7764b12bdced449665cae61321cd917c92287d59f33d42e3e89c301936f",
     "bot/record_digest.py": "72a8157116c3e6a83daf4faf924aac924102a365304c292a1c2801950c3da97e",
-    "bot/gate_post.py": "0e95ce0084f9bfc089157d352d5f51876ce493543deb3253925007cdd08260fd",
+    "bot/gate_post.py": "16b000f3ac58b77cef5f4ba1addad5a260aabf3949438c89fafaa768acb41018",
     "bot/test_bot_gate.py": "3a4969a0d5a054c44b498aabd84809f95a480f17da2b4e05b252e0361ab1d82d",
     "bot/README.md": "8ac439c6f0c9a0aaf898731e778ab29924fbeb399ac0a417959353ceddafebde",
     "proto/fams/authority.py": "d9969e5c74c907d86b096dbc1f09dcf030eaeb06c8a62cb63bbcc1b92db38e5a",
