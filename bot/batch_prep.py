@@ -74,18 +74,35 @@ def _comments_all(repo: str, number: int) -> list[dict]:
     return items
 
 
+def _label_names(issue: dict) -> set:
+    labels = issue.get("labels") or []
+    return {l["name"] if isinstance(l, dict) else l for l in labels}
+
+
+def _priority(issue: dict) -> str:
+    names = _label_names(issue)
+    for p in ("P0", "P1", "P2", "P3", "P4"):
+        if p in names:
+            return p
+    return "unset"
+
+
 def fetch_issue(number: int) -> dict:
     issue = gh_json([f"repos/{UPSTREAM}/issues/{number}"])
     comments = _comments_all(UPSTREAM, number)
     return {
         "number": number,
+        "kind": "pr" if issue.get("pull_request") else "issue",
+        "priority": _priority(issue),
+        "needs_decision": "needs-decision" in _label_names(issue),
+        "is_feature": "type/feature" in _label_names(issue),
         "title": issue["title"],
         "state": issue["state"],
         "labels": sorted(label["name"] for label in issue.get("labels", [])),
         "created_at": issue["created_at"],
         "updated_at": issue["updated_at"],
         "author": (issue.get("user") or {}).get("login", "unknown"),
-        "body": (issue.get("body") or "")[:2000],
+        "body": (issue.get("body") or "")[:8000],
         "comment_count": len(comments),
         "last_comment": (comments[-1].get("body") or "")[:500] if comments else "",
         "last_comment_user": (comments[-1].get("user") or {}).get("login", "") if comments else "",
@@ -93,41 +110,66 @@ def fetch_issue(number: int) -> dict:
     }
 
 
+_REPRO_SECTION = re.compile(
+    r"#{1,4}\s*(steps? to reproduce|reproduction|repro\b|expected behavior|actual behavior)", re.I)
+_PR_CLOSE = re.compile(r"(close[sd]?|fixe[sd]?)\s+#\d+|/pull/", re.I)
+
+
 def assess(issue: dict) -> dict:
-    """Produce the conversion packet fields for one issue."""
+    """Produce the conversion packet fields for one issue/PR.
+
+    Facts first, heuristics last, and the recommendation is a gate for the
+    human, never a verdict. An open PR means the fix already exists as code:
+    it gets a merge/reject review recommendation, never a conversion. Repro is
+    a real section header in the body, not a word grep. Labels contribute only
+    priority and type signals.
+    """
     labels = set(issue["labels"])
     shape = None
     for label in sorted(labels):
-        if label in AREA_SHAPES:
-            shape = AREA_SHAPES[label]
+        if label.startswith(("comp/", "tool/")):
+            shape = label
             break
     if shape is None:
+        for label in sorted(labels):
+            if label in AREA_SHAPES:
+                shape = AREA_SHAPES[label]
+                break
+    if shape is None:
         shape = "unclassified — needs a human read of the body"
-
     stack_heavy = bool(labels & STACK_HEAVY_LABELS)
-    # A packet is plugin-ready when the fix shape is a bounded, standalone-able
-    # surface and no stack-heavy label is present. This is a heuristic gate for
-    # the human, never a verdict.
-    plugin_ready = (not stack_heavy) and shape and not shape.startswith("unclassified")
-
     body = issue.get("body", "")
-    has_repro = bool(re.search(r"(repro|steps to reproduce|expected|actual)", body, re.I))
-    has_patch = bool(re.search(r"(patch|diff|fix|pr)", body, re.I))
+    has_repro = bool(_REPRO_SECTION.search(body))
+    pr_close_hint = bool(_PR_CLOSE.search(body))
+
+    kind = issue.get("kind", "issue")
+    if kind == "pr":
+        recommendation = "pr review"
+    elif issue.get("needs_decision"):
+        recommendation = "human read required"
+    elif issue.get("is_feature"):
+        recommendation = "design gate"
+    elif has_repro and stack_heavy:
+        recommendation = "needs stack work first"
+    elif has_repro:
+        recommendation = "plugin land"
+    else:
+        recommendation = "human read required"
 
     return {
         "number": issue["number"],
         "title": issue["title"],
         "author": issue["author"],
         "labels": issue["labels"],
+        "kind": kind,
+        "priority": issue.get("priority", "unset"),
         "fix_shape": shape,
         "stack_heavy": stack_heavy,
-        "plugin_ready": plugin_ready,
+        "plugin_ready": kind == "issue" and has_repro,
         "has_repro": has_repro,
-        "has_patch_hint": has_patch,
+        "has_patch_hint": pr_close_hint,
         "recommendation": (
-            "plugin land" if plugin_ready and has_repro
-            else "needs stack work first" if stack_heavy
-            else "human read required"
+            recommendation
         ),
     }
 
@@ -185,7 +227,7 @@ def render_issue_body(packets: list[dict], generated_at: str, batch_rel: str) ->
         title = p["title"]
         if len(title) > 72:
             title = title[:69] + "..."
-        lines.append(f"| {p['number']} | {title} | {p['author']} | {p['recommendation']} |")
+        lines.append(f"| {p['number']} | {title} | {p.get('kind', 'issue')} {p.get('priority', '')} | {p['author']} | {p['recommendation']} |")
     lines += [
         "",
         "To act on a packet, comment on this issue:",

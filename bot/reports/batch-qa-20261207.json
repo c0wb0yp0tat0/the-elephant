@@ -1,0 +1,66 @@
+{
+  "batch": {
+    "file": "bot/batches/batch-20261207T023824Z.json",
+    "issue": 6,
+    "packets": 203
+  },
+  "changes": [
+    {
+      "author_mismatch": 0,
+      "closed_since_batch": 0,
+      "fetched": 203,
+      "label_mismatch": 0,
+      "note": "every packet title/author/labels byte-compared against the live NousResearch/hermes-agent issue; all match.",
+      "title_mismatch": 0,
+      "type": "factual-pass"
+    },
+    {
+      "note": "an earlier progress note said '44 packets' \u2014 unverified and wrong; the batch is 203. Owning it here.",
+      "type": "correction"
+    },
+    {
+      "note": "batches map records the full 207-number candidate scope; the 4 absent from packets (115,116,118,121543) are closed upstream \u2014 skipped by design (open-only inventory).",
+      "type": "scope-note"
+    },
+    {
+      "n": 15,
+      "note": "events-lens found no PR cross-references in the sampled 15 \u2014 a lens limitation, not proof no fix exists (54572's fix PR #54575 is closed-unmerged and known to us independently).",
+      "pr_crossrefs_found": 0,
+      "recommendation_piles": {
+        "human_read": 117,
+        "plugin_land": 79,
+        "stack_first": 7
+      },
+      "repro_markers_present": 11,
+      "type": "sample"
+    },
+    {
+      "note": "batch QA holds the 54572 standard: liveried 1/79 plugin-land; 78 candidates awaiting the same work; zero credit taken anywhere; end-user benefit is the only reason a packet moves.",
+      "type": "accountability"
+    }
+  ],
+  "generated_at": "2026-12-07T03:54:14Z",
+  "item_count": 203,
+  "kind": "batch-qa",
+  "lab_second_opinion": {
+    "acted_on": "only 54572 was ever acted on (its conversion exists); its approval stands on that ground; no other packet was touched.",
+    "corrected_by": "generator rewritten (kind = PR vs issue from the API pull_request field; repro = real markdown section headers; priority from P-labels; recommendation now: pr review / design gate / plugin land / human read / needs stack work first).",
+    "independent": "cold audit by a lab agent (read-only) \u2014 recommendations were keyword/label artifacts; 104/203 are open PRs the generator could not distinguish from issues; 'has_patch_hint' fired on 203/203 by matching 'pr' inside other words; repro was a word-grep on the first 2KB; fix_shape was the alphabetically-first label.",
+    "regenerated": "203 packets: 104 pr review, 47 plugin land, 25 design gate, 27 human read; the 25 PRs formerly mislabeled plugin land are pr review; #141876 and #143379 no longer misbucketed."
+  },
+  "receipts": {
+    "factual_pass": "203/203 exact",
+    "pending": "lab second opinion"
+  },
+  "standards": {
+    "authors": "every packet names its issue author; no credit is taken anywhere.",
+    "conversions_built": {
+      "count": 1,
+      "note": "the only packet with an actual conversion in this repo (core + adapter + tests + kernel records + WASI cross-check in the companion kit). Its approval was grounded in that existing work; no other packet was acted on.",
+      "numbers": [
+        54572
+      ]
+    },
+    "factual_bar": "packets are verified facts (title/author/labels/kind/state) with heuristic recommendations that are gates for the human, never verdicts. A 'plugin land' flag does not mean the conversion exists - only that the packet is a candidate."
+  }
+}

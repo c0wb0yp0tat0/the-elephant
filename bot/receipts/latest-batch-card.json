@@ -1,15 +1,16 @@
 {
-  "digest_sha256": "d5f98c7317edb70e05f6691b953a0f10a200d8c8ce1487821268e6c6cfa3215a",
+  "digest_sha256": "b58900c34959a16b2d511f54c922ee219cec37cd2358c3805c43fa0ce4481bdd",
   "human_gate": "private issue; no upstream writes",
   "instruments": {},
   "kernel": {
     "ceg_valid": true,
-    "decision_count": 5,
+    "decision_count": 6,
     "decisions_valid": true,
-    "event_count": 5
+    "event_count": 6
   },
   "mechanisms": {
     "fired": 40,
+    "note": "table count from run-record.md; the strict reply-anchored cross-check is the rig's kernel/40-8-reply-strict.py (a measurement, not this table)",
     "required": 40
   },
   "run_record": "run-record.md",
