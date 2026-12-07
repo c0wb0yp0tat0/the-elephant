@@ -24,6 +24,23 @@ import subprocess
 import sys
 import time
 
+try:
+    from .decisions import (
+        PACKET_ACTIONS,
+        PACKET_ACTION_TO_STATUS,
+        PacketStatus,
+        is_decided,
+        normalize_packet_status,
+    )
+except ImportError:
+    from decisions import (
+        PACKET_ACTIONS,
+        PACKET_ACTION_TO_STATUS,
+        PacketStatus,
+        is_decided,
+        normalize_packet_status,
+    )
+
 UPSTREAM = "NousResearch/hermes-agent"
 PRIVATE_REPO = "c0wb0yp0tat0/the-elephant"
 TRACKED = [143379, 141876, 54572, 72269, 116673, 118, 115, 116, 139606, 121543]
@@ -272,7 +289,9 @@ def render_markdown(digest: dict) -> str:
 
 def write_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def write_text(path: Path, text: str) -> None:
@@ -323,36 +342,214 @@ def write_report(digest: dict, body: str) -> Path:
     return report_path
 
 
-def scan_approvals(issue_number: int, consumed: set[int] | None = None) -> list[dict]:
-    consumed = consumed or set()
+APPROVE_ACTIONS: frozenset[str] = frozenset({"comment"})
+_DISABLED_ENV_VALUES: frozenset[str] = frozenset({"0", "false", "no", "off"})
+_FENCE_OPEN_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
+_FENCE_CLOSE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})[ \t]*$")
+_HTTP_403_RE = re.compile(r"\b403\b")
+_CREDENTIAL_ERROR_MARKERS = (
+    "resource not accessible by integration",
+    "not accessible by personal access token",
+    "must have push access",
+    "http 401",
+    "bad credentials",
+    "not found",
+)
+
+
+class UpstreamCredentialError(RuntimeError):
+    """Raised when an upstream write fails due to repo-scoped or insufficient credentials."""
+
+
+def _is_upstream_credential_error(err: str) -> bool:
+    low = err.lower()
+    if _HTTP_403_RE.search(low):
+        return True
+    return any(marker in low for marker in _CREDENTIAL_ERROR_MARKERS)
+
+
+def _leg_b_enabled() -> tuple[bool, str]:
+    """Return (enabled, reason) for Leg B (upstream writes)."""
+    raw = os.environ.get("LEG_B")
+    if raw is not None and raw.strip().lower() in _DISABLED_ENV_VALUES:
+        return False, f"LEG_B={raw.strip()}"
+    if os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true" and (raw or "").strip() != "1":
+        return (
+            False,
+            "GitHub Actions repo-only GITHUB_TOKEN; set LEG_B=1 with an upstream-scoped token to enable",
+        )
+    return True, "enabled"
+
+
+def _classify_lines(body: str) -> list[tuple[str, bool, bool]]:
+    """Return [(line, in_fence, is_quote)] for each line of a comment body.
+
+    Tracks fenced code blocks opened by 3+ backticks or 3+ tildes (an unclosed
+    fence suppresses all remaining lines until EOF) and marks markdown
+    blockquote lines (stripped line starting with '>').
+    """
+    classified: list[tuple[str, bool, bool]] = []
+    fence_char: str | None = None
+    fence_len = 0
+    for line in body.splitlines():
+        if fence_char is not None:
+            classified.append((line, True, False))
+            m_close = _FENCE_CLOSE_RE.match(line)
+            if m_close and m_close.group(1)[0] == fence_char and len(m_close.group(1)) >= fence_len:
+                fence_char = None
+                fence_len = 0
+            continue
+        m_open = _FENCE_OPEN_RE.match(line)
+        if m_open:
+            marker, info = m_open.group(1), m_open.group(2)
+            # CommonMark: backtick fence info strings cannot contain backticks.
+            if marker[0] == "~" or "`" not in info:
+                fence_char = marker[0]
+                fence_len = len(marker)
+                classified.append((line, True, False))
+                continue
+        is_quote = line.lstrip().startswith(">")
+        classified.append((line, False, is_quote))
+    return classified
+
+
+def _command_lines(body: str) -> list[str]:
+    """Lines of a comment body eligible for command parsing — fenced code
+    blocks (``` or ~~~, including unclosed) and blockquote lines ('> ...') are
+    stripped so quoted examples of /approve or /packet are never consumed."""
+    return [line for line, in_fence, is_quote in _classify_lines(body) if not in_fence and not is_quote]
+
+
+def _parse_approve_line(line: str) -> tuple[int, str] | None:
+    """Strictly parse `/approve <positive-int> [comment]`, rejecting trailing junk."""
+    parts = line.strip().split()
+    if len(parts) not in (2, 3) or parts[0] != "/approve":
+        return None
+    if not parts[1].isascii() or not parts[1].isdigit():
+        return None
+    number = int(parts[1])
+    if number <= 0:
+        return None
+    action = parts[2].lower() if len(parts) == 3 else "comment"
+    if action not in APPROVE_ACTIONS:
+        return None
+    return number, action
+
+
+def _parse_packet_line(line: str) -> tuple[int, str] | None:
+    """Strictly parse `/packet <positive-int> <approve|stack|hold>`, rejecting trailing junk."""
+    parts = line.strip().split()
+    if len(parts) != 3 or parts[0] != "/packet":
+        return None
+    if not parts[1].isascii() or not parts[1].isdigit():
+        return None
+    number = int(parts[1])
+    if number <= 0:
+        return None
+    action = parts[2].lower()
+    if action not in PACKET_ACTIONS:
+        return None
+    return number, action
+
+
+def _extract_approval_body(body: str) -> str:
+    """Extract the upstream comment body from an /approve comment.
+
+    Removes only top-level matched `/approve ...` command lines outside fences
+    and blockquotes, preserving intentional code blocks and quotes in the
+    upstream message body.
+    """
+    kept = [
+        line
+        for line, in_fence, is_quote in _classify_lines(body)
+        if in_fence or is_quote or _parse_approve_line(line) is None
+    ]
+    return "\n".join(kept).strip()
+
+
+def load_committed_approval_ids(receipts_dir: Path) -> set[int]:
+    """Derive durable consumed /approve comment IDs from committed receipts.
+
+    Reads `approval_comment_id` from `upstream-write-*.json` (including both
+    `posted` and write-ahead `pending` receipts), tolerating malformed files
+    with a stderr warning.
+    """
+    ids: set[int] = set()
+    if not receipts_dir.exists():
+        return ids
+    for path in sorted(receipts_dir.glob("upstream-write-*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"[receipts] warning: ignoring malformed receipt {path.name}: {exc}", file=sys.stderr)
+            continue
+        if not isinstance(data, dict):
+            print(f"[receipts] warning: ignoring non-object receipt {path.name}", file=sys.stderr)
+            continue
+        cid = data.get("approval_comment_id")
+        if isinstance(cid, int) and not isinstance(cid, bool):
+            ids.add(cid)
+    return ids
+
+
+def load_committed_packet_ids(batch_state_path: Path) -> set[int]:
+    """Derive durable consumed /packet comment IDs from committed batch-state.json."""
+    ids: set[int] = set()
+    if not batch_state_path.exists():
+        return ids
+    try:
+        st = json.loads(batch_state_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"[batch-state] warning: ignoring malformed {batch_state_path.name}: {exc}", file=sys.stderr)
+        return ids
+    if not isinstance(st, dict):
+        return ids
+    processed = st.get("processed")
+    if not isinstance(processed, dict):
+        return ids
+    for entry in processed.values():
+        if not isinstance(entry, dict):
+            continue
+        cid = entry.get("packet_comment_id")
+        if isinstance(cid, int) and not isinstance(cid, bool):
+            ids.add(cid)
+        cids = entry.get("packet_comment_ids")
+        if isinstance(cids, list):
+            for item in cids:
+                if isinstance(item, int) and not isinstance(item, bool):
+                    ids.add(item)
+    return ids
+
+
+def scan_approvals(
+    issue_number: int,
+    consumed: set[int] | None = None,
+    receipts_dir: Path | None = None,
+) -> list[dict]:
     """Scan the private human-gate issue for approval commands.
 
-    Command format (one per comment line):
-      /approve <upstream-issue-number> [<action>]
+    Command format (one per comment line; message body on subsequent lines):
+      /approve <upstream-issue-number> [comment]
     Only comments by the repo owner count. Returns a list of
     {number, action, comment_id, comment_user, body} dicts.
     """
+    effective_consumed = set(consumed or ())
+    if receipts_dir is not None:
+        effective_consumed |= load_committed_approval_ids(receipts_dir)
     comments = _comments_all("c0wb0yp0tat0/the-elephant", issue_number)
     approvals = []
     for c in comments:
         user = (c.get("user") or {}).get("login", "")
         if user != "c0wb0yp0tat0":
             continue
-        if consumed and c.get("id") in consumed:
+        if effective_consumed and c.get("id") in effective_consumed:
             continue
         body = c.get("body") or ""
         for line in _command_lines(body):
-            line = line.strip()
-            if not line.startswith("/approve"):
+            parsed = _parse_approve_line(line)
+            if parsed is None:
                 continue
-            parts = line.split()
-            if len(parts) < 2:
-                continue
-            try:
-                number = int(parts[1])
-            except ValueError:
-                continue
-            action = parts[2] if len(parts) > 2 else "comment"
+            number, action = parsed
             approvals.append({
                 "number": number,
                 "action": action,
@@ -363,94 +560,33 @@ def scan_approvals(issue_number: int, consumed: set[int] | None = None) -> list[
     return approvals
 
 
-PACKET_ACTIONS = {"approve", "stack", "hold"}
-
-
-def _command_lines(body: str) -> list[str]:
-    """Lines of a comment body, with fenced code blocks removed — quoted
-    examples of /approve or /packet must never be consumed as commands."""
-    body = re.sub(r"```.*?```", "", body, flags=re.S)
-    return body.splitlines()
-
-
 def parse_packet_comments(comments: list[dict], owner: str = "c0wb0yp0tat0") -> list[dict]:
-    """Pull /packet <issue> approve|stack|hold commands from owner comments."""
+    """Pull strict `/packet <issue> approve|stack|hold` commands from owner comments."""
     packets = []
     for c in comments:
         user = (c.get("user") or {}).get("login", "")
         if user != owner:
             continue
         for line in _command_lines(c.get("body") or ""):
-            line = line.strip()
-            if not line.startswith("/packet"):
+            parsed = _parse_packet_line(line)
+            if parsed is None:
                 continue
-            parts = line.split()
-            if len(parts) != 3:
-                continue  # trailing tokens after the verb are rejected
-            try:
-                number = int(parts[1])
-            except ValueError:
-                continue
-            action = parts[2].lower()
-            if action not in PACKET_ACTIONS:
-                continue
+            number, action = parsed
             packets.append({"number": number, "action": action, "comment_id": c.get("id")})
     return packets
 
 
-def load_committed_packet_ids(batch_state_path: Path) -> set[int]:
-    """Durable consumed /packet comment ids from the committed batch-state ledger.
-
-    Reads BOTH `packet_comment_id` (legacy single) and `packet_comment_ids`
-    (append-only) fields, so consumption survives a state-cache miss without
-    replaying an older verb over a newer decision.
-    """
-    ids: set[int] = set()
-    if not batch_state_path.exists():
-        return ids
-    try:
-        bst = json.loads(batch_state_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return ids
-    for entry in (bst.get("processed") or {}).values():
-        if not isinstance(entry, dict):
-            continue
-        cid = entry.get("packet_comment_id")
-        if isinstance(cid, int) and not isinstance(cid, bool):
-            ids.add(cid)
-        for item in entry.get("packet_comment_ids") or []:
-            if isinstance(item, int) and not isinstance(item, bool):
-                ids.add(item)
-    return ids
-
-
-def packet_confirmation_body(packet: dict) -> str:
-    return f"✅ `/packet {packet['number']} {packet['action']}` — recorded (status: **{packet['action']}**)."
-
-
-def packet_receipt_path(batch_issue: int, comment_id: int) -> Path:
-    return ROOT / "bot" / "receipts" / f"packet-confirmation-{batch_issue}-{comment_id}.json"
-
-
-def packet_confirmation_exists(batch_issue: int, body: str) -> bool:
-    return any((c.get("body") or "") == body for c in _comments_all(PRIVATE_REPO, batch_issue))
-
-
-def scan_packets(batch_state_path: Path, consumed: set[int]) -> list[dict]:
-    """Scan recorded batch issues (batch-state.json) for /packet commands.
-
-    Consumption = caller-set ids UNION durable committed ids, so a cache miss
-    never re-emits a packet whose verb already landed in the ledger.
-    """
+def scan_packets(batch_state_path: Path, consumed: set[int] | None = None) -> list[dict]:
+    """Scan recorded batch issues (batch-state.json) for /packet commands."""
     if not batch_state_path.exists():
         return []
     st = json.loads(batch_state_path.read_text(encoding="utf-8"))
-    effective = set(consumed or ()) | load_committed_packet_ids(batch_state_path)
+    effective_consumed = set(consumed or ()) | load_committed_packet_ids(batch_state_path)
     packets = []
     for issue_no in (st.get("batches") or {}):
         comments = _comments_all("c0wb0yp0tat0/the-elephant", int(issue_no))
         for p in parse_packet_comments(comments):
-            if p["comment_id"] in effective:
+            if p["comment_id"] in effective_consumed:
                 continue
             p["batch_issue"] = int(issue_no)
             packets.append(p)
@@ -465,28 +601,58 @@ def post_upstream_comment(number: int, body: str) -> dict:
     )
     if out.returncode != 0:
         err = (out.stderr or out.stdout or "").strip()
-        raise RuntimeError(
+        msg = (
             f"upstream comment failed (rc={out.returncode}): {err[:300]}\n"
             "Leg B needs upstream-scoped credentials (fine-grained PAT with issues:write on "
             "NousResearch/hermes-agent). The CI GITHUB_TOKEN is scoped to this repo only - "
             "run --approve from the rig, where the upstream-scoped credential lives."
         )
+        if _is_upstream_credential_error(err):
+            raise UpstreamCredentialError(msg)
+        raise RuntimeError(msg)
     comment = json.loads(out.stdout)
     return {"id": comment["id"], "url": comment["html_url"], "created_at": comment["created_at"]}
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--state", type=Path, default=DEFAULT_STATE)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--baseline", action="store_true")
     ap.add_argument("--verify", action="store_true")
+    ap.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="run read-only verification instruments, write receipts JSON to --receipts-file, and exit 0",
+    )
+    ap.add_argument(
+        "--receipts-file",
+        type=Path,
+        help="path to write receipts JSON (--verify-only) or load precomputed receipts JSON (without running --verify)",
+    )
     ap.add_argument("--record", action="store_true")
     ap.add_argument("--no-issue", action="store_true")
     ap.add_argument("--dispatch-bench", action="store_true")
     ap.add_argument("--replay-events", type=Path, help="test hook: read events from a JSON file instead of the API")
-    ap.add_argument("--approve", action="store_true", help="scan the human-gate issue for /approve commands and execute them")
-    args = ap.parse_args()
+    ap.add_argument(
+        "--packets",
+        action="store_true",
+        help="scan recorded batch issues for repo-local /packet commands (no upstream write path)",
+    )
+    ap.add_argument(
+        "--approve",
+        action="store_true",
+        help="scan the human-gate issue for /approve commands and execute them (plus /packet)",
+    )
+    args = ap.parse_args(argv)
+
+    if args.verify_only:
+        receipts = verify()
+        if args.receipts_file is not None:
+            write_json(args.receipts_file, receipts)
+        else:
+            print(json.dumps(receipts, indent=2, sort_keys=True))
+        return 0
 
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).date().isoformat()
     state = load_state(args.state)
@@ -563,7 +729,12 @@ def main() -> int:
         # rolling search results must not create new/left_scope churn. Only
         # genuinely new items (created after the baseline) are added above.
 
-    receipts = verify() if (baseline or changes) and args.verify else {}
+    if (baseline or changes) and args.verify:
+        receipts = verify()
+    elif (baseline or changes) and args.receipts_file is not None:
+        receipts = json.loads(args.receipts_file.read_text(encoding="utf-8"))
+    else:
+        receipts = {}
     digest = {
         "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "item_count": len(current_items),
@@ -599,40 +770,85 @@ def main() -> int:
         print(body)
         print(f"\n[report written to {report_path}]")
 
-    # Leg B: execute human-approved upstream writes. Comment IDs are consumed
-    # once and recorded in state.json — re-running --approve never double-posts.
+    # Leg B: execute human-approved upstream writes. Durable idempotency is
+    # derived from git-committed receipts + state.json, with a write-ahead
+    # pending receipt written before every upstream POST.
     if args.approve:
-        consumed_approvals = set(state.get("consumed_approval_ids", []))
+        receipts_dir = ROOT / "bot" / "receipts"
+        consumed_approvals = (
+            set(state.get("consumed_approval_ids", []))
+            | load_committed_approval_ids(receipts_dir)
+        )
         if state.get("issue_number") is not None:
-            for a in scan_approvals(state["issue_number"], consumed_approvals):
-                if a["comment_id"] in consumed_approvals:
-                    continue
-                number = a["number"]
-                action = a["action"]
-                if action == "comment":
-                    if os.environ.get("LEG_B", "1") != "1":
-                        print(f"[approve #{number}] Leg B disabled in this environment (LEG_B=0); "
-                              f"command stays pending for the rig")
-                        continue
-                    body_lines = [ln for ln in _command_lines(a["body"]) if not ln.strip().startswith("/approve")]
-                    body = "\n".join(body_lines).strip()
-                    if not body:
-                        print(f"[approve #{number}] no body after /approve; skipping")
-                        continue
-                    receipt = post_upstream_comment(number, body)
-                    print(f"[approve #{number}] POSTED {receipt['url']}")
-                    write_json(ROOT / "bot" / "receipts" / f"upstream-write-{number}-{receipt['id']}.json", {
-                        "upstream": UPSTREAM, "issue": number, "action": action,
-                        "comment_id": receipt["id"], "url": receipt["url"],
-                        "created_at": receipt["created_at"], "approved_by": a["comment_user"],
-                        "approval_comment_id": a["comment_id"],
-                    })
-                    consumed_approvals.add(a["comment_id"])
+            pending_approvals = scan_approvals(
+                state["issue_number"], consumed_approvals, receipts_dir=receipts_dir
+            )
+            if pending_approvals:
+                leg_b_ok, leg_b_reason = _leg_b_enabled()
+                if not leg_b_ok:
+                    for a in pending_approvals:
+                        print(
+                            f"[approve #{a['number']}] upstream write not permitted "
+                            f"({leg_b_reason}); command stays pending for the rig"
+                        )
                 else:
-                    print(f"[approve #{number}] action '{action}' not implemented; only 'comment' is supported")
+                    for a in pending_approvals:
+                        if a["comment_id"] in consumed_approvals:
+                            continue
+                        number = a["number"]
+                        action = a["action"]
+                        if action == "comment":
+                            body = _extract_approval_body(a["body"])
+                            if not body:
+                                print(f"[approve #{number}] no body after /approve; skipping")
+                                continue
+                            started_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                            receipt_path = receipts_dir / f"upstream-write-{number}-approval-{a['comment_id']}.json"
+                            write_json(receipt_path, {
+                                "status": "pending",
+                                "upstream": UPSTREAM,
+                                "issue": number,
+                                "action": action,
+                                "approved_by": a["comment_user"],
+                                "approval_comment_id": a["comment_id"],
+                                "started_at": started_at,
+                            })
+                            try:
+                                receipt = post_upstream_comment(number, body)
+                            except UpstreamCredentialError as exc:
+                                try:
+                                    receipt_path.unlink(missing_ok=True)
+                                except OSError:
+                                    pass
+                                first_line = str(exc).splitlines()[0]
+                                print(
+                                    f"[approve #{number}] upstream write not permitted ({first_line}); "
+                                    "remaining /approve commands stay pending for the rig"
+                                )
+                                break
+                            print(f"[approve #{number}] POSTED {receipt['url']}")
+                            write_json(receipt_path, {
+                                "status": "posted",
+                                "upstream": UPSTREAM,
+                                "issue": number,
+                                "action": action,
+                                "comment_id": receipt["id"],
+                                "url": receipt["url"],
+                                "created_at": receipt["created_at"],
+                                "started_at": started_at,
+                                "approved_by": a["comment_user"],
+                                "approval_comment_id": a["comment_id"],
+                            })
+                            consumed_approvals.add(a["comment_id"])
+                        else:
+                            print(f"[approve #{number}] action '{action}' not implemented; only 'comment' is supported")
         state["consumed_approval_ids"] = sorted(consumed_approvals)
-        # /packet leg: the batch gate. Decisions land in batch-state.json
-        # (status approve/stack/hold) with the consuming comment id recorded.
+
+    # /packet leg: repo-local batch gate (ZERO upstream write code path when
+    # invoked via --packets; also runs under --approve for owner rig runs).
+    # Decisions land in batch-state.json with canonical status (approved/stack/hold)
+    # and durable comment IDs.
+    if args.approve or args.packets:
         now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         batch_state_path = ROOT / "bot" / "batch-state.json"
         consumed_packets = (
@@ -643,7 +859,8 @@ def main() -> int:
             bst = json.loads(batch_state_path.read_text(encoding="utf-8")) if batch_state_path.exists() else {}
             key = str(p["number"])
             proc = bst.setdefault("processed", {}).setdefault(key, {})
-            proc["status"] = "approved" if p["action"] == "approve" else p["action"]
+            canonical_status = PACKET_ACTION_TO_STATUS[p["action"]].value
+            proc["status"] = canonical_status
             proc["decided_at"] = now
             proc["decided_by"] = "c0wb0yp0tat0"
             prev_ids: set[int] = set()
@@ -659,27 +876,12 @@ def main() -> int:
                 prev_ids.add(p["comment_id"])
             proc["packet_comment_id"] = p["comment_id"]
             proc["packet_comment_ids"] = sorted(prev_ids)
-            body = packet_confirmation_body(p)
-            receipt = packet_receipt_path(p["batch_issue"], p["comment_id"])
-            pending = False
-            if receipt.exists():
-                try:
-                    pending = json.loads(receipt.read_text(encoding="utf-8")).get("status") == "pending"
-                except (OSError, json.JSONDecodeError):
-                    pending = False
-            if not (pending and packet_confirmation_exists(p["batch_issue"], body)):
-                if not pending:
-                    write_json(receipt, {"status": "pending", "batch_issue": p["batch_issue"],
-                                         "packet_comment_id": p["comment_id"],
-                                         "body_sha256": hashlib.sha256(body.encode()).hexdigest()})
-                comment_issue(p["batch_issue"], body)
-            # Durable ids are persisted only after the confirmation is posted
-            # or observed; the pending receipt reconciles the crash window.
             write_json(batch_state_path, bst)
-            write_json(receipt, {"status": "posted", "batch_issue": p["batch_issue"],
-                                 "packet_comment_id": p["comment_id"],
-                                 "body_sha256": hashlib.sha256(body.encode()).hexdigest()})
-            print(f"[packet #{p['number']}] {p['action']} recorded (comment {p['comment_id']})")
+            comment_issue(
+                p["batch_issue"],
+                f"✅ `/packet {p['number']} {p['action']}` — recorded (status: **{canonical_status}**).",
+            )
+            print(f"[packet #{p['number']}] {p['action']} ({canonical_status}) recorded (comment {p['comment_id']})")
             consumed_packets.add(p["comment_id"])
         state["consumed_packet_ids"] = sorted(consumed_packets)
 

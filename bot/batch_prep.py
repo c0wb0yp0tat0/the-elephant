@@ -26,6 +26,11 @@ from pathlib import Path
 import subprocess
 import sys
 
+try:
+    from .decisions import PacketStatus, is_decided
+except ImportError:
+    from decisions import PacketStatus, is_decided
+
 UPSTREAM = "NousResearch/hermes-agent"
 PRIVATE_REPO = "c0wb0yp0tat0/the-elephant"
 ROOT = Path(__file__).resolve().parents[1]
@@ -294,7 +299,7 @@ def main() -> int:
     packets = []
     for number in numbers:
         key = str(number)
-        if state["processed"].get(key, {}).get("status") in ("approved", "approve", "hold", "stack"):
+        if is_decided(state["processed"].get(key, {}).get("status")):
             continue  # already decided by the human
         try:
             issue = fetch_issue(number)
@@ -305,7 +310,7 @@ def main() -> int:
             continue
         packet = assess(issue)
         packets.append(packet)
-        state["processed"][key] = {"status": "prepared", "prepared_at": now_utc(), "packet": packet}
+        state["processed"][key] = {"status": PacketStatus.PREPARED.value, "prepared_at": now_utc(), "packet": packet}
 
     if not packets:
         print("no new packets to prepare")
