@@ -10,6 +10,9 @@ Three small guards against "I acted on a stale view" bugs:
 """
 from __future__ import annotations
 
+import copy
+import threading
+
 
 class ConcurrencyError(Exception):
     """Base class for the three concurrency guards."""
@@ -31,77 +34,95 @@ class VersionedStore:
     def __init__(self, data):
         self._data = data
         self._generation = 0
+        self._lock = threading.Lock()
 
     def read(self):
-        """Return ``(generation, data)`` for the current state."""
-        return (self._generation, self._data)
+        """Return ``(generation, data)`` for the current state.
+
+        The data is a copy: mutating the returned value must not change the
+        store behind the caller's back (that would bypass generation checks).
+        """
+        with self._lock:
+            return (self._generation, copy.deepcopy(self._data))
 
     def write(self, expected_generation, mutator):
         """Apply ``mutator(data) -> new_data`` only if generation still matches.
 
         A generation mismatch means someone else committed between this
-        reader's read and its write: a lost update, refused.
+        reader's read and its write: a lost update, refused. The generation
+        check and the mutation are one atomic section — two concurrent writers
+        with the same expected generation cannot both commit.
         """
-        if expected_generation != self._generation:
-            raise StaleGeneration(
-                f"expected generation {expected_generation}, store is at {self._generation}"
-            )
-        self._data = mutator(self._data)
-        self._generation += 1
-        return self.read()
+        with self._lock:
+            if expected_generation != self._generation:
+                raise StaleGeneration(
+                    f"expected generation {expected_generation}, store is at {self._generation}"
+                )
+            self._data = mutator(copy.deepcopy(self._data))
+            self._generation += 1
+            return (self._generation, copy.deepcopy(self._data))
 
 
 class ToolRegistry:
     def __init__(self, tools=None):
         self._tools = dict(tools or {})
         self._generation = 0
+        self._lock = threading.Lock()
 
     def snapshot(self):
         """Return ``(generation, tools)`` captured at the start of a turn."""
-        return (self._generation, dict(self._tools))
+        with self._lock:
+            return (self._generation, dict(self._tools))
 
     def apply(self, expected_generation, mutator):
         """Apply ``mutator(tools) -> new_tools`` only if the toolset is unchanged.
 
         If the registry changed since the snapshot (a tool added/removed), the
         tool the model planned to call may no longer exist -- a phantom tool.
+        The check and mutation are one atomic section.
         """
-        if expected_generation != self._generation:
-            raise PhantomTool(
-                f"toolset changed mid-turn (expected generation {expected_generation}, "
-                f"now {self._generation}); referenced tools may be phantom"
-            )
-        self._tools = mutator(dict(self._tools))
-        self._generation += 1
-        return self.snapshot()
+        with self._lock:
+            if expected_generation != self._generation:
+                raise PhantomTool(
+                    f"toolset changed mid-turn (expected generation {expected_generation}, "
+                    f"now {self._generation}); referenced tools may be phantom"
+                )
+            self._tools = mutator(dict(self._tools))
+            self._generation += 1
+            return (self._generation, dict(self._tools))
 
     def register(self, name, tool):
         """Out-of-band change (simulates the toolset shifting mid-turn)."""
-        self._tools[name] = tool
-        self._generation += 1
-        return self.snapshot()
+        with self._lock:
+            self._tools[name] = tool
+            self._generation += 1
+            return (self._generation, dict(self._tools))
 
     def unregister(self, name):
-        self._tools.pop(name, None)
-        self._generation += 1
-        return self.snapshot()
+        with self._lock:
+            self._tools.pop(name, None)
+            self._generation += 1
+            return (self._generation, dict(self._tools))
 
     def tools(self):
-        return dict(self._tools)
+        with self._lock:
+            return dict(self._tools)
 
 
 class AppendLog:
     def __init__(self, start=0):
         self._entries = []
         self._next = start
+        self._lock = threading.Lock()
 
     def append(self, sequence, record):
         """Append ``record`` at ``sequence``; refuse gaps, duplicates, reordering."""
-        if sequence != self._next:
-            raise Reorder(f"expected sequence {self._next}, got {sequence}")
-        self._entries.append((sequence, record))
-        self._next += 1
-        return sequence
+        with self._lock:
+            if sequence != self._next:
+                raise Reorder(f"expected sequence {self._next}, got {sequence}")
+            self._entries.append((sequence, record))
+            self._next += 1
+            return sequence
 
     def entries(self):
         return list(self._entries)

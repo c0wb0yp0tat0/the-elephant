@@ -26,15 +26,33 @@ class DerivedRegistry:
         return dict(row)
 
     def sweep(self, source_ref):
-        """Flag every derived row for ``source_ref`` revoked; return the count.
+        """Flag every derived row for ``source_ref`` revoked, transitively; return the count.
 
-        Idempotent: a second sweep returns the same count (all rows for the
-        source are now revoked) and does not delete anything.
+        A derived artifact can itself be a source for further artifacts, so the
+        sweep walks the whole downstream closure (BFS over ``source_ref``
+        chains), not just direct children. Idempotent: a second sweep returns
+        the same count and deletes nothing.
         """
-        affected = [r for r in self._rows if r["source_ref"] == source_ref]
-        for r in affected:
-            r["revoked"] = True
-        return len(affected)
+        seen = set()
+        queue = [source_ref]
+        while queue:
+            current = queue.pop(0)
+            for r in self._rows:
+                if r["source_ref"] == current and r["ref"] not in seen:
+                    seen.add(r["ref"])
+                    r["revoked"] = True
+                    queue.append(r["ref"])
+        return len(seen)
+
+    def revoke_with(self, tombstones, source_ref, reason, origin):
+        """Tombstone the authoritative source and cascade-revoke its downstream closure.
+
+        ``tombstones`` is a ``Tombstones`` instance; the source row is appended
+        there (writes refused for it afterwards) and every derived artifact in
+        the transitive closure is flagged revoked here.
+        """
+        tombstones.revoke(source_ref, reason, origin)
+        return self.sweep(source_ref)
 
     def is_revoked(self, ref):
         """Revocation status of a derived ref (or, as a fallback, a source ref)."""

@@ -26,7 +26,7 @@ from fams.concurrency import (  # noqa: E402
 
 def test_core_imports_only_stdlib():
     import ast
-    allowed = {"__future__", "json", "pathlib", "sqlite3", "hashlib", "dataclasses", "typing", "os"}
+    allowed = {"__future__", "json", "pathlib", "sqlite3", "hashlib", "dataclasses", "typing", "os", "re", "threading", "copy"}
     for path in Path(__file__).parent.glob("fams/*.py"):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
@@ -318,3 +318,88 @@ def test_failure_index_matches_trusted_flat_scan_differential():
         _assert_index_matches_trusted(
             roundtripped, queries, limits, f"roundtrip/{seed}"
         )
+
+
+# --- Section 3 regressions: FTS5 crash surfaces, locks, tombstone tail, transitive sweep ---
+
+def test_fts5_guard_accepts_raw_error_signatures():
+    idx = FailureIndex()
+    sig = "FileNotFoundError: [Errno 2] No such file or directory"
+    idx.add(sig, "guard the path", "kvnloo", "f1")
+    guard = PreActionGuard(idx, Tombstones(__import__("pathlib").Path("/nonexistent/t.jsonl")))
+    d = guard.check(sig)  # used to raise sqlite3.OperationalError (':' column filter)
+    assert d.action == "warn" and any(m["ref"] == "f1" for m in d.matches)
+    d2 = guard.check("json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)")
+    assert d2.action == "allow"
+
+
+def test_fts5_search_does_not_raise_on_punctuation_heavy_signature():
+    idx = FailureIndex()
+    idx.add("AttributeError: 'NoneType' object has no attribute 'split' -- at line 42", "guard", "kvnloo", "s9")
+    rows = idx.search("AttributeError: 'NoneType' object has no attribute 'split' -- at line 42")
+    assert rows and rows[0]["ref"] == "s9"
+    assert idx.search(":::  ---  ...") == []
+
+
+def test_versioned_store_concurrent_writers_only_one_commits():
+    import threading
+    store = VersionedStore({"v": 0})
+    barrier = threading.Barrier(2)
+    results = {}
+
+    def writer(tag):
+        gen, _ = store.read()
+        barrier.wait()
+        try:
+            store.write(gen, lambda d: {**d, "v": d["v"] + 1})
+            results[tag] = "ok"
+        except StaleGeneration:
+            results[tag] = "stale"
+
+    t1 = threading.Thread(target=writer, args=("a",))
+    t2 = threading.Thread(target=writer, args=("b",))
+    t1.start(); t2.start(); t1.join(); t2.join()
+    assert sorted(results.values()) == ["ok", "stale"]
+    _, data = store.read()
+    assert data["v"] == 1
+
+
+def test_versioned_store_read_returns_detached_copy():
+    store = VersionedStore({"v": [1, 2, 3]})
+    gen, data = store.read()
+    data["v"].append(99)
+    _, data2 = store.read()
+    assert data2["v"] == [1, 2, 3]  # mutation through the returned ref leaked before
+    assert gen == 0
+
+
+def test_tombstones_survive_corrupt_tail_line(tmp_path):
+    path = tmp_path / "t.jsonl"
+    tomb = Tombstones(path)
+    tomb.revoke("a", "r1", "u")
+    tomb.revoke("b", "r2", "u")
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write('{"ref": "c", "reason": "tru')  # truncated write
+    assert [r["ref"] for r in tomb.rows()] == ["a", "b"]
+    assert tomb.is_revoked("a") and not tomb.is_revoked("c")
+
+
+def test_derived_sweep_is_transitive(tmp_path):
+    reg = DerivedRegistry()
+    reg.register("b", "summary", "a")
+    reg.register("c", "embedding", "b")
+    reg.register("d", "profile", "b")
+    assert reg.sweep("a") == 3
+    assert reg.is_revoked("c") and reg.is_revoked("d")
+    assert all(r["revoked"] for r in reg.rows())
+
+
+def test_derived_revoke_with_tombstones(tmp_path):
+    reg = DerivedRegistry()
+    reg.register("b", "summary", "src")
+    tomb = Tombstones(tmp_path / "t.jsonl")
+    assert reg.revoke_with(tomb, "src", "source superseded", "user") == 1
+    assert tomb.is_revoked("src")
+    assert reg.is_revoked("b")
+    with pytest.raises(RevokedWrite):
+        tomb.assert_writable("src")

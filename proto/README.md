@@ -40,5 +40,5 @@ the indexed-store choice.
 
 ## Run
 
-`KVNLOO_PLUGIN=/path/to/hermes-memory-chain/memory-chain python3 -m pytest proto -q`
+`KVNLOO_PLUGIN_CORE=/path/to/hermes-memory-chain/memory-chain python3 -m pytest proto -q`
 (default path: `<workspace>/repos/hermes-memory-chain/memory-chain`).

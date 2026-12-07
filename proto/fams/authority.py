@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
+
+_LOCK = threading.Lock()
 
 
 class RevokedWrite(Exception):
@@ -15,14 +18,26 @@ class Tombstones:
 
     def revoke(self, ref: str, reason: str, origin: str) -> dict:
         row = {"ref": ref, "reason": reason, "origin": origin}
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(row, sort_keys=True) + "\n")
+        with _LOCK:
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(row, sort_keys=True) + "\n")
         return row
 
     def rows(self) -> list[dict]:
         if not self.path.exists():
             return []
-        return [json.loads(line) for line in self.path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        out = []
+        for line in self.path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                # A truncated/corrupt tail line must not brick every prior
+                # revocation: skip the bad line, keep the rest.
+                continue
+        return out
 
     def is_revoked(self, ref: str) -> bool:
         return any(row["ref"] == ref for row in self.rows())
