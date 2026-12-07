@@ -294,7 +294,7 @@ def main() -> int:
     packets = []
     for number in numbers:
         key = str(number)
-        if state["processed"].get(key, {}).get("status") in ("approved", "hold"):
+        if state["processed"].get(key, {}).get("status") in ("approved", "approve", "hold", "stack"):
             continue  # already decided by the human
         try:
             issue = fetch_issue(number)

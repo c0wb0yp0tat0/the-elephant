@@ -4964,6 +4964,8 @@
       "status": "prepared"
     },
     "54572": {
+      "decided_at": "2026-12-07T03:06:03Z",
+      "decided_by": "c0wb0yp0tat0",
       "packet": {
         "author": "MaxFreedomPollard",
         "fix_shape": "comp/tools",
@@ -4983,8 +4985,9 @@
         "stack_heavy": false,
         "title": "patch tool (replace mode) can edit the wrong region when old_string is not an exact match"
       },
-      "prepared_at": "2026-12-07T04:00:25Z",
-      "status": "prepared"
+      "packet_comment_id": 7470440461,
+      "prepared_at": "2026-12-07T02:35:15Z",
+      "status": "approve"
     },
     "72269": {
       "packet": {
