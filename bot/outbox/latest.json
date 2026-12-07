@@ -2,21 +2,35 @@
   "baseline": false,
   "changes": [
     {
-      "from": 3,
-      "number": 165277,
-      "preview": "#165324 aims to fix this: it matches compaction end markers and merged delimiters only at line starts when trimming summaries, and checks after the last end marker for in-flight user restatements.\n\n<!-- argus:v1 item=165277 -->",
-      "to": 5,
+      "number": 165634,
+      "state": "open",
+      "title": "Compaction drops skill_view file_path from pruned markers and drops steer messages from the verbatim user section",
+      "type": "new"
+    },
+    {
+      "from": 1,
+      "number": 164161,
+      "preview": "Tested this against the Upstash provider (upstash-hermes-memory 0.2.2, PR head 125bf68). Review writes reach the provider on this PR and never on main.\n\nThe PR's test file: 4 passed on the head, 3 failed / 1 passed on main d398823. It also ",
+      "to": 2,
       "type": "comments",
+      "user": "sertugkaya"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "number": 165634,
+      "title": "Compaction drops skill_view file_path from pruned markers and drops steer messages from the verbatim user section",
+      "type": "activity",
       "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T16:32:58Z",
-  "item_count": 72,
+  "generated_at": "2026-12-07T17:03:11Z",
+  "item_count": 73,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "25 passed in 0.11s"
+      "signal": "25 passed in 0.17s"
     },
     "read-restore": {
       "exit": 0,
@@ -27,7 +41,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 15,
-  "sha256": "47ae3d65c5fab6b1de877ab526ffc42d7e682def11629da1bcff8ff00380a539",
+  "search_count": 16,
+  "sha256": "3fdc3e80aacb9c8b1ab11209c033ecbb5b8ae102d51b9511c7a4d296d7223b73",
   "tracked_count": 10
 }

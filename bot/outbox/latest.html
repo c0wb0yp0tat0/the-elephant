@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — 2026-12-07T16:32:58Z</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — 2026-12-07T17:03:11Z</title><style>
 :root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
 @media (prefers-color-scheme: light) {
   :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
@@ -27,23 +27,25 @@ img { max-width:100%; }
 .dirlist { list-style:none; padding:0; }
 .dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
-</style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — 2026-12-07T16:32:58Z</h1>
-<p><strong>1 change(s)</strong> across 72 tracked items.</p>
+</style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — 2026-12-07T17:03:11Z</h1>
+<p><strong>3 change(s)</strong> across 73 tracked items.</p>
 <ul>
-<li><a href="https://github.com/NousResearch/hermes-agent/issues/165277">#165277</a> comments 3→5 — <strong>argus-nous[bot]</strong>: #165324 aims to fix this: it matches compaction end markers and merged delimiters only at line starts when trimming summaries, and checks after the last end marker for in-flight user restatements.</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/165634">#165634</a> new in scope: Compaction drops skill_view file_path from pruned markers and drops steer messages from the verbatim user section</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164161">#164161</a> comments 1→2 — <strong>sertugkaya</strong>: Tested this against the Upstash provider (upstash-hermes-memory 0.2.2, PR head 125bf68). Review writes reach the provider on this PR and never on main.</li>
 </ul>
-<p>&amp;lt;!-- argus:v1 item=165277 --&amp;gt;</p>
+<p>The PR's test file: 4 passed on the head, 3 failed / 1 passed on main d398823. It also 
+- <a href="https://github.com/NousResearch/hermes-agent/issues/165634">#165634</a> issue labeled — <strong>argus-nous[bot]</strong> </p>
 <h2>Rig receipts</h2>
 <ul>
 <li><code>read-restore</code> exit=0 — RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9</li>
 <li><code>wasi-case-table</code> exit=0 — RESULT: CASE-TABLE-PASS</li>
-<li><code>proto</code> exit=0 — 25 passed in 0.11s</li>
+<li><code>proto</code> exit=0 — 25 passed in 0.17s</li>
 </ul>
 <h2>Verification card</h2>
 <ul>
 <li>40/8 composition: <strong>40/40 fired</strong> (<code>run-record.md</code>)</li>
 <li>Kernel: CEG <strong>valid</strong>, decisions <strong>valid</strong> (1 decisions / 1 events)</li>
-<li>Digest sha256: <code>af0168227cbe2977…</code></li>
+<li>Digest sha256: <code>94fa0ff257a6cb24…</code></li>
 </ul>
 <p><em>Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.</em></p>
 <p>@c0wb0yp0tat0</p></article></main></body></html>
