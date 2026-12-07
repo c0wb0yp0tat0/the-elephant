@@ -2,17 +2,15 @@
   "baseline": false,
   "changes": [
     {
-      "from": 5,
-      "number": 165277,
-      "preview": "Fix up in #165701 (salvages #165324 by @phaladamou, plus the `turns.py` readers @mediaogre found, the session-list preview SQL and the web session split). Both repros from this thread are in the PR body as main vs head output. @mediaogre, t",
-      "to": 7,
-      "type": "comments",
-      "user": "teknium1"
+      "number": 165708,
+      "state": "open",
+      "title": "[Bug]: Auxiliary compression summary stream ignores configured stale_timeout_seconds and local_stream_stale_timeout",
+      "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T19:41:37Z",
-  "item_count": 73,
+  "generated_at": "2026-12-07T20:03:39Z",
+  "item_count": 74,
   "receipts": {
     "proto": {
       "exit": 0,
@@ -27,7 +25,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 16,
-  "sha256": "61be23a8a1d58e9404d8e35075c28993b0f572998195ebbd54da34de2ec6fb6f",
+  "search_count": 17,
+  "sha256": "b8be7505a3d0619cb0a5e455321a57638e9856e1e01a566f99dd1f1da386becf",
   "tracked_count": 10
 }
