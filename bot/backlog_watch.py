@@ -38,7 +38,14 @@ REPORTS_DIR = ROOT / "bot" / "reports"
 def _run(cmd: list[str], timeout: int = 90) -> subprocess.CompletedProcess:
     last = None
     for attempt in range(3):
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        try:
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            last = f"timeout after {timeout}s"
+            if attempt < 2:
+                time.sleep(2 * (attempt + 1))
+                continue
+            raise RuntimeError(f"command timed out: {' '.join(cmd)}")
         if out.returncode == 0:
             return out
         last = out
@@ -52,13 +59,33 @@ def gh_json(args: list[str]):
 
 
 def search_numbers(query: str) -> list[int]:
-    out = _run(["gh", "api", "search/issues", "--method", "GET", "-f", f"q={query}", "--jq", ".items[:25] | map(.number)"])
-    return json.loads(out.stdout or "[]")
+    nums = []
+    for page in (1, 2, 3):
+        out = _run(["gh", "api", "search/issues", "--method", "GET", "-f", f"q={query}",
+                    "-f", "per_page=100", "-f", f"page={page}", "--jq", ".items | map(.number)"])
+        batch = json.loads(out.stdout or "[]")
+        nums.extend(batch)
+        if len(batch) < 100:
+            break
+    return nums
+
+
+def _comments_all(repo: str, number: int) -> list[dict]:
+    """All comments for an issue — paginated (per_page=100) until exhausted."""
+    items, page = [], 1
+    while True:
+        out = _run(["gh", "api", f"repos/{repo}/issues/{number}/comments?per_page=100&page={page}"])
+        batch = json.loads(out.stdout)
+        items.extend(batch)
+        if len(batch) < 100 or page >= 10:
+            break
+        page += 1
+    return items
 
 
 def snapshot_issue(number: int) -> dict:
     issue = gh_json([f"repos/{UPSTREAM}/issues/{number}"])
-    comments = gh_json([f"repos/{UPSTREAM}/issues/{number}/comments?per_page=100"])
+    comments = _comments_all(UPSTREAM, number)
     last = comments[-1] if comments else None
     return {
         "number": number,
@@ -110,12 +137,20 @@ def conditional_events(etag: str | None):
         cmd += ["-H", f"If-None-Match: {etag}"]
     raw = ""
     for attempt in range(3):
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+        try:
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+        except subprocess.TimeoutExpired:
+            if attempt < 2:
+                time.sleep(2 * (attempt + 1))
+                continue
+            raise RuntimeError(f"events request timed out: {' '.join(cmd)}")
         raw = out.stdout.replace("\r\n", "\n")
         if "HTTP/" in raw.split("\n", 1)[0]:
             break
         if attempt < 2:
             time.sleep(2 * (attempt + 1))
+    if not raw.startswith("HTTP/"):
+        raise RuntimeError("events endpoint returned no HTTP status line")
     head, _, body = raw.partition("\n\n")
     lines = head.splitlines()
     status = int(lines[0].split()[1]) if lines and lines[0].startswith("HTTP/") else 0
@@ -282,7 +317,8 @@ def write_report(digest: dict, body: str) -> Path:
     return report_path
 
 
-def scan_approvals(issue_number: int) -> list[dict]:
+def scan_approvals(issue_number: int, consumed: set[int] | None = None) -> list[dict]:
+    consumed = consumed or set()
     """Scan the private human-gate issue for approval commands.
 
     Command format (one per comment line):
@@ -290,12 +326,13 @@ def scan_approvals(issue_number: int) -> list[dict]:
     Only comments by the repo owner count. Returns a list of
     {number, action, comment_id, comment_user, body} dicts.
     """
-    out = _run(["gh", "api", f"repos/c0wb0yp0tat0/the-elephant/issues/{issue_number}/comments?per_page=100"])
-    comments = json.loads(out.stdout)
+    comments = _comments_all("c0wb0yp0tat0/the-elephant", issue_number)
     approvals = []
     for c in comments:
         user = (c.get("user") or {}).get("login", "")
         if user != "c0wb0yp0tat0":
+            continue
+        if consumed and c.get("id") in consumed:
             continue
         body = c.get("body") or ""
         for line in body.splitlines():
@@ -318,6 +355,50 @@ def scan_approvals(issue_number: int) -> list[dict]:
                 "body": body,
             })
     return approvals
+
+
+PACKET_ACTIONS = {"approve", "stack", "hold"}
+
+
+def parse_packet_comments(comments: list[dict], owner: str = "c0wb0yp0tat0") -> list[dict]:
+    """Pull /packet <issue> approve|stack|hold commands from owner comments."""
+    packets = []
+    for c in comments:
+        user = (c.get("user") or {}).get("login", "")
+        if user != owner:
+            continue
+        for line in (c.get("body") or "").splitlines():
+            line = line.strip()
+            if not line.startswith("/packet"):
+                continue
+            parts = line.split()
+            if len(parts) < 3:
+                continue
+            try:
+                number = int(parts[1])
+            except ValueError:
+                continue
+            action = parts[2].lower()
+            if action not in PACKET_ACTIONS:
+                continue
+            packets.append({"number": number, "action": action, "comment_id": c.get("id")})
+    return packets
+
+
+def scan_packets(batch_state_path: Path, consumed: set[int]) -> list[dict]:
+    """Scan recorded batch issues (batch-state.json) for /packet commands."""
+    if not batch_state_path.exists():
+        return []
+    st = json.loads(batch_state_path.read_text(encoding="utf-8"))
+    packets = []
+    for issue_no in (st.get("batches") or {}):
+        comments = _comments_all("c0wb0yp0tat0/the-elephant", int(issue_no))
+        for p in parse_packet_comments(comments):
+            if p["comment_id"] in consumed:
+                continue
+            p["batch_issue"] = int(issue_no)
+            packets.append(p)
+    return packets
 
 
 def post_upstream_comment(number: int, body: str) -> dict:
@@ -371,6 +452,9 @@ def main() -> int:
     if args.replay_events:
         events = json.loads(args.replay_events.read_text(encoding="utf-8"))
         status = 200
+    if not args.replay_events and status not in (200, 304):
+        print(f"[events API status {status}] aborting; state not saved", file=sys.stderr)
+        return 3
     seen = set(state.get("seen_event_ids", []))
     current_items = dict(previous_items)
 
@@ -449,28 +533,53 @@ def main() -> int:
         print(body)
         print(f"\n[report written to {report_path}]")
 
-    # Leg B: execute human-approved upstream writes.
-    if args.approve and state.get("issue_number") is not None:
-        approvals = scan_approvals(state["issue_number"])
-        for a in approvals:
-            number = a["number"]
-            action = a["action"]
-            if action == "comment":
-                body_lines = [ln for ln in a["body"].splitlines() if not ln.strip().startswith("/approve")]
-                body = "\n".join(body_lines).strip()
-                if not body:
-                    print(f"[approve #{number}] no body after /approve; skipping")
+    # Leg B: execute human-approved upstream writes. Comment IDs are consumed
+    # once and recorded in state.json — re-running --approve never double-posts.
+    if args.approve:
+        consumed_approvals = set(state.get("consumed_approval_ids", []))
+        if state.get("issue_number") is not None:
+            for a in scan_approvals(state["issue_number"], consumed_approvals):
+                if a["comment_id"] in consumed_approvals:
                     continue
-                receipt = post_upstream_comment(number, body)
-                print(f"[approve #{number}] POSTED {receipt['url']}")
-                write_json(ROOT / "bot" / "receipts" / f"upstream-write-{number}-{receipt['id']}.json", {
-                    "upstream": UPSTREAM, "issue": number, "action": action,
-                    "comment_id": receipt["id"], "url": receipt["url"],
-                    "created_at": receipt["created_at"], "approved_by": a["comment_user"],
-                    "approval_comment_id": a["comment_id"],
-                })
-            else:
-                print(f"[approve #{number}] action '{action}' not implemented; only 'comment' is supported")
+                number = a["number"]
+                action = a["action"]
+                if action == "comment":
+                    body_lines = [ln for ln in a["body"].splitlines() if not ln.strip().startswith("/approve")]
+                    body = "\n".join(body_lines).strip()
+                    if not body:
+                        print(f"[approve #{number}] no body after /approve; skipping")
+                        continue
+                    receipt = post_upstream_comment(number, body)
+                    print(f"[approve #{number}] POSTED {receipt['url']}")
+                    write_json(ROOT / "bot" / "receipts" / f"upstream-write-{number}-{receipt['id']}.json", {
+                        "upstream": UPSTREAM, "issue": number, "action": action,
+                        "comment_id": receipt["id"], "url": receipt["url"],
+                        "created_at": receipt["created_at"], "approved_by": a["comment_user"],
+                        "approval_comment_id": a["comment_id"],
+                    })
+                    consumed_approvals.add(a["comment_id"])
+                else:
+                    print(f"[approve #{number}] action '{action}' not implemented; only 'comment' is supported")
+        state["consumed_approval_ids"] = sorted(consumed_approvals)
+        # /packet leg: the batch gate. Decisions land in batch-state.json
+        # (status approve/stack/hold) with the consuming comment id recorded.
+        now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        batch_state_path = ROOT / "bot" / "batch-state.json"
+        consumed_packets = set(state.get("consumed_packet_ids", []))
+        for p in scan_packets(batch_state_path, consumed_packets):
+            bst = json.loads(batch_state_path.read_text(encoding="utf-8")) if batch_state_path.exists() else {}
+            key = str(p["number"])
+            proc = bst.setdefault("processed", {}).setdefault(key, {})
+            proc["status"] = p["action"]
+            proc["decided_at"] = now
+            proc["decided_by"] = "c0wb0yp0tat0"
+            proc["packet_comment_id"] = p["comment_id"]
+            write_json(batch_state_path, bst)
+            comment_issue(p["batch_issue"],
+                          f"✅ `/packet {p['number']} {p['action']}` — recorded (status: **{p['action']}**).")
+            print(f"[packet #{p['number']}] {p['action']} recorded (comment {p['comment_id']})")
+            consumed_packets.add(p["comment_id"])
+        state["consumed_packet_ids"] = sorted(consumed_packets)
 
     state["items"] = current_items
     state["watch_numbers"] = sorted(scope)

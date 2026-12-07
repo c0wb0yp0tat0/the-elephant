@@ -61,9 +61,22 @@ def now_utc() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _comments_all(repo: str, number: int) -> list[dict]:
+    """All comments for an issue — paginated (per_page=100) until exhausted."""
+    items, page = [], 1
+    while True:
+        out = _run(["gh", "api", f"repos/{repo}/issues/{number}/comments?per_page=100&page={page}"])
+        batch = json.loads(out.stdout)
+        items.extend(batch)
+        if len(batch) < 100 or page >= 10:
+            break
+        page += 1
+    return items
+
+
 def fetch_issue(number: int) -> dict:
     issue = gh_json([f"repos/{UPSTREAM}/issues/{number}"])
-    comments = gh_json([f"repos/{UPSTREAM}/issues/{number}/comments?per_page=100"])
+    comments = _comments_all(UPSTREAM, number)
     return {
         "number": number,
         "title": issue["title"],
@@ -183,7 +196,8 @@ def main() -> int:
             "repo:NousResearch/hermes-agent is:open label:tool/memory",
             "repo:NousResearch/hermes-agent is:open label:area/compression",
         ]:
-            out = _run(["gh", "api", "search/issues", "--method", "GET", "-f", f"q={q}", "--jq", ".items[:25] | map(.number)"])
+            out = _run(["gh", "api", "search/issues", "--method", "GET", "-f", f"q={q}",
+                        "-f", "per_page=100", "-f", "page=1", "--jq", ".items | map(.number)"])
             search.update(json.loads(out.stdout or "[]"))
         numbers = sorted(set(tracked) | search)
 
@@ -235,12 +249,26 @@ def main() -> int:
     except subprocess.CalledProcessError as e:
         print(f"[kernel: record failed ({e.returncode}) — batch file still written]", file=sys.stderr)
 
+    state.setdefault("batches", {})
     if not args.no_issue:
-        out = _run(["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST",
-                    "-f", f"title=Conversion batch — {generated_at[:10]}", "-f", f"body={body}",
-                    "-f", "assignees[]=c0wb0yp0tat0"])
-        issue = json.loads(out.stdout)
-        print(f"[batch issue: {issue['html_url']}]")
+        # Reuse an open batch issue created for this exact packet set: the
+        # issue number is recorded in state, so re-running batch_prep.py
+        # never opens a duplicate review issue.
+        reuse = None
+        for _no, meta in state["batches"].items():
+            if meta.get("packets") == numbers and meta.get("open", True):
+                reuse = int(_no)
+                break
+        if reuse is None:
+            out = _run(["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST",
+                        "-f", f"title=Conversion batch — {generated_at[:10]}", "-f", f"body={body}",
+                        "-f", "assignees[]=c0wb0yp0tat0"])
+            issue = json.loads(out.stdout)
+            reuse = issue["number"]
+            print(f"[batch issue: {issue['html_url']}]")
+        else:
+            print(f"[batch issue: reusing #{reuse} for the same packet set]")
+        state["batches"][str(reuse)] = {"created_at": generated_at, "packets": numbers, "open": True}
 
     save_state(state)
     print(body)

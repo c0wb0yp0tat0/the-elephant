@@ -62,6 +62,9 @@ def main() -> int:
     fired = len(re.findall(r"^\|\s*\d+\s*\|[^|]*\|\s*FIRED\s*\|", text, re.M))
     run_record_sha = hashlib.sha256(run_record.read_bytes()).hexdigest() if run_record.exists() else None
 
+    instruments = digest.get("receipts", {})
+    instruments_bad = any(r.get("exit") not in (None, 0) for r in instruments.values())
+
     card = {
         "digest_sha256": sha,
         "run_record": "run-record.md",
@@ -78,9 +81,15 @@ def main() -> int:
     }
     card_path = receipts_dir / f"digest-{short}-card.json"
     card_path.write_text(json.dumps(card, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    (receipts_dir / "latest-card.json").write_text(json.dumps(card, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    # The watch digest owns the canonical latest-card.json; batch digests get
+    # their own latest-batch-card.json — no more last-writer-wins collisions
+    # between bot/outbox and bot/batches.
+    if digest_path.parent.name == "batches":
+        (receipts_dir / "latest-batch-card.json").write_text(json.dumps(card, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    else:
+        (receipts_dir / "latest-card.json").write_text(json.dumps(card, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"recorded digest {short}; card fired={fired}/40 ceg={card['kernel']['ceg_valid']} decisions={card['kernel']['decisions_valid']}")
-    return 0 if card["kernel"]["ceg_valid"] and card["kernel"]["decisions_valid"] and fired == 40 else 1
+    return 0 if card["kernel"]["ceg_valid"] and card["kernel"]["decisions_valid"] and fired == 40 and not instruments_bad else 1
 
 
 if __name__ == "__main__":
