@@ -34,7 +34,7 @@ img { max-width:100%; }
 <li><strong>Event/schedule:</strong> GitHub Actions cron (<code>.github/workflows/backlog-watch.yml</code>) or a local <code>no_agent</code> cron. The watchdog is silent when idle.</li>
 <li><strong>Read:</strong> authenticated <code>gh api</code> against the upstream repo — tracked issues/PRs plus <code>tool/memory</code> and <code>area/compression</code> searches.</li>
 <li><strong>Diff:</strong> state-file snapshot; only changes print. First run baselines and announces.</li>
-<li><strong>Verify:</strong> the rig's instruments run on change — read-restore envelope, WASI case table, DP1–DP3 probe. Logs land in <code>bot/receipts/</code>.</li>
+<li><strong>Verify:</strong> the rig's instruments run on change — read-restore envelope (portable-instrument-kit <code>RUN.sh</code>), WASI case table (enforcement-evidence <code>xcheck.py</code>), proto battery. Logs land in <code>bot/receipts/</code>. In CI all three run from pinned-ref checkouts; locally they run from the rig's kit clones (<code>ELEPHANT_READ_RESTORE_KIT</code> / <code>ELEPHANT_ENFORCEMENT_KIT</code> / <code>KVNLOO_PLUGIN_CORE</code> override).</li>
 <li><strong>Kernel:</strong> <code>record_digest.py</code> registers the digest as a computation artifact, adds a decision claim, and exports CEG + decision-ledger receipts to <code>bot/receipts/</code>.</li>
 <li><strong>Human gate:</strong> a private GitHub issue in this repo, assigned to <code>@c0wb0yp0tat0</code>, updated only on changes. No Telegram, no extra dashboard.</li>
 <li><strong>Upstream:</strong> read-only. No comments, labels, closes, assignments, or PRs on <code>NousResearch/hermes-agent</code>.</li>
@@ -57,7 +57,10 @@ python3 bot/backlog_watch.py --approve
 <li>On the watch issue (this repo, issue #1): <code>/approve &amp;lt;upstream-issue-number&amp;gt; [comment]</code> — the
   body after the command is posted upstream only if the command is from the repo owner
   (<code>c0wb0yp0tat0</code>). Consumed comment ids are recorded in <code>state.json</code>
-  (<code>consumed_approval_ids</code>); re-running never double-posts.</li>
+  (<code>consumed_approval_ids</code>); re-running never double-posts.
+  <strong>Leg B ownership:</strong> the CI <code>GITHUB_TOKEN</code> is scoped to this repo and cannot post to
+  <code>NousResearch/hermes-agent</code>; a Leg B command in CI fails loudly with this note. The posting
+  Leg B lives on the rig, running <code>--approve</code> with an upstream-scoped fine-grained PAT.</li>
 <li>On a batch issue (created by <code>batch_prep.py</code>, recorded in <code>bot/batch-state.json</code>
   <code>batches</code>): <code>/packet &amp;lt;issue&amp;gt; approve|stack|hold</code> — the decision lands in
   <code>batch-state.json</code> <code>processed</code> with the deciding comment id, and the batch issue gets a
