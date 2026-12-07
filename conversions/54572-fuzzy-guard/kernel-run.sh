@@ -4,22 +4,27 @@
 # PR, test run), decisions recorded, CEG + decision ledger validated.
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
-ROOT="$(dirname "$DIR")"
-WS="$(cd "$(dirname "$0")/../../.." && pwd)"
-ARK="${ARK:-$WS/repos/academic-research-kernel/.venv/bin/academic-research-kernel}"
+ROOT="$(cd "$DIR/../.." && pwd)"
+WS="$(cd "$ROOT/.." && pwd)"
+ARK="${ARK:-$WS/academic-research-kernel/.venv/bin/academic-research-kernel}"
 DB="$DIR/conversion-54572-ledger.db"
 K="$ARK ledger --db $DB"
 NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 rm -f "$DB"
 
-sha() { sha256sum "$1" | cut -d' ' -f1; }
+sha() { f="$1"; [ -f "$f" ] || { echo "sha: missing $f" >&2; return 1; }; h=$(sha256sum "$f") || { echo "sha: $f unreadable" >&2; return 1; }; printf '%s' "${h%% *}"; }
 
 CONV="$ROOT/conversions/54572-fuzzy-guard"
+
+# Measure the cold test suite for real — never a hardcoded count.
+TESTS_SUMMARY="$(cd "$CONV" && python3 -m pytest -q 2>&1 | tail -1)"
+TESTS_COUNT="$(printf '%s' "$TESTS_SUMMARY" | sed -n 's/.*\([0-9][0-9]* passed\).*/\1/p')"
+[ -n "$TESTS_COUNT" ] || TESTS_COUNT="unmeasured: $TESTS_SUMMARY"
 
 # --- 1. The conversion artifact ---
 $K --action register-artifact --artifact-id "conv-54572" --artifact-kind "computation_artifact" \
   --locator "$CONV" \
-  --payload-json "{\"expression\":\"sha256 of the fuzzy-guard conversion core\",\"result\":\"$(sha "$CONV/fuzzy_guard_core.py")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"tests\":\"6 passed\"}}"
+  --payload-json "{\"expression\":\"sha256 of the fuzzy-guard conversion core\",\"result\":\"$(sha "$CONV/fuzzy_guard_core.py")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"tests\":\"$TESTS_COUNT\"}}"
 
 # --- 2. Evidence receipts ---
 $K --action register-artifact --artifact-id "issue-54572" --artifact-kind "evidence_receipt" \
@@ -60,6 +65,21 @@ $K --action record-decision --decision-id "d2" \
 # --- 5. Export + validate ---
 $K --action export-ceg --output "$DIR/conversion-54572-ceg.json"
 $K --action export-decisions --output "$DIR/conversion-54572-decisions.json"
+
+# Neutralize machine-specific absolute paths in the public export: the ledger
+# records locators as absolute filesystem paths; the committed copy must not.
+python3 - "$DIR" "$ROOT" <<'PY'
+import json, pathlib, sys
+outdir, root = pathlib.Path(sys.argv[1]), sys.argv[2]
+for name in ("conversion-54572-ceg.json", "conversion-54572-decisions.json"):
+    f = outdir / name
+    if not f.exists():
+        continue
+    s = f.read_text(encoding="utf-8")
+    s2 = s.replace(root, "<workspace>/repos/the-elephant")
+    if s2 != s:
+        f.write_text(s2, encoding="utf-8")
+PY
 CEG_VALID=$($K --action validate-ceg | python3 -c "import json,sys; print(json.load(sys.stdin).get('valid'))")
 DEC_VALID=$($K --action validate-decisions | python3 -c "import json,sys; print(json.load(sys.stdin).get('valid'))")
 

@@ -26,10 +26,10 @@ MAP = Path(os.environ.get("ELEPHANT_PROCESS_MAP", str(ROOT.parent.parent / "drop
 LP_EDGES = [
     ("Customer Obsession",
      "names who is hurt and what they need — the people waiting in the queue",
-     [r"people", r"waiting", r"author", r"queue", r"room"]),
+     [r"people", r"waiting", r"the people"]),
     ("Ownership",
      "owns the whole outcome — the elephant is owned, not borrowed",
-     [r"own", r"owned", r"home", r"strategy", r"machine"]),
+     [r"owned", r"strategy"]),
     ("Dive Deep",
      "every number bound to a receipt — no metric without its source",
      [r"82,623", r"29,592", r"34,273", r"20,081", r"60,600", r"receipt", r"kernel-checked"]),
@@ -73,7 +73,9 @@ def main() -> int:
     reply_text = REPLY.read_text(encoding="utf-8")
     map_text = MAP.read_text(encoding="utf-8")
     combined = reply_text + "\n" + map_text
-
+    if re.search(r"none of these actions occurred|no such action|not performed|did not occur|was never (?:done|run|executed|measured|verified)", combined, re.I):
+        print("LP-loop check \u2014 DENIED: the reply explicitly negates the checklist. PASS is impossible.")
+        return 2
     fired = 0
     results = []
     for name, behavior, patterns in LP_EDGES:

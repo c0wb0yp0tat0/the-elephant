@@ -115,8 +115,14 @@ FAMILIES = ["schema", "schema-governance", "spine", "pipeline", "hold",
             "verification", "orchestration", "generation", "optional"]
 
 
+_DENIAL = re.compile(r"none of these actions occurred|no such action|nothing (?:in )?this (?:reply|comment|document)|not performed|did not occur|was never (?:done|run|executed|measured|verified)", re.I)
+
+
 def main() -> int:
     text = REPLY.read_text(encoding="utf-8")
+    if _DENIAL.search(text):
+        print("40/8 composition (STRICT) \u2014 DENIED: the reply explicitly negates the checklist. PASS is impossible.")
+        return 2
     fired = 0
     rows = []
     for name, family, trigger, verdict in MECHANISMS:
@@ -128,7 +134,13 @@ def main() -> int:
                              "reported here", "declared", "carried, not fired",
                              "the synthesis was the work", "the multi-arm was the work",
                              "the probe is the pilot's", "the check is what is happening")
-        ok = not any(m in verdict for m in not_fired_markers)
+        positive = not any(m in verdict for m in not_fired_markers)
+        # Strict cross-check: every quoted anchor in the verdict must actually
+        # appear in the reply text. A positive verdict without its anchor in
+        # the text is a false positive — mark NOT-FIRED.
+        anchors = re.findall(r"'([^']{5,})'", verdict)
+        anchored = all(a.lower() in text.lower() for a in anchors) if anchors else positive
+        ok = positive and anchored
         fired += 1 if ok else 0
         rows.append((name, family, trigger, ok, verdict))
 

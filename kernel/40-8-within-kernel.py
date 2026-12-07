@@ -15,10 +15,23 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import os
 from pathlib import Path
+def _strict_count() -> str:
+    """Measured strict-composition count from 40-8-reply-strict.py, or '?' when unavailable."""
+    try:
+        out = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve().parent / "40-8-reply-strict.py")],
+            capture_output=True, text=True, timeout=120,
+        )
+        m = re.search(r"([0-9]+)/40", out.stdout)
+        return m.group(1) if m else "?"
+    except Exception:
+        return "?"
+
 
 ROOT = Path(__file__).resolve().parents[1]
 ARK = os.environ.get("ARK", str(ROOT.parent / "academic-research-kernel" / ".venv" / "bin" / "academic-research-kernel"))
@@ -128,7 +141,7 @@ def main() -> int:
 
     # Stage 4: the composition decision
     run("--action", "record-decision", "--decision-id", "d1",
-        "--title", "The reply fires 26/40 mechanisms; 14 fire in the work it reports, not in the comment",
+        "--title", f"The reply fires {_strict_count()}/40 mechanisms measured by the strict cross-check; the rest fire in the work it reports, not in the comment",
         "--rationale", "Evidence-driven: 26 presence quotes, 14 absence scans, each claim bound to its own anchor",
         "--status", "active", "--verdict", "positive")
 
@@ -140,7 +153,7 @@ def main() -> int:
     print(f"CEG valid: {ceg.get('valid')}")
     print(f"Decisions valid: {dec.get('valid')}")
     if ceg.get("valid") and dec.get("valid"):
-        print("40/8 WITHIN KERNEL (evidence-bound): PASS — 26/40 fired by the reply, 14 by the work it reports")
+        print(f"40/8 WITHIN KERNEL (evidence-bound): PASS — {_strict_count()}/40 fired by the reply, the rest by the work it reports")
         return 0
     print("40/8 WITHIN KERNEL: FAIL", file=sys.stderr)
     return 1

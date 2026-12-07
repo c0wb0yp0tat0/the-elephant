@@ -23,7 +23,7 @@ MECHANISMS = [
     ("Schema envelope", "schema", [r"old way", r"record, the receipts", r"no theater"]),
     ("Two-way door", "schema-governance", [r"reversible", r"two-way", r"supplemental by design"]),
     ("Cynefin context gate", "schema-governance", [r"queue with no owner", r"recognition", r"not denial"]),
-    ("Rollback-note debt ledger", "schema-governance", [r"on the record", r"open", r"status"]),
+    ("Rollback-note debt ledger", "schema-governance", [r"on the record", r"sync gaps?"]),
     # spine family
     ("Context sensing", "spine", [r"sat down with the live record", r"measured"]),
     ("Optionality", "spine", [r"bounded", r"reversible", r"if the human never gets to a batch"]),
@@ -39,7 +39,7 @@ MECHANISMS = [
     ("Standardize and hold", "hold", [r"shape", r"standard", r"the shape we will build to"]),
     ("Poka-Yoke", "hold", [r"fail-closed", r"guard", r"never the reverse"]),
     ("Transactive memory", "hold", [r"kvnloo", r"xngg1021", r"3oltan-seo"]),
-    ("Team mental models", "hold", [r"the room", r"everyone", r"we"]),
+    ("Team mental models", "hold", [r"the room", r"everyone", r"shared model"]),
     ("Pre-mortem", "hold", [r"if the human never gets to a batch", r"what it cost"]),
     ("A3", "hold", [r"root cause", r"the record", r"the receipts"]),
     ("Improvement Kata", "hold", [r"measured answer", r"iterations", r"next one"]),
@@ -69,12 +69,23 @@ MECHANISMS = [
     ("Multi-arm cold-held synthesis", "optional", [r"cold", r"reruns", r"cross-check"]),
 ]
 
+
+_DENIAL = re.compile(
+    r"none of these actions occurred|no such action|nothing (?:in )?this "
+    r"(?:reply|comment|document)|not performed|did not occur|was never "
+    r"(?:done|run|executed|measured|verified)",
+    re.I,
+)
+
 FAMILIES = ["schema", "schema-governance", "spine", "pipeline", "hold",
             "verification", "orchestration", "generation", "optional"]
 
 
 def main() -> int:
     text = REPLY.read_text(encoding="utf-8")
+    if _DENIAL.search(text):
+        print("40/8 composition \u2014 DENIED: the reply explicitly negates the checklist (no action/verification occurred). PASS is impossible.")
+        return 2
     fired = 0
     rows = []
     for name, family, patterns in MECHANISMS:

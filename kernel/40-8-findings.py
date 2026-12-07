@@ -13,11 +13,24 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import os
+def _strict_count() -> str:
+    """Measured strict-composition count from 40-8-reply-strict.py, or '?' when unavailable."""
+    try:
+        out = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve().parent / "40-8-reply-strict.py")],
+            capture_output=True, text=True, timeout=120,
+        )
+        m = re.search(r"([0-9]+)/40", out.stdout)
+        return m.group(1) if m else "?"
+    except Exception:
+        return "?"
+
 
 ROOT = Path(__file__).resolve().parents[1]
 ARK = os.environ.get("ARK", str(ROOT.parent / "academic-research-kernel" / ".venv" / "bin" / "academic-research-kernel"))
@@ -146,7 +159,7 @@ def main() -> int:
 
     # Stage 4: the composition decision — findings framing
     run("--action", "record-decision", "--decision-id", "d1",
-        "--title", "26/40 mechanisms fire in the reply; 14 are dormant in the reply and fire in the work it reports — recorded as findings, not failures",
+        "--title", f"{_strict_count()}/40 mechanisms fire in the reply (measured by the strict cross-check); the rest are dormant in the reply and fire in the work it reports — recorded as findings, not failures",
         "--rationale", "Doctrine: a dormant mechanism is a finding, not a reason to manufacture a positive result. Each dormant mechanism names its home.",
         "--status", "active", "--verdict", "positive")
 

@@ -10,6 +10,8 @@ ARK="${ARK:-$REPOS/academic-research-kernel/.venv/bin/academic-research-kernel}"
 DB="$DIR/40-8-within-kernel-ledger.db"
 K="$ARK ledger --db $DB"
 NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+STRICT_N="$(python3 "$DIR/40-8-reply-strict.py" 2>/dev/null | sed -n 's/^.*[^0-9]\([0-9][0-9]*\)\/40.*$/\1/p' | head -1)"
+STRICT_N="${STRICT_N:-?}"
 rm -f "$DB"
 
 sha() { sha256sum "$1" | cut -d' ' -f1; }
@@ -234,7 +236,7 @@ $K --action add-claim --claim-id "m-synthesis" --claim-type "fact" \
 
 # --- Stage 4: the composition decision ---
 $K --action record-decision --decision-id "d1" \
-  --title "The reply fires 26/40 mechanisms; 14 fire in the work it reports, not in the comment" \
+  --title "The reply fires $STRICT_N/40 mechanisms measured by the strict cross-check; the rest fire in the work it reports, not in the comment" \
   --rationale "Strict reading against CATALOG.md triggers: a report of a run does not fire the run's mechanisms; the two claims are stated separately" \
   --status "active" --verdict "positive"
 
@@ -247,7 +249,7 @@ DEC_VALID=$($K --action validate-decisions | python3 -c "import json,sys; print(
 echo "CEG valid: $CEG_VALID"
 echo "Decisions valid: $DEC_VALID"
 if [ "$CEG_VALID" = "True" ] && [ "$DEC_VALID" = "True" ]; then
-  echo "40/8 WITHIN KERNEL: PASS — 26/40 fired by the reply, 14 fired by the work it reports"
+  echo "40/8 WITHIN KERNEL: PASS — $STRICT_N/40 fired by the reply, the rest fired by the work it reports"
   exit 0
 else
   echo "40/8 WITHIN KERNEL: FAIL"

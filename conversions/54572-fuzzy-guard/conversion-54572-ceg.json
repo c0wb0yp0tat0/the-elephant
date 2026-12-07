@@ -1,7 +1,7 @@
 {
   "protocol": "claim-evidence-graph-1.0",
-  "graph_id": "ceg-efd49cb7dcd5ee9e",
-  "graph_digest": "efd49cb7dcd5ee9ecd37a9c22fb983e76145b9adddbcd0435c8cc7e2e2504e0a",
+  "graph_id": "ceg-aea91235512b8735",
+  "graph_digest": "aea91235512b8735c1cb2c7dc9834509d760289b77d53e5d46eb91bf43594f61",
   "claims": [
     {
       "id": "c1",
@@ -39,9 +39,9 @@
   ],
   "evidence_anchors": [
     {
-      "id": "ev-cdb683a37d6d0ac8cb45",
+      "id": "ev-e9fda95457cdb4a06484",
       "anchor_type": "evidence_receipt",
-      "locator": "<workspace>/repos/the-elephant/conversions/conversions/54572-fuzzy-guard/fuzzy_guard_core.py",
+      "locator": "<workspace>/repos/the-elephant/conversions/54572-fuzzy-guard/fuzzy_guard_core.py",
       "metadata": {
         "artifact_id": "issue-54572",
         "artifact_provenance_tier": "external_unverified",
@@ -49,9 +49,9 @@
       }
     },
     {
-      "id": "ev-66f2148608106e66a4fb",
+      "id": "ev-69535db0356c5a0d5503",
       "anchor_type": "evidence_receipt",
-      "locator": "<workspace>/repos/the-elephant/conversions/conversions/54572-fuzzy-guard/fuzzy_guard_core.py",
+      "locator": "<workspace>/repos/the-elephant/conversions/54572-fuzzy-guard/fuzzy_guard_core.py",
       "metadata": {
         "artifact_id": "pr-54575",
         "artifact_provenance_tier": "external_unverified",
@@ -59,9 +59,9 @@
       }
     },
     {
-      "id": "ev-54eae1bd6d0b8df709c2",
+      "id": "ev-806b94ffa7c58f752b8b",
       "anchor_type": "evidence_receipt",
-      "locator": "<workspace>/repos/the-elephant/conversions/conversions/54572-fuzzy-guard/test_fuzzy_guard.py",
+      "locator": "<workspace>/repos/the-elephant/conversions/54572-fuzzy-guard/test_fuzzy_guard.py",
       "metadata": {
         "artifact_id": "conv-54572",
         "artifact_provenance_tier": "external_unverified",
@@ -71,7 +71,7 @@
   ],
   "support_edges": [
     {
-      "evidence_id": "ev-cdb683a37d6d0ac8cb45",
+      "evidence_id": "ev-e9fda95457cdb4a06484",
       "claim_id": "c1",
       "support_status": "supported",
       "metadata": {
@@ -82,7 +82,7 @@
       }
     },
     {
-      "evidence_id": "ev-66f2148608106e66a4fb",
+      "evidence_id": "ev-69535db0356c5a0d5503",
       "claim_id": "c2",
       "support_status": "supported",
       "metadata": {
@@ -93,7 +93,7 @@
       }
     },
     {
-      "evidence_id": "ev-54eae1bd6d0b8df709c2",
+      "evidence_id": "ev-806b94ffa7c58f752b8b",
       "claim_id": "c3",
       "support_status": "supported",
       "metadata": {
