@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-07T20:45:13Z",
+  "generated_at": "2026-12-07T20:47:39Z",
   "files": {
     ".github/workflows/backlog-watch.yml": "876778879a27b840ecc48dc39b7b00fe528267b8727f403912d6d2f9c7c9f8ef",
     ".github/workflows/pin-check.yml": "edde405dbe471cb79d8c0768d3697c82bcdf01ed6640cac42b542a83c30a7ca4",
@@ -31,7 +31,7 @@
     "proto/fams/host.py": "88f1e594a6e3ec49f91e4ccd62d4549eae98dbef7021a4d2703f80d937bd53ac",
     "proto/fams/index.py": "246878d84b52ac262051c9b0738fc0d9618d4f8b4d746401abbd994b54df3e83",
     "proto/fams/retrieval.py": "fb4c984f7a688af03705883fbb9f1a9601c9986b57eac7297b925a46dc309a05",
-    "proto/test_proto.py": "9afcb1c0dea194f0f9fa43d07b4c3b686f760e492cfe279e2c1601e1cfdb26e8",
+    "proto/test_proto.py": "3c70d206f320767a6a4f9b1a97a8a3098d0e953fd03f412de42f02a52c26e1dd",
     "render_site.py": "6bbcf8cdda0f2af2a191475ae0599ce8600f0db4d47d6f43e281d7751f4c10e7"
   }
 }

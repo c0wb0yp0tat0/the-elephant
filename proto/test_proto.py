@@ -467,25 +467,23 @@ def test_failure_index_cross_thread_visibility():
     """Rows added by one worker must be visible to another (shared connection)."""
     import threading
     idx = FailureIndex()
-    barrier = threading.Barrier(2)
+    start = threading.Barrier(3)  # main + both workers
+    done = threading.Barrier(3)   # both adds committed before any cross-search
     seen = {}
 
-    def worker_a():
-        barrier.wait()
-        idx.add("thread-a: boom [Errno 2]", "fix-a", "u", "a")
-        seen["a"] = idx.search("thread-a") != []
+    def worker(tag, sig, other):
+        start.wait()
+        idx.add(sig, "fix-" + tag, "u", tag)
+        done.wait()
+        seen[tag] = idx.search(other) != []
 
-    def worker_b():
-        barrier.wait()
-        idx.add("thread-b: crash [Errno 28]", "fix-b", "u", "b")
-        # The old per-thread :memory: design returned [] here.
-        seen["b"] = idx.search("thread-a") != []
-        seen["c"] = idx.search("thread-b") != []
-
-    t1 = threading.Thread(target=worker_a)
-    t2 = threading.Thread(target=worker_b)
-    t1.start(); t2.start(); t1.join(); t2.join()
-    assert seen == {"a": True, "b": True, "c": True}
+    t1 = threading.Thread(target=worker, args=("a", "thread-a: boom [Errno 2]", "thread-b"))
+    t2 = threading.Thread(target=worker, args=("b", "thread-b: crash [Errno 28]", "thread-a"))
+    t1.start(); t2.start()
+    start.wait()
+    done.wait()  # both inserts are committed before the cross-thread searches run
+    t1.join(); t2.join()
+    assert seen == {"a": True, "b": True}
     # And a post-hoc lookup from the main thread sees both rows.
     assert len(idx.lookup("thread-a: boom [Errno 2]")) == 1
     assert len(idx.lookup("thread-b: crash [Errno 28]")) == 1
