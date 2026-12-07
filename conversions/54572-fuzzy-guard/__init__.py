@@ -1,34 +1,29 @@
-"""fuzzy_guard - Hermes plugin entry point for the wrong-region patch guard.
+"""fuzzy-guard — Hermes plugin entry point for replace-mode patch preflight (Option 1).
 
-The core (fuzzy_guard_core.py) is pure stdlib and host-free; the adapter
-(hermes_adapter.py) is the only file that knows the patch-tool surface.
-register(ctx) binds the adapter to the pre_tool_call hook: when a pending
-patch call carries the fuzzy-path fields (strategy, matches, content,
-old_string), the guard drops matches below the content floor before the tool
-applies the edit. Without those fields the hook is a no-op - the guard never
-blocks what it cannot inspect.
+``register(ctx)`` binds ``on_pre_tool_call`` to Hermes's ``pre_tool_call``
+hook. For replace-mode ``patch`` calls (``path`` + ``old_string``), the hook
+re-reads the target file on disk, allows unique exact matches (or ``>= 1`` when
+``replace_all`` is true) and unique structure-preserving whitespace-only matches,
+and blocks all other replace-mode calls with Hermes's real veto directive
+``{"action": "block", "message": ...}`` before Hermes's fuzzy fallback
+(issue #54572) can run. V4A ``patch`` calls, unknown shapes, and
+missing/unreadable files pass through and log once per reason; non-``patch``
+tools pass through silently.
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
-try:
-    from .hermes_adapter import apply_guard  # loaded as a plugin package
-except ImportError:  # pragma: no cover - pytest collects the package flat
-    from hermes_adapter import apply_guard
+from .hermes_adapter import apply_guard, preflight_patch_call
+
+__all__ = ["apply_guard", "on_pre_tool_call", "preflight_patch_call", "register"]
 
 
-def on_pre_tool_call(tool_name: str = "", args: Optional[dict] = None, **_) -> Optional[dict]:
-    """pre_tool_call consumer: content-floor the fuzzy path, if this call has one."""
-    if not isinstance(args, dict):
-        return None
-    strategy = args.get("strategy")
-    matches = args.get("matches")
-    content = args.get("content")
-    old_string = args.get("old_string")
-    if strategy is None or matches is None or content is None or old_string is None:
-        return None
-    return {**args, "matches": apply_guard(strategy, matches, content, old_string)}
+def on_pre_tool_call(
+    tool_name: str = "", args: Optional[dict[str, Any]] = None, **_
+) -> Optional[dict[str, str]]:
+    """pre_tool_call consumer: Option 1 preflight for replace-mode patch."""
+    return preflight_patch_call(tool_name=tool_name, args=args)
 
 
 def register(ctx) -> None:
