@@ -2,21 +2,36 @@
   "baseline": false,
   "changes": [
     {
+      "from": [
+        "P3",
+        "tool/memory",
+        "type/feature"
+      ],
+      "number": 164017,
+      "to": [
+        "P3",
+        "area/sessions",
+        "tool/memory",
+        "type/feature"
+      ],
+      "type": "labels"
+    },
+    {
       "from": 2,
-      "number": 164855,
-      "preview": "/review fix pushed (head `bd332fb5`):\n\n1. **`error_classifier.py`: explicit `context_window_exceeded` code lost to generic `INVALID_REQUEST_BODY` wording** \u2192 VALID, fixed in `bd332fb5`: the overflow-code check now precedes the malformed-bod",
+      "number": 164017,
+      "preview": "Re-pinned to `9ae545d998f07e30bb096cc51e1566a62a51f3f6` (was `f23d401`) and re-ran `hermes plugins validate` at that commit \u2014 passes, rule-9 warning lines unchanged.\n\nDelta since the last review (`f23d401 \u2192 9ae545d`):\n- `desktop/plugin.js` ",
       "to": 3,
       "type": "comments",
-      "user": "teknium1"
+      "user": "Efendiminati"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T11:32:44Z",
+  "generated_at": "2026-12-07T12:04:26Z",
   "item_count": 71,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "25 passed in 0.14s"
+      "signal": "25 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -28,6 +43,6 @@
     }
   },
   "search_count": 14,
-  "sha256": "9fe171af604df828c77546c7170c1ef6ba97a0cf93828f0cab1223b8415eb91a",
+  "sha256": "d4743dffe353bfe0238f76b29453247b3aa092f0cedfa5e059edf831a75c5530",
   "tracked_count": 10
 }
