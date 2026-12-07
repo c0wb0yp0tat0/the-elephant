@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — 2026-12-07T05:04:16Z</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — 2026-12-07T06:50:55Z</title><style>
 :root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
 @media (prefers-color-scheme: light) {
   :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
@@ -27,24 +27,23 @@ img { max-width:100%; }
 .dirlist { list-style:none; padding:0; }
 .dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
-</style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — 2026-12-07T05:04:16Z</h1>
-<p><strong>2 change(s)</strong> across 69 tracked items.</p>
+</style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — 2026-12-07T06:50:55Z</h1>
+<p><strong>2 change(s)</strong> across 70 tracked items.</p>
 <ul>
-<li><a href="https://github.com/NousResearch/hermes-agent/issues/165237">#165237</a> comments 0→1 — <strong>potoior</strong>: Fix implemented, tested, and pushed to my fork — this account is at the repo's open-PR ceiling, so this is a handoff; the command to open it is at the end.</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/165359">#165359</a> new in scope: [Bug]: Desktop transcript reads the stored (ancestor) session id forever — long-running chats freeze at pre-compaction content after restart</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/165359">#165359</a> comment created — <strong>rickchangtw</strong> Additional data point from the same environment (author follow-up): the desktop sidebar compounds the freeze, because the sessions list API (<code>hermes_cli/web_routers/sessions.py</code>, ~line 408) returns the <code>sessions.title</code> column and never `dis</li>
 </ul>
-<p><strong>Branch:</strong> <code>potoior:fix/165237-catalog-fallback-warning-forkbase</code> (commit `620554d
-- <a href="https://github.com/NousResearch/hermes-agent/issues/165277">#165277</a> comments 0→1 — <strong>phaladamou</strong>: I'd like to take this. Plan: implement the proposed positional anchoring at the four table sites (line-start matching for the end marker + delimiter in _strip_summary_prefix and micro_compaction, last occurrence in the carrier check), with </p>
 <h2>Rig receipts</h2>
 <ul>
 <li><code>read-restore</code> exit=0 — RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9</li>
 <li><code>wasi-case-table</code> exit=0 — RESULT: CASE-TABLE-PASS</li>
-<li><code>proto</code> exit=0 — 25 passed in 0.13s</li>
+<li><code>proto</code> exit=0 — 25 passed in 0.17s</li>
 </ul>
 <h2>Verification card</h2>
 <ul>
 <li>40/8 composition: <strong>40/40 fired</strong> (<code>run-record.md</code>)</li>
 <li>Kernel: CEG <strong>valid</strong>, decisions <strong>valid</strong> (1 decisions / 1 events)</li>
-<li>Digest sha256: <code>aba193db94ea86d4…</code></li>
+<li>Digest sha256: <code>68a09a031c2ccee5…</code></li>
 </ul>
 <p><em>Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.</em></p>
 <p>@c0wb0yp0tat0</p></article></main></body></html>
