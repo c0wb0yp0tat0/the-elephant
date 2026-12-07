@@ -66,19 +66,20 @@ def measure(comment_path: Path) -> dict:
 def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict) -> None:
     db = ROOT / "bot" / "ledger.db"
     short = sha[:12]
+    payload = json.dumps({"expression": "sha256 of the comment body", "result": sha,
+                          "verified": True, "backend": "sha256sum",
+                          "inputs": {k: f"{v['exit']}: {v['signal']}" for k, v in measurements.items()}})
     def run(*a):
         subprocess.run([ARK, "ledger", "--db", str(db), *a], check=True, capture_output=True, text=True, timeout=180)
     try:
         run("--action", "register-artifact", "--artifact-id", f"comment-{short}", "--artifact-kind", "computation_artifact",
-            "--locator", url, "--payload-json", "{}")
-    except subprocess.CalledProcessError:
-        print(f"[kernel] {short} already recorded — refusing to re-record or re-post")
-        raise SystemExit(2)
-    run("--action", "register-artifact", "--artifact-id", f"comment-{short}", "--artifact-kind", "computation_artifact",
-        "--locator", url,
-        "--payload-json", json.dumps({"expression": "sha256 of the comment body", "result": sha,
-                                      "verified": True, "backend": "sha256sum",
-                                      "inputs": {k: f"{v['exit']}: {v['signal']}" for k, v in measurements.items()}}))
+            "--locator", url, "--payload-json", payload)
+    except subprocess.CalledProcessError as e:
+        err = (e.stderr or e.stdout or "").lower()
+        if "collision" in err or "already exists" in err or "unique" in err:
+            print(f"[kernel] {short} already recorded — refusing to re-record or re-post")
+            raise SystemExit(2)
+        raise
     run("--action", "add-claim", "--claim-id", f"c-{short}", "--claim-type", "decision",
         "--locator", url, "--stance", "supports", "--text", f"Comment {short} measured and recorded before posting.",
         "--artifact-id", f"comment-{short}")
