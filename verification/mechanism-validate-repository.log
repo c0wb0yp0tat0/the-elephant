@@ -1,1 +1,0 @@
-FAIL: runs/background-review-72269-20261205 failed artifact validation: FAIL: missing required files: <workspace>/repos/the mechanism catalog/runs/background-review-72269-20261205/workers/worker-1/artifact.md, <workspace>/repos/the mechanism catalog/runs/background-review-72269-20261205/workers/worker-1/summary.md
