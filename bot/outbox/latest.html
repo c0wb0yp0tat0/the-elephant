@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — 2026-12-07T17:32:45Z</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — 2026-12-07T18:04:25Z</title><style>
 :root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
 @media (prefers-color-scheme: light) {
   :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
@@ -27,23 +27,23 @@ img { max-width:100%; }
 .dirlist { list-style:none; padding:0; }
 .dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
-</style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — 2026-12-07T17:32:45Z</h1>
-<p><strong>1 change(s)</strong> across 73 tracked items.</p>
+</style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — 2026-12-07T18:04:25Z</h1>
+<p><strong>2 change(s)</strong> across 73 tracked items.</p>
 <ul>
-<li><a href="https://github.com/NousResearch/hermes-agent/issues/165607">#165607</a> comments 0→1 — <strong>Cemilcanoz</strong>: Hi! I looked into how <code>detect_local_server_type()</code> and <code>_query_local_context_length_uncached()</code> interact here and have a targeted fix.</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/165634">#165634</a> issue opened — <strong>emmagine79</strong> </li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/165607">#165607</a> comments 1→2 — <strong>macrint</strong>: Good question — and on my setup the answer is <strong>yes, it triggers a swap</strong>. My router is llama-swap <strong>v260</strong> (<code>/api/version</code> → commit <code>fcefa7b</code>, which is exactly the upstream v260 tag commit). <code>autoload</code> handling only landed in <strong>v272</strong> (PR </li>
 </ul>
-<p>To avoid changing <code>detect_local_server_type()</code> or adding probe traffic for proxies that already report t</p>
 <h2>Rig receipts</h2>
 <ul>
 <li><code>read-restore</code> exit=0 — RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9</li>
 <li><code>wasi-case-table</code> exit=0 — RESULT: CASE-TABLE-PASS</li>
-<li><code>proto</code> exit=0 — 25 passed in 0.24s</li>
+<li><code>proto</code> exit=0 — 25 passed in 0.16s</li>
 </ul>
 <h2>Verification card</h2>
 <ul>
 <li>40/8 composition: <strong>40/40 fired</strong> (<code>run-record.md</code>)</li>
 <li>Kernel: CEG <strong>valid</strong>, decisions <strong>valid</strong> (1 decisions / 1 events)</li>
-<li>Digest sha256: <code>018b9c2d703a1742…</code></li>
+<li>Digest sha256: <code>87706605615024ab…</code></li>
 </ul>
 <p><em>Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.</em></p>
 <p>@c0wb0yp0tat0</p></article></main></body></html>
