@@ -2,21 +2,35 @@
   "baseline": false,
   "changes": [
     {
-      "from": 1,
+      "number": 165607,
+      "state": "open",
+      "title": "Context-length auto-detection fails behind llama-swap-style routers: bare /props 404s without a model param, so the llama.cpp probe never runs (256K fallback)",
+      "type": "new"
+    },
+    {
+      "action": "opened",
+      "event": "issue",
+      "number": 165607,
+      "title": "Context-length auto-detection fails behind llama-swap-style routers: bare /props 404s without a model param, so the llama.cpp probe never runs (256K fallback)",
+      "type": "activity",
+      "user": "macrint"
+    },
+    {
+      "from": 2,
       "number": 165047,
-      "preview": "Thank you for the detailed implementation-level review and the reproducible test matrix. I appreciate that you executed the real adapter paths against `origin/main` and isolated the cache writes in a temporary Hermes home. This is exactly t",
-      "to": 2,
+      "preview": "One deployment clarification from an operator running Hermes with isolated execution profiles:\n\nThe Docker Compose bind mount discussed above describes the upstream **\"Hermes itself running in Docker\"** deployment. It should not be conflate",
+      "to": 3,
       "type": "comments",
       "user": "Namsaraev"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T15:33:06Z",
-  "item_count": 71,
+  "generated_at": "2026-12-07T16:04:14Z",
+  "item_count": 72,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "25 passed in 0.16s"
+      "signal": "25 passed in 0.11s"
     },
     "read-restore": {
       "exit": 0,
@@ -27,7 +41,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 14,
-  "sha256": "261d4138c980921a079a188691bb823f7a19f4f279bfacd91470836e635b2238",
+  "search_count": 15,
+  "sha256": "efa3cf7dd01ac7cdd03666e36068178788a5604ea8f360388fdaae5387480465",
   "tracked_count": 10
 }
