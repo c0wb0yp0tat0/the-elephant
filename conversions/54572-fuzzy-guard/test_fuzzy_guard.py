@@ -19,8 +19,11 @@ Covers:
 from __future__ import annotations
 
 import importlib.util
+import logging
 import sys
+import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -51,8 +54,10 @@ _ADAPTER = sys.modules[f"{_PKG.__name__}.hermes_adapter"]
 FUZZY_CONTENT_FLOOR = _CORE.FUZZY_CONTENT_FLOOR
 SIMILARITY_STRATEGIES = _CORE.SIMILARITY_STRATEGIES
 _norm = _CORE._norm
+find_whitespace_only_matches = _CORE.find_whitespace_only_matches
 guard_matches = _CORE.guard_matches
 normalized_similarity = _CORE.normalized_similarity
+_reset_passthrough_log_state = _ADAPTER._reset_passthrough_log_state
 apply_guard = _ADAPTER.apply_guard
 preflight_patch_call = _ADAPTER.preflight_patch_call
 on_pre_tool_call = _PKG.on_pre_tool_call
@@ -250,6 +255,9 @@ def test_counterexample_string_literal_inner_whitespace_conflated_to_one():
     [
         ("first-line-indent-empty-blank", "tick()\nreset()\n", "\n    tick()\nreset()\n\n"),
         ("first-line-indent-ws-blank", "tick()\nreset()\n", "   \n    tick()\nreset()\n  \n"),
+        ("first-line-indent-two-line", "tick()\nreset()\n", "    tick()\nreset()\n"),
+        ("single-line-indent-mismatch", "tick()\n", "    tick()"),
+        ("single-line-tab-vs-space", "    tick()\n", "\ttick()"),
         ("first-line-indent-in-block", "if ok:\n    tick()\nreset()\n", "if ok:\ntick()\nreset()\n"),
         ("polarity-flip-if-ok", SIX_LINE_IF_OK, SIX_LINE_IF_NOT_OK),
         ("operator-flip-eq-ne", SIX_LINE_EQ_2, SIX_LINE_NE_2),
@@ -272,12 +280,112 @@ def test_preflight_blocks_every_counterexample(tmp_path, name, file_content, old
     assert isinstance(directive, dict), f"{name}: expected block directive, got {directive!r}"
     assert directive.get("action") == "block"
     assert isinstance(directive.get("message"), str) and directive["message"]
-    assert "no exact match" in directive["message"]
+    assert "[fuzzy-guard]" in directive["message"]
+    assert "no exact or structure-preserving whitespace-only match" in directive["message"]
     # Also verify __init__.on_pre_tool_call routes identically.
     assert on_pre_tool_call(
         tool_name="patch",
         args={"path": str(target), "old_string": old_string, "new_string": "# replaced\n"},
     ) == directive
+
+
+# --- Option 1 structure-preserving whitespace-only matching ---
+
+
+@pytest.mark.parametrize(
+    "name,file_content,old_string",
+    [
+        (
+            "global-4-to-2-reindent",
+            "def foo():\n    x = 1\n    y = 2\n    return x + y\n",
+            "def foo():\n  x = 1\n  y = 2\n  return x + y",
+        ),
+        (
+            "uniform-indent-shift",
+            "class C:\n    def foo():\n        x = 1\n        y = 2\n",
+            "def foo():\n    x = 1\n    y = 2",
+        ),
+        (
+            "multi-level-4-to-2-reindent",
+            "if a:\n    if b:\n        do_x()\n    do_y()\n",
+            "if a:\n  if b:\n    do_x()\n  do_y()",
+        ),
+        (
+            "tabs-vs-spaces-preserving-nesting",
+            "def f():\n    if ok:\n        return 1\n",
+            "def f():\n\tif ok:\n\t\treturn 1",
+        ),
+        (
+            "single-line-trailing-ws-and-crlf",
+            "if ok:\r\n    tick()   \r\n",
+            "    tick()",
+        ),
+    ],
+)
+def test_preflight_allows_structure_preserving_whitespace_only_drift(
+    tmp_path, name, file_content, old_string
+):
+    """Unique structure-preserving whitespace-only drift is allowed (Option 1)."""
+    target = tmp_path / f"{name}.py"
+    target.write_bytes(file_content.encode("utf-8"))
+
+    matches = find_whitespace_only_matches(file_content, old_string)
+    assert len(matches) == 1, f"{name}: expected 1 whitespace-only match, got {matches}"
+
+    assert preflight_patch_call(
+        "patch",
+        {"path": str(target), "old_string": old_string, "new_string": "# updated\n"},
+    ) is None
+
+
+def test_find_whitespace_only_matches_rejects_single_line_indent_change():
+    """find_whitespace_only_matches requires exact leading whitespace for 1-line snippets."""
+    assert find_whitespace_only_matches("    tick()\n", "tick()") == []
+    assert find_whitespace_only_matches("tick()\n", "    tick()") == []
+    assert find_whitespace_only_matches("    tick()\n", "  tick()") == []
+    assert find_whitespace_only_matches("    tick()\n", "\ttick()") == []
+    assert len(find_whitespace_only_matches("    tick()   \r\n", "    tick()")) == 1
+
+
+def test_preflight_whitespace_only_ambiguous_and_replace_all(tmp_path):
+    target = tmp_path / "dup_ws.py"
+    target.write_text(
+        "def a():\n    x = 1\n    return x\n\n"
+        "def a():\n    x = 1\n    return x\n",
+        encoding="utf-8",
+    )
+    old_ws = "def a():\n  x = 1\n  return x"
+    assert len(find_whitespace_only_matches(target.read_text(encoding="utf-8"), old_ws)) == 2
+
+    blocked = preflight_patch_call(
+        "patch",
+        {"path": str(target), "old_string": old_ws, "new_string": "pass", "replace_all": False},
+    )
+    assert isinstance(blocked, dict) and blocked["action"] == "block"
+    assert "matched 2 whitespace-only locations" in blocked["message"]
+
+    allowed = preflight_patch_call(
+        "patch",
+        {"path": str(target), "old_string": old_ws, "new_string": "pass", "replace_all": True},
+    )
+    assert allowed is None
+
+
+def test_preflight_blocks_whitespace_drift_when_structurally_different_copy_exists(tmp_path):
+    """If another region shares stripped lines with different indentation, force exact match."""
+    target = tmp_path / "mixed_indent.py"
+    target.write_text(
+        "if ok:\n    log()\n    transfer()\n\n"
+        "if ok:\n    log()\ntransfer()\n",
+        encoding="utf-8",
+    )
+    old_ws = "if ok:\n  log()\n  transfer()"
+    blocked = preflight_patch_call(
+        "patch",
+        {"path": str(target), "old_string": old_ws, "new_string": "pass", "replace_all": True},
+    )
+    assert isinstance(blocked, dict) and blocked["action"] == "block"
+    assert "differing indentation structure" in blocked["message"]
 
 
 # --- preflight_patch_call contract tests ---
@@ -339,3 +447,195 @@ def test_preflight_passes_through_v4a_non_patch_and_unreadable(tmp_path):
         "patch",
         {"path": str(bad_utf8), "old_string": "a", "new_string": "b"},
     ) is None
+
+
+# --- Log-once pass-through verification ---
+
+
+def test_passthrough_logs_once_per_reason(tmp_path, caplog):
+    """V4A, unknown shape, and unreadable file pass through and log exactly once each."""
+    _reset_passthrough_log_state()
+    v4a = {"patch": "*** Begin Patch\n*** Update File: a.py\n@@\n-a\n+b\n*** End Patch\n"}
+    missing = {"path": str(tmp_path / "does_not_exist.py"), "old_string": "a", "new_string": "b"}
+
+    with caplog.at_level(logging.INFO, logger=_ADAPTER.logger.name):
+        # Non-patch tool is silent (0 logs).
+        assert preflight_patch_call("read_file", {"path": str(tmp_path / "x.py")}) is None
+        assert caplog.records == []
+
+        # V4A called twice -> returns None both times, logs exactly once.
+        assert preflight_patch_call("patch", v4a) is None
+        assert preflight_patch_call("patch", v4a) is None
+        v4a_logs = [r for r in caplog.records if "(v4a_patch)" in r.getMessage()]
+        assert len(v4a_logs) == 1
+
+        # Unknown / incomplete shape called twice -> returns None both times, logs exactly once.
+        assert preflight_patch_call("patch", {"path": str(tmp_path / "a.py")}) is None
+        assert preflight_patch_call("patch", None) is None
+        unknown_logs = [r for r in caplog.records if "(unknown_shape)" in r.getMessage()]
+        assert len(unknown_logs) == 1
+
+        # Unreadable / missing file called twice -> returns None both times, logs exactly once.
+        assert preflight_patch_call("patch", missing) is None
+        assert preflight_patch_call("patch", missing) is None
+        unreadable_logs = [r for r in caplog.records if "(unreadable_file)" in r.getMessage()]
+        assert len(unreadable_logs) == 1
+
+        assert len(caplog.records) == 3
+
+
+# --- Explicit hook_contract tests (pytest -k hook_contract) ---
+
+
+def _assert_valid_pre_tool_call_return(result: Any) -> None:
+    """Hermes pre_tool_call hook contract validator."""
+    if result is None:
+        return
+    assert isinstance(result, dict), f"non-None hook return must be dict, got {type(result).__name__}"
+    action = result.get("action")
+    assert action in {"block", "approve", "modify"}, (
+        f"invalid pre_tool_call action {action!r} in {result!r}"
+    )
+    if action == "block":
+        msg = result.get("message")
+        assert isinstance(msg, str) and bool(msg.strip()), (
+            f"block directive requires non-empty string message, got {msg!r}"
+        )
+    elif action == "modify":
+        mod_args = result.get("args")
+        assert isinstance(mod_args, dict) and bool(mod_args), (
+            f"modify directive requires non-empty dict args, got {mod_args!r}"
+        )
+
+
+def test_hook_contract_all_call_shapes(tmp_path):
+    """Every non-None return from on_pre_tool_call conforms to Hermes's directive contract."""
+    target = tmp_path / "sample.py"
+    target.write_text(
+        "def foo():\n    x = 1\n    y = 2\n    return x + y\n\nDUP = 1\nDUP = 1\n",
+        encoding="utf-8",
+    )
+    bad_utf8 = tmp_path / "bad.bin"
+    bad_utf8.write_bytes(b"\xff\xfe\x00")
+
+    cases = [
+        ("read_file", {"path": str(target)}),
+        ("patch", None),
+        ("patch", {"path": str(target)}),
+        ("patch", {"patch": "*** Begin Patch\n*** Update File: a.py\n@@\n-a\n+b\n*** End Patch\n"}),
+        ("patch", {"path": str(tmp_path / "missing.py"), "old_string": "a", "new_string": "b"}),
+        ("patch", {"path": str(bad_utf8), "old_string": "a", "new_string": "b"}),
+        ("patch", {"path": str(target), "old_string": "    x = 1\n", "new_string": "    x = 2\n"}),
+        (
+            "patch",
+            {
+                "path": str(target),
+                "old_string": "def foo():\n  x = 1\n  y = 2\n  return x + y",
+                "new_string": "def foo():\n    return 3",
+            },
+        ),
+        (
+            "patch",
+            {
+                "path": str(target),
+                "old_string": "def foo():\n    x = 999\n    y = 2\n    return x + y",
+                "new_string": "# nope",
+            },
+        ),
+        (
+            "patch",
+            {
+                "path": str(target),
+                "old_string": "def foo():\n    x = 1\ny = 2\n    return x + y",
+                "new_string": "# dedent",
+            },
+        ),
+        ("patch", {"path": str(target), "old_string": "DUP = 1", "new_string": "DUP = 2"}),
+        (
+            "patch",
+            {"path": str(target), "old_string": "DUP = 1", "new_string": "DUP = 2", "replace_all": True},
+        ),
+    ]
+
+    saw_block = False
+    saw_none = False
+    for tool_name, args in cases:
+        result = on_pre_tool_call(tool_name=tool_name, args=args)
+        _assert_valid_pre_tool_call_return(result)
+        if result is None:
+            saw_none = True
+        elif result.get("action") == "block":
+            saw_block = True
+
+    assert saw_block and saw_none
+
+
+def test_hook_contract_validator_rejects_legacy_matches_dict():
+    """Contract validator explicitly rejects the legacy {**args, 'matches': []} dict."""
+    legacy_bad = {
+        "path": "foo.py",
+        "old_string": "a",
+        "new_string": "b",
+        "matches": [],
+    }
+    with pytest.raises(AssertionError):
+        _assert_valid_pre_tool_call_return(legacy_bad)
+    with pytest.raises(AssertionError):
+        _assert_valid_pre_tool_call_return({"action": "block", "message": ""})
+    with pytest.raises(AssertionError):
+        _assert_valid_pre_tool_call_return({"action": "block", "message": "   "})
+    with pytest.raises(AssertionError):
+        _assert_valid_pre_tool_call_return({"action": "unknown", "message": "x"})
+
+
+# --- 10 MB file timeout safety ---
+
+
+def test_preflight_10mb_file_timeout_safety(tmp_path):
+    """10 MB file preflight completes well under 2.0s (Hermes pre_tool_call timeout is 30s)."""
+    line = "    value_item_12345 = compute_something(arg_a, arg_b)\n"
+    tail = "def unique_tail_anchor():\n    result = 1\n    return result\n"
+    repeat_count = (10 * 1024 * 1024 // len(line)) + 1
+    big_content = (line * repeat_count) + tail
+    assert len(big_content.encode("utf-8")) >= 10 * 1024 * 1024
+
+    big_file = tmp_path / "big_10mb.py"
+    big_file.write_text(big_content, encoding="utf-8")
+
+    # 1. Exact match near end of file -> allowed fast.
+    t0 = time.perf_counter()
+    res_exact = on_pre_tool_call(
+        tool_name="patch",
+        args={"path": str(big_file), "old_string": tail, "new_string": "# updated\n"},
+    )
+    elapsed_exact = time.perf_counter() - t0
+    assert res_exact is None
+    assert elapsed_exact < 2.0, f"10 MB exact preflight took {elapsed_exact:.3f}s"
+
+    # 2. Structure-preserving whitespace-only match near end -> allowed fast.
+    t0 = time.perf_counter()
+    res_ws = on_pre_tool_call(
+        tool_name="patch",
+        args={
+            "path": str(big_file),
+            "old_string": "def unique_tail_anchor():\n  result = 1\n  return result",
+            "new_string": "# updated\n",
+        },
+    )
+    elapsed_ws = time.perf_counter() - t0
+    assert res_ws is None
+    assert elapsed_ws < 2.0, f"10 MB whitespace-only preflight took {elapsed_ws:.3f}s"
+
+    # 3. Worst-case non-match (anchor matches every line in 10 MB file, 2nd line misses) -> blocked fast.
+    t0 = time.perf_counter()
+    res_miss = on_pre_tool_call(
+        tool_name="patch",
+        args={
+            "path": str(big_file),
+            "old_string": "  value_item_12345 = compute_something(arg_a, arg_b)\n  never_present_line()",
+            "new_string": "# nope\n",
+        },
+    )
+    elapsed_miss = time.perf_counter() - t0
+    assert isinstance(res_miss, dict) and res_miss.get("action") == "block"
+    assert elapsed_miss < 2.0, f"10 MB worst-case non-match preflight took {elapsed_miss:.3f}s"
