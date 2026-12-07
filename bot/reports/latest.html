@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — 2026-12-07T08:04:31Z</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog watch — 2026-12-07T10:32:38Z</title><style>
 :root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
 @media (prefers-color-scheme: light) {
   :root { --bg:#f5f7fa; --card:#fff; --fg:#17202a; --muted:#5b6875; --line:#dfe5ec; --accent:#1861c9; }
@@ -27,30 +27,23 @@ img { max-width:100%; }
 .dirlist { list-style:none; padding:0; }
 .dirlist li { padding:8px 0; border-bottom:1px solid var(--line); }
 .dirlist .kind { color:var(--muted); font-size:.85em; margin-left:8px; }
-</style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — 2026-12-07T08:04:31Z</h1>
-<p><strong>3 change(s)</strong> across 71 tracked items.</p>
+</style></head><body><nav><a href="../../index.html">Home</a><a href="../../NAVIGATION.html">Map</a><a href="../../ANSWER.html">Answer</a><a href="../../PLAN.html">Plan</a><a href="../../run-record.html">Run record</a><a href="../../kernel/receipts.json.html">Receipts</a></nav><main><article><h1>Backlog watch — 2026-12-07T10:32:38Z</h1>
+<p><strong>2 change(s)</strong> across 71 tracked items.</p>
 <ul>
-<li><a href="https://github.com/NousResearch/hermes-agent/issues/165429">#165429</a> new in scope: Desktop renders a compacted (active=0) user message as a composer-styled card at the transcript tail</li>
-<li><a href="https://github.com/NousResearch/hermes-agent/issues/165429">#165429</a> comment created — <strong>yuhengliuleo</strong> ## Root cause found in localStorage</li>
-</ul>
-<p>Connected to the desktop renderer over CDP and scanned all 1,408 localStorage entries. The stale card's text was sitting in the <strong>pending-submission store</strong>, not in the transcript:</p>
-<p><code>``
-key:   hermes.des
-- [#165359](https://github.com/NousResearch/hermes-agent/issues/165359) comments 1→2 — **teknium1**: Checked this on current</code>main` in a live Desktop (redesigned shell, real gateway, real model). I could not reproduce it there:</p>
-<ul>
-<li><strong>Default in-place compaction:</strong> after <code>/compress</code>, one more turn, and an app restart, reopening the chat from</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164855">#164855</a> labels ['P2', 'area/compression', 'provider/openai', 'provider/other', 'type/bug'] → ['P2', 'area/compression', 'ci-reviewed', 'provider/openai', 'provider/other', 'type/bug']</li>
+<li><a href="https://github.com/NousResearch/hermes-agent/issues/164855">#164855</a> updated 2026-12-07T10:21:06Z</li>
 </ul>
 <h2>Rig receipts</h2>
 <ul>
 <li><code>read-restore</code> exit=0 — RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9</li>
 <li><code>wasi-case-table</code> exit=0 — RESULT: CASE-TABLE-PASS</li>
-<li><code>proto</code> exit=0 — 25 passed in 0.10s</li>
+<li><code>proto</code> exit=0 — 25 passed in 0.22s</li>
 </ul>
 <h2>Verification card</h2>
 <ul>
 <li>40/8 composition: <strong>40/40 fired</strong> (<code>run-record.md</code>)</li>
 <li>Kernel: CEG <strong>valid</strong>, decisions <strong>valid</strong> (1 decisions / 1 events)</li>
-<li>Digest sha256: <code>e03201d20332ddd7…</code></li>
+<li>Digest sha256: <code>03cf355045faae9e…</code></li>
 </ul>
 <p><em>Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.</em></p>
 <p>@c0wb0yp0tat0</p></article></main></body></html>
