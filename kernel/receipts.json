@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-07T03:06:58Z",
+  "generated_at": "2026-12-07T04:47:02Z",
   "files": {
     "STRATEGY.md": "d9c19a775ce049ea1b3af4cd12b2043cc559113bf01bb07039e1b3079fe2c2ef",
     "STACK.md": "7be68bf3efdac93695e2fc27d9fd87bbb9a0c1e55d2c7d94fac83b4be7435dfb",
@@ -58,8 +58,8 @@
     "verification/plugin-install.log": "94cf034186bcf091c8756091ba8421b2c83f055d2b513a9ea488b53a3d38c2d5",
     "verification/plugin-install-enable.log": "cb8989def39d0ce5c19ac852bbe29648e682bd1edaea7f85ac54c69c3f1a839c",
     "verification/plugin-doctor-patched.log": "98c252196f6322ea72f7969a03603fc0aec9deaf7b4b377eb2f6eadca5372272",
-    "bot/backlog_watch.py": "68d4dc4f395faafb8540012465c3ec6f8341a40dd32668ae94260c27365b83ab",
-    "bot/record_digest.py": "0d15c4af800e61a5e45ecf5fba0e573b3cf2f7011f4c0dc6761541d585c26fc3",
+    "bot/backlog_watch.py": "a9fa01ef0b4736e5f2d6c319367ddcd7a7ed23ca6606567180a469b061f0316a",
+    "bot/record_digest.py": "35af7187597afbc77745dc03b9b143c3eaacdbb5134c6c5d94dc4c528f5facef",
     "bot/README.md": "8ac439c6f0c9a0aaf898731e778ab29924fbeb399ac0a417959353ceddafebde",
     "bot/state.json": "8e5afbf49ebd6955352407793a976e1c81a31f3731ff8cb3eb826e116f128f3f",
     "bot/receipts/digest-8d7541f9deb9-ceg.json": "30e3cdd9b6a3603a1aae371bfb7b3fa7ef20927b35cad397eaf1ba2c0bdaba22",
