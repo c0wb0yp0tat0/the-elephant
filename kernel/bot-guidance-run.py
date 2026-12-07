@@ -73,6 +73,8 @@ def run(*args: str) -> str:
 
 
 def main() -> int:
+    # Fresh ledger per run — same rebuild contract as kernel/run.sh.
+    Path(DB).unlink(missing_ok=True)
     run("--action", "register-artifact", "--artifact-id", "bot-guidance-20261206",
         "--artifact-kind", "computation_artifact",
         "--locator", str(COMMENT),

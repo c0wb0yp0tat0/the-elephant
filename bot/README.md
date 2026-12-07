@@ -23,7 +23,21 @@ python3 bot/backlog_watch.py --verify --record
 
 # dispatch the full seat battery (human-approved only)
 python3 bot/backlog_watch.py --dispatch-bench
+
+# execute human-approved commands (also runs in CI on every cron tick)
+python3 bot/backlog_watch.py --approve
 ```
+
+## Gate commands (consumed idempotently by `--approve`)
+
+- On the watch issue (this repo, issue #1): `/approve <upstream-issue-number> [comment]` — the
+  body after the command is posted upstream only if the command is from the repo owner
+  (`c0wb0yp0tat0`). Consumed comment ids are recorded in `state.json`
+  (`consumed_approval_ids`); re-running never double-posts.
+- On a batch issue (created by `batch_prep.py`, recorded in `bot/batch-state.json`
+  `batches`): `/packet <issue> approve|stack|hold` — the decision lands in
+  `batch-state.json` `processed` with the deciding comment id, and the batch issue gets a
+  confirmation comment. `/packet` commands on unrecorded issues are ignored.
 
 ## State and outputs
 

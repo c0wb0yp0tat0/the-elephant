@@ -107,6 +107,9 @@ def run(*args: str) -> str:
 
 
 def main() -> int:
+    # Fresh ledger per run — same rebuild contract as kernel/run.sh.
+    Path(DB).unlink(missing_ok=True)
+
     # Stage 1: the reply artifact
     run("--action", "register-artifact", "--artifact-id", "reply-full-20261206",
         "--artifact-kind", "computation_artifact",
@@ -171,7 +174,7 @@ def main() -> int:
     print(f"CEG valid: {ceg.get('valid')}")
     print(f"Decisions valid: {dec.get('valid')}")
     if ceg.get("valid") and dec.get("valid"):
-        print("40/8 WITHIN KERNEL (findings framing): PASS — 26 fired in the reply, 14 dormant-in-reply/fired-in-work, each a finding with its home")
+        print(f"40/8 WITHIN KERNEL (findings framing): PASS — {_strict_count()}/40 measured by the strict cross-check; the rest dormant-in-reply/fired-in-work, each a finding with its home")
         return 0
     print("40/8 WITHIN KERNEL (findings framing): FAIL", file=sys.stderr)
     return 1
