@@ -306,44 +306,24 @@ $K --action validate-decisions > "$DIR/elephant-decisions-validation.json"
 python3 - "$ROOT" "$DIR" <<'PY'
 import hashlib, json, pathlib, sys, datetime
 root, kdir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-files = ["STRATEGY.md","STACK.md","RIG.md","TRACK-B-KVNLOO.md","CHAIN-LESSONS.md","LIFECYCLE.md","PLAN.md","ANSWER.md","README.md","NAVIGATION.md",
-         "index.html","run-record.md","capture.md","validation.txt","render_site.py",
-         "workers/worker-1/artifact.md","workers/worker-1/summary.md",
-         "analysis/spine-and-governance.md","analysis/red-team.md",
-         "analysis/instruments-and-generation.md","analysis/holds.md",
-         "evidence/xngg-1204-strategy.md","evidence/xngg-1205-stack.md",
-         "evidence/xngg-axiomatic.md","evidence/xngg-finale-7442867660.md",
-         "kernel/evidence/section-2.md",
-         "kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png",
-         "kernel/read-kit-receipt.json",
-         "kernel/elephant-ceg-validation.json",
-         "kernel/elephant-decisions-validation.json",
-         "verification/plugin-tests.log","verification/plugin-validate.json",
-         "verification/e8-battery-receipts.json","verification/e8-fix-receipts-canonical.json",
-         "verification/read-restore-envelope.log","verification/read-restore-instrument.log",
-         "verification/k-recency-gate.log","verification/wasi-wasmedge.log",
-         "verification/wasi-node.log","verification/wasi-hello.log",
-         "verification/kernel-doctor.json","verification/pin-34-reverify.json",
-         "verification/fleet-battery-20261203.md","verification/wasi-bench-20261205.md",
-         "verification/proto-tests.log",
-         "verification/kernel-tests.log","verification/compression-eval-tests.log",
-         "verification/mechanism-whole-lab-validate.log",
-         "verification/mechanism-validate-repository.log",
-         "verification/native-windows/kit-native-windows-wsl.log",
-         "verification/native-windows/attack-battery.log",
-         "verification/native-windows/run.json",
-         "verification/native-windows/run-47618115020.log",
-         "verification/plugin-install.log","verification/plugin-install-enable.log",
-         "verification/plugin-doctor-patched.log",
-         "bot/backlog_watch.py","bot/record_digest.py","bot/README.md","bot/state.json",
-         "bot/receipts/digest-8d7541f9deb9-ceg.json",
-         "bot/receipts/digest-8d7541f9deb9-decisions.json",
+# Pin scope: L1-L3 code + test + workflow manifests only (razor slice 1).
+# Prose/snapshots/site live on ops-state; Git tree SHAs + branch protection
+# guard main. Adding a file here requires it to be tracked on main.
+files = ["README.md",".gitignore","render_site.py","LICENSE",
+         "bot/backlog_watch.py","bot/batch_prep.py","bot/record_digest.py",
+         "bot/gate_post.py","bot/test_bot_gate.py","bot/README.md",
+         "proto/fams/authority.py","proto/fams/index.py","proto/fams/retrieval.py",
+         "proto/fams/guard.py","proto/fams/host.py","proto/fams/derived.py",
+         "proto/fams/concurrency.py","proto/fams/__init__.py",
+         "proto/test_proto.py","proto/bench_index.py","proto/README.md",
+         "conversions/54572-fuzzy-guard/fuzzy_guard_core.py",
+         "conversions/54572-fuzzy-guard/hermes_adapter.py",
+         "conversions/54572-fuzzy-guard/__init__.py",
+         "conversions/54572-fuzzy-guard/plugin.yaml",
+         "conversions/54572-fuzzy-guard/test_fuzzy_guard.py",
          ".github/workflows/backlog-watch.yml",
-         "proto/README.md","proto/fams/authority.py","proto/fams/index.py",
-         "proto/fams/retrieval.py","proto/test_proto.py",
-         "proto/bench_index.py","verification/index-benchmark.json",
-         "proto/fams/guard.py","proto/fams/host.py",
-         "proto/fams/derived.py","proto/fams/concurrency.py"]
+         ".github/workflows/pin-check.yml",
+         ".github/workflows/tests.yml"]
 out = {"algorithm":"sha256","generated_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"files":{}}
 for rel in files:
     out["files"][rel] = hashlib.sha256((root/rel).read_bytes()).hexdigest()

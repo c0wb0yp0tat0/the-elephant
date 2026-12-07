@@ -61,20 +61,20 @@ def main() -> int:
         _f.write_text(_t, encoding="utf-8")
     decisions = json.loads(run("--action", "validate-decisions"))
 
-    run_record = ROOT / "run-record.md"
-    text = run_record.read_text(encoding="utf-8") if run_record.exists() else ""
-    fired = len(re.findall(r"^\|\s*\d+\s*\|[^|]*\|\s*FIRED\s*\|", text, re.M))
-    run_record_sha = hashlib.sha256(run_record.read_bytes()).hexdigest() if run_record.exists() else None
+    # The composition table lives on ops-state (run-record.md), not main:
+    # this digest's integrity is its own artifact + kernel receipts, no prose.
+    fired = None
+    run_record_sha = None
 
     instruments = digest.get("receipts", {})
     instruments_bad = any(r.get("exit") not in (None, 0) for r in instruments.values())
 
     card = {
         "digest_sha256": sha,
-        "run_record": "run-record.md",
+        "run_record": None,
         "run_record_sha256": run_record_sha,
-        "mechanisms": {"fired": fired, "required": 40,
-                "note": "table count from run-record.md; the strict reply-anchored cross-check is the rig's kernel/40-8-reply-strict.py (a measurement, not this table)"},
+        "mechanisms": {"fired": None, "required": 40,
+                "note": "composition table lives on ops-state; this card records digest + kernel integrity only"},
         "kernel": {
             "ceg_valid": bool(ceg.get("valid")),
             "decisions_valid": bool(decisions.get("valid")),
@@ -94,7 +94,7 @@ def main() -> int:
     else:
         (receipts_dir / "latest-card.json").write_text(json.dumps(card, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"recorded digest {short}; card fired={fired}/40 ceg={card['kernel']['ceg_valid']} decisions={card['kernel']['decisions_valid']}")
-    return 0 if card["kernel"]["ceg_valid"] and card["kernel"]["decisions_valid"] and fired == 40 and not instruments_bad else 1
+    return 0 if card["kernel"]["ceg_valid"] and card["kernel"]["decisions_valid"] and not instruments_bad else 1
 
 
 if __name__ == "__main__":

@@ -57,11 +57,12 @@ jobs:
           ELEPHANT_ENFORCEMENT_KIT: ${{ github.workspace }}/enforcement-evidence/kit/wasm
           KVNLOO_PLUGIN_CORE: ${{ github.workspace }}/hermes-memory-chain/memory-chain
         run: python3 bot/backlog_watch.py --state bot/state.json --verify --record --approve
-      - name: Commit digest + receipts
+      - name: Commit digest + receipts to ops-state (main stays clean)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 render_site.py
-          git add -A -- . ':!bot/state.json' ':!bot/state.json.html'
+          git fetch origin ops-state
+          git checkout -B ops-state origin/ops-state
+          git add -A -- .
           git diff --cached --quiet || git commit -m "chore(bot): backlog watch digest"
-          git push
+          git push origin ops-state
