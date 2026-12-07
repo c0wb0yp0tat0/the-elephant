@@ -2,44 +2,69 @@
   "baseline": false,
   "changes": [
     {
-      "from": [
-        "P3",
-        "area/profiles",
-        "comp/agent",
-        "comp/gateway",
-        "platform/telegram",
-        "tool/memory",
-        "type/security"
-      ],
-      "number": 165047,
-      "to": [
-        "P3",
-        "area/profiles",
-        "comp/agent",
-        "comp/gateway",
-        "comp/plugins",
-        "platform/telegram",
-        "tool/memory",
-        "type/security"
-      ],
-      "type": "labels"
+      "number": 165079,
+      "state": "open",
+      "title": "Known-provider base_url skips /models probe; falls back to 256K even when endpoint metadata cache holds the correct window",
+      "type": "new"
     },
     {
-      "from": 0,
-      "number": 165047,
-      "preview": "Reviewed by execution against `origin/main` (2026-12-06). `git archive origin/main` materialized to a scratch tree; the **real** `TelegramAdapter._cache_inbound_document`, `_cache_observed_media` and `_cache_replied_media` imported from tha",
-      "to": 1,
-      "type": "comments",
-      "user": "jwatson1283"
+      "number": 165090,
+      "state": "open",
+      "title": "[Feature]: Raise or configure the four-job compression limit for concurrent sessions",
+      "type": "new"
+    },
+    {
+      "number": 165091,
+      "state": "open",
+      "title": "[Feature]: Public validation before a built-in compression candidate commits",
+      "type": "new"
+    },
+    {
+      "number": 165180,
+      "state": "open",
+      "title": "[Feature]: Public config schema API for memory provider plugins",
+      "type": "new"
+    },
+    {
+      "number": 165229,
+      "state": "open",
+      "title": "sync_status shows stale 'local_events' count after successful push",
+      "type": "new"
+    },
+    {
+      "number": 165237,
+      "state": "open",
+      "title": "Local endpoint probe-down falls through to hardcoded catalog ('qwen' \u2192 131072) with INFO-only logging \u2014 sessions compress at ~105k despite a 512K server",
+      "type": "new"
+    },
+    {
+      "number": 165251,
+      "state": "open",
+      "title": "[Bug]: kanban stop-guard false protocol_violation after context compression prunes the terminal handoff call",
+      "type": "new"
+    },
+    {
+      "number": 165277,
+      "state": "open",
+      "title": "[Bug]: Compaction silently truncates summaries that quote the end marker",
+      "type": "new"
+    },
+    {
+      "action": "opened",
+      "event": "issue",
+      "number": 165277,
+      "title": "[Bug]: Compaction silently truncates summaries that quote the end marker",
+      "type": "activity",
+      "user": "mediaogre"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-06T15:35:14Z",
-  "item_count": 61,
+  "generated_at": "2026-12-07T02:39:28Z",
+  "item_count": 69,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "17 passed, 1 skipped in 0.11s"
+      "signal": "24 passed, 1 skipped in 0.16s"
     },
     "read-restore": {
       "exit": null,
@@ -50,7 +75,7 @@
       "signal": "skipped (instrument not present on this host)"
     }
   },
-  "search_count": 4,
-  "sha256": "af7fac291b5b86628335c26a2d1e6f6e931d1b4930cc4d248fff6b02a949fd94",
+  "search_count": 12,
+  "sha256": "6b383be946e8f03438c1093ad35d32fe7af0b09bde55a4f46073f08bce6b4fda",
   "tracked_count": 10
 }

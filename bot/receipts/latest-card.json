@@ -1,17 +1,30 @@
 {
-  "digest_sha256": "e4f4403dca8235d55206f55c46d121934208c455f3c8f07ce0dc20bddc82e9dc",
+  "digest_sha256": "90849c66f0518b6d51645a3864db2722b3e021a370b4a0e4732875ede333972a",
   "human_gate": "private issue; no upstream writes",
-  "instruments": {},
+  "instruments": {
+    "proto": {
+      "exit": 0,
+      "signal": "24 passed, 1 skipped in 0.16s"
+    },
+    "read-restore": {
+      "exit": null,
+      "signal": "skipped (instrument not present on this host)"
+    },
+    "wasi-case-table": {
+      "exit": null,
+      "signal": "skipped (instrument not present on this host)"
+    }
+  },
   "kernel": {
     "ceg_valid": true,
-    "decision_count": 3,
+    "decision_count": 1,
     "decisions_valid": true,
-    "event_count": 3
+    "event_count": 1
   },
   "mechanisms": {
     "fired": 40,
     "required": 40
   },
   "run_record": "run-record.md",
-  "run_record_sha256": "ed2cf042875fb37bf2a9ea92d17153557bd3a82399ce002d52299e4f7540c39d"
+  "run_record_sha256": "c7c572dd36b4ce7a15024073d636814a96d757abaf24162fbd6e79757b13e8ab"
 }
