@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-07T21:18:16Z",
+  "generated_at": "2026-12-07T21:33:22Z",
   "files": {
     ".github/workflows/backlog-watch.yml": "c4a82d63f8937d0c67d63524e20196947ce8a1e8ea3e09af73aeedeca35086f2",
     ".github/workflows/pin-check.yml": "edde405dbe471cb79d8c0768d3697c82bcdf01ed6640cac42b542a83c30a7ca4",
@@ -22,7 +22,7 @@
     "conversions/54572-fuzzy-guard/plugin.yaml": "b363d66d52e375550e0e26572ffe57f6fe395b2f0b00c072ea294ad94f33853d",
     "conversions/54572-fuzzy-guard/test_fuzzy_guard.py": "4615f9dbe603f92fdbfaaef9d2d84718beed43aef94294207981a2c98fea89c6",
     "conversions/54572-fuzzy-guard/test_hermes_host.py": "4b2a42417feaf42975ba5621a0b6eec002327722fba37af0a25701f6c5565f7b",
-    "kernel/run.sh": "d3d2f8f875f380f451c70d63377ad20330ea83ab672cf5d2034917705618d748",
+    "kernel/run.sh": "5d75750dff0b441d411cf8e41adb8cfe4d76dbee2a1fd14299f75cc2510919e9",
     "proto/README.md": "8a7c5fc1ee3136620a00c88e7f174d19228f8086cc5edbeb0a064f25cdc9dd86",
     "proto/bench_index.py": "38115371e6fb61ee1cbbd39784884125cb812bc0640422ac2e235bfa879146ee",
     "proto/fams/__init__.py": "a4da91fb1e218467757d66eb1ccd31a28dd391d8ded7845b423a5f77e4b6fe23",
