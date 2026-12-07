@@ -1,4 +1,4 @@
-# Backlog watch — the human-gated bot (private)
+# Backlog watch — the human-gated bot
 
 **Purpose:** watch `NousResearch/hermes-agent`'s backlog, run the rig's checks on what changed, and put a receipt-backed digest in front of the human gate. It never writes upstream.
 
@@ -48,7 +48,7 @@ python3 bot/backlog_watch.py --approve
 
 ## Verification contract
 
-- First run prints the baseline and creates the private issue.
+- First run prints the baseline and creates the human-gate issue (#1).
 - Second run is silent.
 - A forced state change produces exactly one change report; `--replay-events FILE` replays a saved event list through the same path for deterministic tests.
 - Upstream is never written.
