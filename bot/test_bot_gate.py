@@ -137,8 +137,10 @@ def test_packet_crash_after_post_does_not_duplicate(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError, match="simulated crash after post"):
         _run_main(args)
     assert len(env["posted_private"]) == 1
-    # A second run must not blind-repost the same confirmation (write-ahead
-    # idempotency + confirmation check).
+    # The confirmation comment now exists upstream; the retry must observe it
+    # and promote (pending receipt -> posted) instead of re-posting.
+    comments[9].append({"id": 1000, "user": {"login": "c0wb0yp0tat0"},
+                        "body": env["posted_private"][0][1]})
     assert _run_main(args) == 0
     assert len(env["posted_private"]) == 1, "confirmation duplicated after crash"
     bst = json.loads(env["batch_state_path"].read_text())
@@ -868,3 +870,31 @@ def test_backlog_watch_workflow_hardening():
         assert doc["jobs"]["verify"]["permissions"] == {"contents": "read"}
         assert doc["jobs"]["watch"]["needs"] == "verify"
         assert doc["jobs"]["watch"]["permissions"] == {"contents": "write", "issues": "write"}
+
+
+def test_packet_failed_confirmation_is_retried(monkeypatch, tmp_path):
+    """A confirmation that never posted MUST be retried (write-after-confirm, F4)."""
+    comments = {9: _cmts((910, "c0wb0yp0tat0", "/packet 54572 approve"))}
+    batch_state = {"batches": {"9": {"packets": [54572]}}, "processed": {}}
+    env = _setup_offline_main(monkeypatch, tmp_path,
+                              batch_comments=comments, batch_state=batch_state)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+
+    def fail_post(num, body):
+        raise RuntimeError("simulated 403")
+
+    monkeypatch.setattr(bw, "comment_issue", fail_post)
+    with pytest.raises(RuntimeError, match="simulated 403"):
+        _run_main(args)
+    # Write-after-confirm: the durable id must NOT exist before the post lands.
+    bst = json.loads(env["batch_state_path"].read_text())
+    assert "packet_comment_id" not in bst.get("processed", {}).get("54572", {})
+    # The pending receipt forces a retry, not a suppression.
+    posts = []
+    monkeypatch.setattr(bw, "comment_issue", lambda n, b: posts.append((n, b)))
+    assert _run_main(args) == 0
+    assert posts, "failed confirmation was suppressed on retry"
+    bst = json.loads(env["batch_state_path"].read_text())
+    assert bst["processed"]["54572"]["packet_comment_id"] == 910
+    assert bst["processed"]["54572"]["packet_comment_ids"] == [910]
