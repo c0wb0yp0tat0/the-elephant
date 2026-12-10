@@ -87,6 +87,7 @@ jobs:
     permissions:
       contents: write
       issues: write
+      actions: write
     steps:
       - uses: actions/checkout@v4
       - name: Ledger checkout — ops-state (dedicated subdir)
@@ -162,6 +163,10 @@ jobs:
           for attempt in 1 2 3; do
             git -C _ops_state pull --rebase --autostash origin ops-state
             if git -C _ops_state push origin HEAD:ops-state; then
+              # GITHUB_TOKEN pushes do not trigger workflows and site.yml is not on ops-state;
+              # dispatch the site build explicitly so ledger content reaches Pages.
+              GH_TOKEN="${{ github.token }}" gh workflow run site.yml --ref main || \
+                echo "site dispatch failed (non-fatal)" >&2
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
