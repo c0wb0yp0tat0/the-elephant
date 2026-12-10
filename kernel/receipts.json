@@ -1,12 +1,12 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-07T21:33:22Z",
+  "generated_at": "2026-12-10T23:25:33Z",
   "files": {
-    ".github/workflows/backlog-watch.yml": "c4a82d63f8937d0c67d63524e20196947ce8a1e8ea3e09af73aeedeca35086f2",
+    ".github/workflows/backlog-watch.yml": "4eb3c9759f3af927399fcb828de7b66cf4d401d4a51b23a89b7dc0a2e6b75795",
     ".github/workflows/pin-check.yml": "edde405dbe471cb79d8c0768d3697c82bcdf01ed6640cac42b542a83c30a7ca4",
     ".github/workflows/site.yml": "11c58c9d6610682402aa681b59c64c93e696382de4a032499e072e700126fb87",
     ".github/workflows/tests.yml": "8c48bcb2136a49afa8acf8f50c9923e83a91fca4a512a0878124b98524a8f280",
-    ".gitignore": "37b9d034aa53be0f90371eb72ca15899c55848cc6f0bb7b8b054b48d380d140c",
+    ".gitignore": "1f315584d99257ccd4dd41c6194cef1a52e7e72cbbe50341a27fd99f02812345",
     "LICENSE": "5ad725ef75c1c555a9679e08054ead2162bcf94316a95792f9a06df8a89f1a23",
     "README.md": "c134d7733825e158949934b2b6a506987275363c3ab98ba951b0c7c877bf7bc1",
     "bot/README.md": "8ac439c6f0c9a0aaf898731e778ab29924fbeb399ac0a417959353ceddafebde",
