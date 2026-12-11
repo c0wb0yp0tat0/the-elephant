@@ -1014,6 +1014,7 @@ def test_site_workflow_stops_before_tip_when_render_fails(tmp_path):
     assert "shell" not in (wf.get("defaults") or {}).get("run", {})
     for job in wf["jobs"].values():
         assert "shell" not in (job.get("defaults") or {}).get("run", {})
+    for job in (wf["jobs"]["build"],):
         steps = job["steps"]
         idx = [i for i, st in enumerate(steps) if "render_site.py --ledger _ops_state" in st.get("run", "")]
         assert len(idx) == 1
@@ -1921,9 +1922,9 @@ def test_site_workflow_skips_only_when_the_live_site_already_publishes_the_tip()
     names = [s.get("name", "") for s in steps]
     gate_i = next(i for i, s in enumerate(steps) if s.get("id") == "gate")
     render = next(i for i, n in enumerate(names) if n.startswith("Render site"))
-    deploy = next(i for i, u in enumerate(uses) if u.startswith("actions/deploy-pages"))
-    assert gate_i < render < deploy
-    for i in (render, deploy, *[i for i, u in enumerate(uses) if u.startswith(("actions/configure-pages", "actions/upload-pages-artifact"))]):
+    upload = next(i for i, u in enumerate(uses) if u.startswith("actions/upload-pages-artifact"))
+    assert gate_i < render < upload
+    for i in (render, *[i for i, u in enumerate(uses) if u.startswith(("actions/configure-pages", "actions/upload-pages-artifact"))]):
         assert "steps.gate.outputs.deploy == 'true'" in steps[i]["if"], steps[i]
     # A cache is branch-scoped, rerun-ambiguous and silently unsaved on failure; the live site cannot lie about itself.
     assert not any(u.startswith("actions/cache") for u in uses) and "cache-mode" not in site["jobs"]["build"]
@@ -2040,3 +2041,19 @@ def test_links_to_a_published_directory_survive_without_a_trailing_slash(tmp_pat
     out = _render(tmp_path, monkeypatch, {"index.html": "<a href='bot'>b</a> <a href='bot/'>b2</a> <a href='nope'>n</a>", "bot/x.md": "# x\n"})
     hub = (out / "index.html").read_text(encoding="utf-8")
     assert "href='bot'" in hub and "href='bot/'" in hub and "href='nope'" not in hub
+
+
+def test_site_deploy_runs_in_its_own_job_after_the_artifact_is_finalized():
+    # Behaviour seen live (run 48854486207, 48854955668): deploy-pages in the same job as the upload queried the
+    # artifact list ~0.4 s after finalisation, found 0 artifacts and failed; a rerun then found 2 and failed again.
+    import yaml
+
+    site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
+    build, deploy = site["jobs"]["build"], site["jobs"].get("deploy")
+    assert not any(st.get("uses", "").startswith("actions/deploy-pages") for st in build["steps"])
+    assert deploy is not None and deploy["needs"] == "build"
+    assert [st.get("uses") for st in deploy["steps"]] == ["actions/deploy-pages@v4"]
+    assert deploy["if"] == "needs.build.outputs.deploy == 'true'"
+    assert build["outputs"]["deploy"] == "${{ steps.gate.outputs.deploy }}"
+    assert deploy["environment"]["name"] == "github-pages"
+    assert "environment" not in build  # one deployment record per run, created by the job that deploys
