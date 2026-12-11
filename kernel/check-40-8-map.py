@@ -31,6 +31,9 @@ for fam, n in EXPECTED_COUNTS.items():
     if got != n:
         errors.append(f"{fam}: canonical row count {got} != {n}")
 from collections import Counter as _C
+name_counts = _C(NAME_GROUP.values())
+if name_counts != _C(EXPECTED_COUNTS):
+    errors.append(f"mechanism group distribution {dict(name_counts)} != {EXPECTED_COUNTS}")
 slug_counts = _C(family_of(s) for s in SLUG_NAME)
 for fam, n in EXPECTED_SLUG_COUNTS.items():
     if slug_counts[fam] != n:
