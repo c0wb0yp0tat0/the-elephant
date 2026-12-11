@@ -72,6 +72,7 @@ def _setup_offline_main(
     monkeypatch.setattr(bw, "SEARCHES", [])
     monkeypatch.setattr(bw, "search_numbers", lambda q: [])
     monkeypatch.setattr(bw, "conditional_events", lambda etag: (304, etag, []))
+    monkeypatch.setattr(bw, "posted_event_ids", lambda n: set())  # offline: no network reads of the watch issue
 
     gate_cmts = gate_comments or []
     batch_cmts = batch_comments or {}
@@ -1044,14 +1045,20 @@ def test_existing_watch_issue_is_reused_instead_of_duplicated(monkeypatch):
     issues = [
         {"number": 4, "title": "Backlog watch — human review", "body": "no marker"},
         {"number": 5, "title": "Backlog watch — human review", "body": "x " + bw.digest_marker("a" * 64), "pull_request": {}},
-        {"number": 6, "title": "Backlog watch — human review", "body": "x " + bw.digest_marker("a" * 64)},
+        {"number": 6, "title": "Backlog watch — human review", "body": "x " + bw.digest_marker("a" * 64), "user": _BOT},
     ]
-    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps(issues), ""))
-    assert bw.find_watch_issue() == 6
+    human = {"number": 3, "title": "Backlog watch — human review", "body": "x " + bw.digest_marker("a" * 64), "user": {"login": "someone", "type": "User"}}
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps([human] + issues), ""))
+    assert bw.find_watch_issue() == 6  # a human-authored lookalike is not the watch issue
     monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, "[]", ""))
     assert bw.find_watch_issue() is None
     # Found on a later page: 100 unrelated issues first.
     pages = {1: [{"number": n, "title": "other", "body": ""} for n in range(100)], 2: [issues[2]]}
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps(pages[int(cmd[-1].rsplit("page=", 1)[1])]), ""))
+    assert bw.find_watch_issue() == 6
+    # Beyond ten full pages: the newest issue is last in an ascending list.
+    full = lambda p: [{"number": p * 1000 + n, "title": "other", "body": ""} for n in range(100)]
+    pages = {**{p: full(p) for p in range(1, 13)}, 13: [issues[2]]}
     monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps(pages[int(cmd[-1].rsplit("page=", 1)[1])]), ""))
     assert bw.find_watch_issue() == 6
 
@@ -1193,7 +1200,7 @@ def test_look_alike_events_with_distinct_ids_both_announce(monkeypatch, tmp_path
 
 
 def test_every_unseen_event_for_one_issue_is_announced_after_a_lost_commit(monkeypatch, tmp_path):
-    # e1 posted but its state commit failed; e2 then arrives and the API lists [e2, e1]. Neither may be dropped.
+    # e1 posted but its state commit failed; e2 then arrives and the API lists [e2, e1]. e2 must be announced, e1 not again.
     env = _setup_offline_main(monkeypatch, tmp_path)
     original = env["state_path"].read_text(encoding="utf-8")
     unchanged = json.loads(original)["items"]["54572"]
@@ -1201,6 +1208,7 @@ def test_every_unseen_event_for_one_issue_is_announced_after_a_lost_commit(monke
     posted = []
     monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
     monkeypatch.setattr(bw, "last_posted_key", lambda n: bw._MARKER_RE.search(posted[-1]).group(1) if posted else None)
+    monkeypatch.setattr(bw, "posted_event_ids", lambda n: set((bw._EVENTS_RE.search(posted[-1]).group(1) if posted and bw._EVENTS_RE.search(posted[-1]) else "").split(",")) - {""})
 
     def ev(event_id):
         return {"id": event_id, "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "labeled", "issue": {"number": 54572, "title": "t"}}}
@@ -1213,7 +1221,8 @@ def test_every_unseen_event_for_one_issue_is_announced_after_a_lost_commit(monke
     _run_main(args)
     assert len(posted) == 2
     latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
-    assert sorted(c["event_id"] for c in latest["changes"]) == ["e1", "e2"]
+    assert [c["event_id"] for c in latest["changes"]] == ["e2"]  # e1 is already in the first post: no overlap
+    assert bw._EVENTS_RE.search(posted[-1]).group(1) == "e1,e2"
     env["state_path"].write_text(original, encoding="utf-8")  # replay in the opposite API order is still a duplicate
     monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1"), ev("e2")]))
     _run_main(args)

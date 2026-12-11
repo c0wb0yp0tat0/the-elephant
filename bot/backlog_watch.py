@@ -16,6 +16,7 @@ import argparse
 import datetime
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -351,19 +352,35 @@ def _is_bot(item: dict) -> bool:
     return user.get("type") == "Bot" or str(user.get("login", "")).endswith("[bot]")
 
 
-def last_posted_key(issue_number: int) -> str | None:
-    """Key of the newest watcher comment, read from the real tail (the shared paginator stops at 1000 comments)."""
+def _newest_bot_post(issue_number: int) -> str:
+    """Body of the newest watcher post, read from the real tail (the shared paginator stops at 1000 comments)."""
     issue = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}"]).stdout)
     total = int(issue["comments"])
     last_page = max(1, -(-total // 100))
     for page in range(last_page, 0, -1):  # unbounded on purpose: a truncated scan would fall back to an older marker
         batch = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}/comments?per_page=100&page={page}"]).stdout)
         for comment in reversed(batch):
-            found = _MARKER_RE.search(comment.get("body") or "") if _is_bot(comment) else None
-            if found:
-                return found.group(1)
-    found = _MARKER_RE.search(issue.get("body") or "") if _is_bot(issue) else None  # no comment yet: the issue body is the newest post
+            if _is_bot(comment) and _MARKER_RE.search(comment.get("body") or ""):
+                return comment["body"]
+    return issue.get("body") or "" if _is_bot(issue) else ""  # no comment yet: the issue body is the newest post
+
+
+def last_posted_key(issue_number: int) -> str | None:
+    found = _MARKER_RE.search(_newest_bot_post(issue_number))
     return found.group(1) if found else None
+
+
+_EVENTS_RE = re.compile(r"<!-- backlog-watch-events:([^ >]*) -->")
+
+
+def events_marker(ids: list) -> str:
+    return f"<!-- backlog-watch-events:{','.join(str(i) for i in ids)} -->"
+
+
+def posted_event_ids(issue_number: int) -> set:
+    """Events already announced in the newest watcher post; a lost state commit must not announce them again."""
+    found = _EVENTS_RE.search(_newest_bot_post(issue_number))
+    return set(found.group(1).split(",")) - {""} if found else set()
 
 
 def already_posted(issue_number: int, key: str) -> bool:
@@ -373,11 +390,11 @@ def already_posted(issue_number: int, key: str) -> bool:
 
 def find_watch_issue() -> int | None:
     """Reconcile before creating: a created issue whose state commit was lost must be reused, not duplicated."""
-    for page in range(1, 11):
+    for page in itertools.count(1):  # unbounded on purpose: a newly created issue sits at the end of an ascending list
         out = _run(["gh", "api", f"repos/{_WATCH_REPO}/issues?state=all&per_page=100&sort=created&direction=asc&page={page}"])
         batch = json.loads(out.stdout)
         for item in batch:
-            if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and "<!-- backlog-watch:" in (item.get("body") or ""):
+            if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and _is_bot(item) and _MARKER_RE.search(item.get("body") or ""):
                 return item["number"]
         if len(batch) < 100:
             return None
@@ -758,6 +775,7 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     seen = set(state.get("seen_event_ids", []))
     current_items = dict(previous_items)
+    announced: set = set()
 
     if baseline:
         current_items = snapshot(sorted(scope))
@@ -774,6 +792,9 @@ def main(argv: list[str] | None = None) -> int:
                 touched.setdefault(info["number"], []).append({**info, "event_id": event.get("id")})
         for event in events:
             seen.add(event["id"])
+        if touched and state.get("issue_number") is not None and not args.no_issue:
+            announced = posted_event_ids(state["issue_number"])
+            touched = {n: kept for n, kept in ((n, [i for i in infos if str(i["event_id"]) not in announced]) for n, infos in touched.items()) if kept}
 
         # New search-scope items.
         for number in sorted(scope):
@@ -834,7 +855,9 @@ def main(argv: list[str] | None = None) -> int:
         report_path = write_report(digest, body)  # Leg A: report lands in the repo
         if not args.no_issue:
             key = digest_dedupe_sha(digest, current_items)
-            marked = f"{body}\n\n{digest_marker(key)}\n"
+            fresh_ids = {str(c["event_id"]) for c in changes if c.get("event_id") is not None}
+            event_ids = sorted(announced | fresh_ids, key=lambda i: (len(i), i))[-200:]  # cumulative, so replay order cannot resurrect an old event
+            marked = f"{body}\n\n{digest_marker(key)}\n" + (f"{events_marker(event_ids)}\n" if event_ids else "")
             if state.get("issue_number") is None:
                 state["issue_number"] = find_watch_issue()
                 if state["issue_number"] is None:
