@@ -1593,6 +1593,22 @@ def test_newest_marker_is_found_beyond_a_thousand_later_comments(monkeypatch):
     assert not bw.already_posted(7, older)
 
 
+def test_newest_marker_rejects_repeated_tail_pages(monkeypatch):
+    calls = []
+
+    def fake_run(cmd, timeout=90):
+        if "/comments?" not in cmd[-1]:
+            return subprocess.CompletedProcess(cmd, 0, '{"comments": 0}', "")
+        calls.append(cmd)
+        if len(calls) > 2:
+            raise AssertionError("tail paging did not reject repeated comments")
+        return subprocess.CompletedProcess(cmd, 0, '[{"id": 42, "user": {"login": "someone"}}]', "")
+
+    monkeypatch.setattr(bw, "_run", fake_run)
+    with pytest.raises(RuntimeError, match="duplicate"):
+        bw.last_posted_key(7)
+
+
 def test_repeating_transition_sequence_still_announces_the_final_flip(monkeypatch):
     # open->closed, closed->open, open->closed: the third digest equals the first, but the last watcher post differs.
     flip = lambda a, b: bw.digest_dedupe_sha({"changes": [{"number": 1, "type": "state", "from": a, "to": b}]})
@@ -1999,7 +2015,7 @@ def test_newest_bot_post_reads_past_a_stale_comment_count(monkeypatch):
     # The count said 100 (one full page) but a watcher post landed after it was read: page 2 holds the newest marker.
     old, new = "a" * 64, "b" * 64
     pages = {1: [{"user": {"login": "github-actions[bot]", "type": "Bot"}, "body": f"x\n<!-- backlog-watch:{old} -->"}] * 100,
-             2: [{"user": {"login": "github-actions[bot]", "type": "Bot"}, "body": f"y\n<!-- backlog-watch:{new} -->"}]}
+             2: [{"id": 101, "user": {"login": "github-actions[bot]", "type": "Bot"}, "body": f"y\n<!-- backlog-watch:{new} -->"}]}
 
     def fake_run(cmd, timeout=90):
         url = cmd[-1]

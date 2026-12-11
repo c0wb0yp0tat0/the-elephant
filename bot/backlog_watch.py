@@ -452,7 +452,7 @@ def _is_watch_author(item: dict) -> bool:
 
 
 def _newest_bot_post(issue_number: int) -> str:
-    """Body of the newest watcher post, read from the real tail (the shared paginator stops at 1000 comments)."""
+    """Body of the newest watcher post, read from the real tail."""
     issue = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}"]).stdout)
     total = int(issue["comments"])
     last_page = max(1, -(-total // 100))
@@ -463,7 +463,15 @@ def _newest_bot_post(issue_number: int) -> str:
             raise RuntimeError(f"comments API returned a non-list payload (page {page}): {str(batch)[:120]}")
         return batch
 
-    while fetch(last_page + 1):  # the count can be stale: read on until an empty page
+    seen = set()
+    while batch := fetch(last_page + 1):  # the count can be stale: read on until an empty page
+        for comment in batch:
+            comment_id = comment.get("id") if isinstance(comment, dict) else None
+            if not isinstance(comment_id, int) or isinstance(comment_id, bool):
+                raise RuntimeError(f"comments API returned an invalid comment ID on page {last_page + 1}")
+            if comment_id in seen:
+                raise RuntimeError(f"comments API returned a duplicate comment ID on page {last_page + 1}")
+            seen.add(comment_id)
         last_page += 1
     for page in range(last_page, 0, -1):  # unbounded on purpose: a truncated scan would fall back to an older marker
         for comment in reversed(fetch(page)):
