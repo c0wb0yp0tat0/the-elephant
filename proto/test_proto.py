@@ -28,7 +28,7 @@ def test_core_imports_only_stdlib():
     import ast
     allowed = {"__future__", "json", "pathlib", "sqlite3", "hashlib", "dataclasses", "typing", "os", "re", "threading", "copy"}
     for path in Path(__file__).parent.glob("fams/*.py"):
-        tree = ast.parse(path.read_text())
+        tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
@@ -140,7 +140,7 @@ def test_doc_write_fails_closed_without_scanner(tmp_path):
     with pytest.raises(ScannerMissing):
         write_doc(host, tmp_path / "doc.md", "unscanned")
     write_doc(host, tmp_path / "doc.md", "explicitly unscanned", allow_unscanned=True)
-    assert (tmp_path / "doc.md").read_text() == "explicitly unscanned"
+    assert (tmp_path / "doc.md").read_text(encoding="utf-8") == "explicitly unscanned"
 
 
 # --- derived-artifact revocation -------------------------------------------
@@ -507,3 +507,113 @@ def test_tool_registry_constructor_does_not_alias_input():
     tools["patch"]["meta"]["strategy"] = "MUTATED"
     _, snap = reg.snapshot()
     assert snap["patch"]["meta"]["strategy"] == "block_anchor"
+
+
+def test_versioned_store_and_tool_registry_copy_errors_and_type_guards():
+    class FragileCopy:
+        def __init__(self, remaining=1):
+            self.remaining = remaining
+
+        def __deepcopy__(self, memo):
+            if not self.remaining:
+                raise ValueError("copy failed")
+            return FragileCopy(self.remaining - 1)
+
+    store = VersionedStore({"ok": [1]})
+    with pytest.raises(TypeError):
+        store.write(False, lambda d: d)
+    with pytest.raises(ValueError, match="copy failed"):
+        store.write(0, lambda d: {"bad": FragileCopy()})
+    assert store.read() == (0, {"ok": [1]})
+
+    registry = ToolRegistry({"old": ["old"]})
+    with pytest.raises(TypeError):
+        registry.apply(False, lambda t: t)
+    with pytest.raises(ValueError, match="copy failed"):
+        registry.register("fragile", FragileCopy())
+    assert registry.snapshot() == (0, {"old": ["old"]})
+
+    registry2 = ToolRegistry({"fragile": FragileCopy(), "old": ["old"]})
+    with pytest.raises(ValueError, match="copy failed"):
+        registry2.unregister("old")
+    assert registry2.unregister("fragile") == (1, {"old": ["old"]})
+
+
+def test_append_log_detaches_records_and_rejects_non_int_sequences():
+    with pytest.raises(TypeError):
+        AppendLog(start=False)
+    for alias in ("input", "entries", "records"):
+        log = AppendLog()
+        with pytest.raises(TypeError):
+            log.append(False, {"x": 1})
+        original = {"values": ["original"]}
+        log.append(0, original)
+        target = {
+            "input": original,
+            "entries": log.entries()[0][1],
+            "records": log.records()[0],
+        }[alias]
+        target["values"].append("mutated")
+        assert log.records() == [{"values": ["original"]}]
+
+
+def test_read_budget_boundary_guards_before_io(tmp_path):
+    missing = tmp_path / "missing.txt"
+    for bad_kwargs in (
+        {"cursor": -1, "budget": 4},
+        {"cursor": 0, "budget": -1},
+        {"cursor": True, "budget": 2},
+        {"cursor": 0, "budget": False},
+        {"cursor": 1.5, "budget": 2},
+    ):
+        with pytest.raises(ValueError):
+            read_budget(missing, **bad_kwargs)
+
+    sample = tmp_path / "sample.txt"
+    sample.write_text("a汉bc", encoding="utf-8")
+    assert read_budget(sample, cursor=0, budget=0)["text"] == ""
+    assert read_budget(sample, cursor=1, budget=0)["next_cursor"] == 1
+    assert read_budget(sample, cursor=4, budget=0)["next_cursor"] is None
+    end_slice = read_budget(sample, cursor=1, budget=3)
+    assert end_slice["text"] == "汉bc" and end_slice["next_cursor"] is None
+
+
+def test_failure_index_validation_rollback_and_budget_guards():
+    import sqlite3
+
+    idx = FailureIndex()
+    for bad_args in (
+        (None, "fix", "owner", "ref"),
+        ("sig", None, "owner", "ref"),
+        ("sig", "fix", 123, "ref"),
+        ("sig", "fix", "owner", []),
+    ):
+        with pytest.raises(TypeError):
+            idx.add(*bad_args)  # type: ignore[arg-type]
+
+    with pytest.raises(TypeError):
+        idx.search(None)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        idx.lookup(None)  # type: ignore[arg-type]
+
+    with pytest.raises(UnicodeEncodeError):
+        idx.add("bad\ud800surrogate", "fix", "tester", "deny")
+    assert not idx.db.in_transaction
+
+    idx.db.set_authorizer(
+        lambda action, *_: sqlite3.SQLITE_DENY if action == sqlite3.SQLITE_INSERT else sqlite3.SQLITE_OK
+    )
+    try:
+        with pytest.raises(sqlite3.DatabaseError):
+            idx.add("Traceback task.py:42 in load", "fix", "tester", "denied-insert")
+    finally:
+        idx.db.set_authorizer(None)
+    assert not idx.db.in_transaction
+
+    idx.add("Traceback task.py:42 in load", "check location", "tester", "first")
+    idx.add("Traceback task.py:42 in load", "second note", "tester", "second")
+    assert idx.search("Traceback task.py:42 in load", budget=0) == []
+    assert idx.search("Traceback task.py:42 in load", budget=-1) == []
+    assert idx.search("Traceback task.py:42 in load", budget=True) == []  # type: ignore[arg-type]
+    assert [r["ref"] for r in idx.search("Traceback task.py:42 in load", budget=2)] == ["first", "second"]
+    assert [r["ref"] for r in idx.lookup("Traceback task.py:42 in load")] == ["first", "second"]
