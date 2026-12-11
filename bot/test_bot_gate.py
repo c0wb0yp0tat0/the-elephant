@@ -1432,9 +1432,18 @@ def test_commit_ops_state_recovers_from_a_push_conflict(tmp_path):
     (other / "other.txt").write_text("x\n", encoding="utf-8")
     _git(other, "add", "other.txt")
     _git(other, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "other writer")
-    _git(other, "push", "-q", "origin", "ops-state")  # the remote moves after the watcher cloned
-    assert bw._commit_ops_state(root) is True
-    assert _bare(origin, "show", "ops-state:other.txt") == "x"
+    # The other writer lands between our pull and our push, once: the first push is rejected, the retry must rebase.
+    hook = root / "_ops_state" / ".git" / "hooks" / "pre-push"
+    marker = tmp_path / "fired"
+    hook.write_text(f'#!/bin/sh\n[ -e "{marker}" ] && exit 0\n: > "{marker}"\nunset GIT_DIR GIT_WORK_TREE\ngit -C "{other}" push -q origin ops-state\n', encoding="utf-8")
+    hook.chmod(0o755)
+    assert bw._commit_ops_state(root, retries=1, sleep=lambda s: None) is False  # without a retry the conflict is fatal
+    marker.unlink()
+    (other / "again.txt").write_text("y\n", encoding="utf-8")
+    _git(other, "add", "again.txt")
+    _git(other, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "other writer 2")
+    assert bw._commit_ops_state(root, retries=3, sleep=lambda s: None) is True
+    assert _bare(origin, "show", "ops-state:other.txt") == "x" and _bare(origin, "show", "ops-state:again.txt") == "y"
     assert _bare(origin, "show", "ops-state:bot/state.json").startswith("{")
 
 
@@ -1558,8 +1567,20 @@ def test_directory_index_escapes_filenames_as_text(tmp_path, monkeypatch):
     out = _render(tmp_path, monkeypatch, {"d/a&b<i>x.md": "# t\n", "d/q\"'z.md": "# t\n"})
     listing = (out / "d" / "index.html").read_text(encoding="utf-8")
     assert "<i>" not in listing and "a&amp;b&lt;i&gt;x" in listing
-    hrefs = re.findall(r'<a href="([^"]*)"', listing)
-    assert all('"' not in h and "<" not in h for h in hrefs) and len(hrefs) == 2
+    from html.parser import HTMLParser
+
+    class _Links(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.hrefs = []
+
+        def handle_starttag(self, tag, attrs):
+            if tag == "a":
+                self.hrefs.append(dict(attrs).get("href"))
+
+    links = _Links()
+    links.feed(listing)
+    assert sorted(h for h in links.hrefs if h and h.endswith(".html")) == sorted(["a%26b%3Ci%3Ex.html", "q%22%27z.html"])  # whole decoded targets, no attribute break-out
 
 
 def test_standalone_html_without_a_source_is_not_published(tmp_path, monkeypatch):
