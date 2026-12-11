@@ -968,7 +968,7 @@ def test_render_site_fails_without_root_hub_or_sources(tmp_path, monkeypatch):
     assert rs.main() != 0
 
 
-def test_site_workflow_stops_before_tip_when_render_fails():
+def test_site_workflow_stops_before_tip_when_render_fails(tmp_path):
     # The tip is written only after the renderer succeeds, and nothing may override the default errexit shell.
     import yaml
 
@@ -985,6 +985,18 @@ def test_site_workflow_stops_before_tip_when_render_fails():
         assert run.index("render_site.py") < run.index("_site/tip.txt")
         assert "set +e" not in run and "|| true" not in run
         assert "continue-on-error" not in step
+        # Behavioural: run the step's script under the default shell with a failing renderer; no tip may appear.
+        work = tmp_path / "wd"
+        stubs = tmp_path / "bin"
+        (work / "_site").mkdir(parents=True)
+        stubs.mkdir()
+        for name, body in (("python3", "exit 3"), ("pip", "exit 0")):
+            (stubs / name).write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
+            (stubs / name).chmod(0o755)
+        script = re.sub(r"\$\{\{[^}]*\}\}", "key", run)
+        done = subprocess.run(["bash", "-e", "-c", script], cwd=work, env={"PATH": f"{stubs}:/usr/bin:/bin"}, capture_output=True, text=True)
+        assert done.returncode != 0
+        assert not (work / "_site" / "tip.txt").exists()
 
 
 def test_render_site_neutralizes_upstream_controlled_fields(tmp_path):
