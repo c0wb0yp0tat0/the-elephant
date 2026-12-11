@@ -1371,6 +1371,8 @@ def test_find_watch_issue_accepts_owner_but_never_a_prefix_sibling(monkeypatch):
     assert bw.find_watch_issue() is None
     serve([mk(3, owner + "-sibling"), mk(4, owner)])
     assert bw.find_watch_issue() == 4
+    serve([mk(5, owner), mk(6, "github-actions[bot]", "Bot")])  # the guardrail: a bot's issue wins even when the owner's comes first
+    assert bw.find_watch_issue() == 6
 
 
 def test_newest_bot_post_rejects_non_list_comment_payload(monkeypatch):
@@ -1473,11 +1475,15 @@ def _baseline_main(monkeypatch, tmp_path, committer, *, body=None):
 
 def test_baseline_events_stay_unseen_when_the_ops_state_commit_fails(monkeypatch, tmp_path, capsys):
     env, _ = _baseline_main(monkeypatch, tmp_path, lambda *a, **k: False)
+    env["state_path"].write_text(json.dumps({"items": {}, "etag": '"old"', "seen_event_ids": ["7"], "issue_number": 1}), encoding="utf-8")
+    original = json.loads(env["state_path"].read_text(encoding="utf-8"))
+    monkeypatch.setattr(bw, "snapshot", lambda nums: {"54572": {"number": 54572, "title": "new"}})
     monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
     rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"])
     assert rc != 0
     assert "ops-state" in capsys.readouterr().err
-    assert json.loads(env["state_path"].read_text(encoding="utf-8")).get("seen_event_ids") == []
+    saved = json.loads(env["state_path"].read_text(encoding="utf-8"))
+    assert saved == original  # snapshot, etag and seen all revert, or the retry gets a 304 and the events are lost
 
 
 def test_baseline_events_are_marked_seen_after_the_commit_succeeds(monkeypatch, tmp_path):
@@ -1500,16 +1506,18 @@ def test_a_304_baseline_does_not_commit_or_push(monkeypatch, tmp_path):
     assert rc == 0 and calls == []
 
 
-def test_truncated_report_suppression_is_recorded_only_after_commit(monkeypatch, tmp_path):
+def test_truncated_report_is_durable_before_the_issue_points_at_it(monkeypatch, tmp_path):
     big = "x" * 70000
     for ok in (False, True):
         env, posted = _baseline_main(monkeypatch, tmp_path / str(ok), lambda *a, ok=ok, **k: ok, body=big)
         monkeypatch.setattr(bw, "conditional_events", lambda etag: (304, etag, []))
         rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--durable-ops-state"])
         saved = json.loads(env["state_path"].read_text(encoding="utf-8"))
-        assert len(posted[0]) <= bw._GITHUB_BODY_LIMIT
         assert (rc == 0) is ok
+        assert bool(posted) is ok  # a truncation note naming an unpersisted report must never be posted
         assert bool(saved.get("last_posted_digest_sha")) is ok
+        if ok:
+            assert len(posted[0]) <= bw._GITHUB_BODY_LIMIT
 
 
 def test_watch_workflow_runs_the_watcher_with_durable_ops_state():
@@ -1600,6 +1608,12 @@ def test_site_workflow_skips_unchanged_tips_and_records_deploys_only_after_succe
         assert "steps.gate.outputs.deploy == 'true'" in steps[i]["if"], steps[i]
     gate = next(s for s in steps if s.get("id") == "gate")
     assert "workflow_dispatch" in gate["run"]  # a manual run always redeploys
+    # An immutable per-tip key records history (deploy A, B, then A again would skip and leave B live);
+    # the newest save is restored by prefix and its recorded tip compared with the current one.
+    assert "restore-keys" in steps[restore]["with"]
+    assert "${{ steps.tip.outputs.key }}" not in steps[restore]["with"]["key"]
+    assert "run_id" in steps[save]["with"]["key"]
+    assert ".deployed/tip" in gate["run"]
 
 
 def test_dependency_contract_is_declared_in_requirements_txt_and_used_by_ci():

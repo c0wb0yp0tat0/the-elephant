@@ -13,6 +13,7 @@ real-time answer, but they require an app installed on the upstream repo.
 from __future__ import annotations
 
 import argparse
+import copy
 import datetime
 import hashlib
 import html
@@ -480,17 +481,25 @@ def already_posted(issue_number: int, key: str) -> bool:
 
 
 def find_watch_issue() -> int | None:
-    """Reconcile before creating: a created issue whose state commit was lost must be reused, not duplicated."""
+    """Reconcile before creating: a created issue whose state commit was lost must be reused, not duplicated.
+
+    A bot-authored issue always wins. An owner-authored one (cold recovery of the first watch issue) is only a
+    fallback, so it can never shadow the bot's issue, and a lookalike from any other login never matches.
+    """
+    owner = _WATCH_REPO.split("/", 1)[0]
+    owner_match = None
     for page in itertools.count(1):  # unbounded on purpose: a newly created issue sits at the end of an ascending list
         out = _run(["gh", "api", f"repos/{_WATCH_REPO}/issues?state=all&per_page=100&sort=created&direction=asc&page={page}"])
         batch = json.loads(out.stdout)
         for item in batch:
             if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and _trailer(item.get("body")):
-                if _is_bot(item) or str((item.get("user") or {}).get("login", "")) == _WATCH_REPO.split("/", 1)[0]:
+                if _is_bot(item):
                     return item["number"]
+                if owner_match is None and str((item.get("user") or {}).get("login", "")) == owner:
+                    owner_match = item["number"]
         if len(batch) < 100:
-            return None
-    return None
+            return owner_match
+    return owner_match
 
 
 def comment_issue(number: int, body: str) -> None:
@@ -845,7 +854,7 @@ def main(argv: list[str] | None = None) -> int:
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).date().isoformat()
     state = load_state(args.state)
     previous_items = state.get("items", {})
-    prior_last_posted = state.get("last_posted_digest_sha")
+    state_before = copy.deepcopy(state)
     deferred_seen: list = []
     truncated = False
     baseline = args.baseline or not previous_items
@@ -973,6 +982,10 @@ def main(argv: list[str] | None = None) -> int:
             meta = f"\n\n{digest_marker(key)}\n" + (f"<!-- backlog-watch-changes:{','.join(fingerprints)} -->\n" if fingerprints else "") + (f"{events_marker(event_ids)}\n" if event_ids else "")
             marked = fit_for_github(body, report_path, len(meta)) + meta
             truncated = len(body) + len(meta) > _GITHUB_BODY_LIMIT
+            if truncated and args.durable_ops_state and not _commit_ops_state():
+                # The post would name a report that exists only on this runner; publish nothing and retry whole.
+                print("[ops-state] report not durable; not posting a truncated digest", file=sys.stderr)
+                return 4
             if state.get("issue_number") is None:
                 state["issue_number"] = find_watch_issue()
                 if state["issue_number"] is None:
@@ -1143,13 +1156,8 @@ def main(argv: list[str] | None = None) -> int:
         candidate["seen_event_ids"] = sorted(seen | set(deferred_seen))[-1000:]
         save_state(args.state, candidate)
         if not _commit_ops_state():
-            if truncated:
-                if prior_last_posted is None:
-                    state.pop("last_posted_digest_sha", None)
-                else:
-                    state["last_posted_digest_sha"] = prior_last_posted
-            save_state(args.state, state)  # the deferred events stay unseen so the next poll retries them
-            print("[ops-state] commit failed; baseline events left unseen, exiting non-zero", file=sys.stderr)
+            save_state(args.state, state_before)  # revert whole: a kept snapshot/etag would make the retry a 304 and lose the events
+            print("[ops-state] commit failed; state reverted so the next poll retries, exiting non-zero", file=sys.stderr)
             return 4
         return 0
     save_state(args.state, state)
