@@ -74,7 +74,7 @@ def _setup_offline_main(
     monkeypatch.setattr(bw, "TRACKED", [54572])
     monkeypatch.setattr(bw, "SEARCHES", [])
     monkeypatch.setattr(bw, "search_numbers", lambda q, cursor=None: [])
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (304, etag, []))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
     monkeypatch.setattr(bw, "posted_change_fingerprints", lambda n: set())
     monkeypatch.setattr(bw, "posted_event_ids", lambda n: set())  # offline: no network reads of the watch issue
 
@@ -1144,7 +1144,7 @@ def test_reused_watch_issue_still_posts_a_changed_digest(monkeypatch, tmp_path):
     fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
     monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
     event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [event]))
     monkeypatch.setattr(bw, "find_watch_issue", lambda: 42)
     monkeypatch.setattr(bw, "last_posted_key", lambda n: "f" * 64)  # an older digest
     created, posted = [], []
@@ -1231,7 +1231,7 @@ def test_main_posts_once_even_when_the_state_commit_is_lost(monkeypatch, tmp_pat
     fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
     monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
     event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [event]))
     original = env["state_path"].read_text(encoding="utf-8")
     posted = []
     monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
@@ -1259,7 +1259,7 @@ def test_stale_state_cannot_veto_a_post_when_a_newer_marker_exists(monkeypatch, 
     fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
     monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
     event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [event]))
     posted = []
     monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
     monkeypatch.setattr(bw, "last_posted_key", lambda n: None)
@@ -1307,7 +1307,7 @@ def test_look_alike_events_with_distinct_ids_both_announce(monkeypatch, tmp_path
 
     args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")]
     for event_id in ("e1", "e2"):
-        monkeypatch.setattr(bw, "conditional_events", lambda etag, ev=review(event_id): (200, etag, [ev]))
+        monkeypatch.setattr(bw, "conditional_events", lambda etag, *_, ev=review(event_id): (200, etag, [ev]))
         _run_main(args)
     assert len(posted) == 2
     env["state_path"].write_text(original, encoding="utf-8")  # replay of e2 after a lost commit stays a duplicate
@@ -1330,17 +1330,17 @@ def test_every_unseen_event_for_one_issue_is_announced_after_a_lost_commit(monke
         return {"id": event_id, "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "labeled", "issue": {"number": 54572, "title": "t"}}}
 
     args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")]
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e1")]))
     _run_main(args)
     env["state_path"].write_text(original, encoding="utf-8")  # commit lost
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e2"), ev("e1")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e2"), ev("e1")]))
     _run_main(args)
     assert len(posted) == 2
     latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
     assert [c["event_id"] for c in latest["changes"]] == ["e2"]  # e1 is already in the first post: no overlap
     assert bw._EVENTS_RE.search(posted[-1]).group(1) == "e1,e2"
     env["state_path"].write_text(original, encoding="utf-8")  # replay in the opposite API order is still a duplicate
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1"), ev("e2")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e1"), ev("e2")]))
     _run_main(args)
     assert len(posted) == 2
 
@@ -1368,7 +1368,7 @@ def test_event_is_kept_next_to_a_snapshot_change_and_issue_order_is_deterministi
     monkeypatch.setattr(bw, "comment_issue", lambda num, body: None)
     monkeypatch.setattr(bw, "last_posted_key", lambda n: None)
     ev = {"id": "e9", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "labeled", "issue": {"number": 54572, "title": "t"}}}
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev]))
     _run_main(["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")])
     latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
     kinds = {c["type"] for c in latest["changes"]}
@@ -1404,17 +1404,17 @@ def test_lost_commit_does_not_repeat_a_transition_when_a_new_event_arrives(monke
         return {"id": event_id, "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
 
     args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")]
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e1")]))
     _run_main(args)
     env["state_path"].write_text(original, encoding="utf-8")  # commit lost
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e2"), ev("e1")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e2"), ev("e1")]))
     _run_main(args)
     latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
     assert [c["type"] for c in latest["changes"]] == ["activity"] and latest["changes"][0]["event_id"] == "e2"
     saved = json.loads(env["state_path"].read_text(encoding="utf-8"))
     assert saved["items"]["54572"]["state"] == "closed"  # the snapshot was refreshed even though e1 was filtered
     env["state_path"].write_text(original, encoding="utf-8")  # a retry that sees only the already-announced event
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e1")]))
     _run_main(args)
     assert json.loads(env["state_path"].read_text(encoding="utf-8"))["items"]["54572"]["state"] == "closed"
 
@@ -1431,7 +1431,7 @@ def test_lost_state_with_no_issue_number_reconciles_before_filtering_announced_e
     monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
     monkeypatch.setattr(bw, "posted_event_ids", lambda n: {"e1"})
     monkeypatch.setattr(bw, "last_posted_key", lambda n: None)
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [first, second]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [first, second]))
     _run_main(["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")])
     latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
     assert [c["event_id"] for c in latest["changes"]] == ["e2"]
@@ -1685,7 +1685,7 @@ def test_commit_ops_state_reports_add_and_commit_failures_and_backs_off_between_
 
 def test_no_issue_flag_never_touches_the_watch_issue(monkeypatch, tmp_path):
     env = _setup_offline_main(monkeypatch, tmp_path, state_data={"issue_number": None, "baseline_at": "2026-01-01"})  # the harness seeds items, so this is the live path
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e1"', [{"id": "9", "type": "WatchEvent"}]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e1"', [{"id": "9", "type": "WatchEvent"}]))
 
     def boom(*a, **k):
         raise AssertionError("watch issue API called under --no-issue")
@@ -1701,7 +1701,7 @@ def test_no_issue_flag_posts_nothing_even_with_an_existing_issue_and_a_changed_i
         fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
         monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
         event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
-        monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+        monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [event]))
         calls = []
         monkeypatch.setattr(bw, "find_watch_issue", lambda: calls.append("find") or 42)
         monkeypatch.setattr(bw, "last_posted_key", lambda n: calls.append("key") or "f" * 64)
@@ -1787,7 +1787,7 @@ def test_baseline_events_stay_unseen_when_the_ops_state_commit_fails(monkeypatch
     env["state_path"].write_text(json.dumps({"items": {}, "etag": '"old"', "seen_event_ids": ["7"], "issue_number": 1}), encoding="utf-8")
     original = json.loads(env["state_path"].read_text(encoding="utf-8"))
     monkeypatch.setattr(bw, "snapshot", lambda nums: {"54572": {"number": 54572, "title": "new"}})
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
     rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"])
     assert rc == 4
     assert "ops-state" in capsys.readouterr().err
@@ -1801,7 +1801,7 @@ def test_baseline_events_are_marked_seen_after_the_commit_succeeds(monkeypatch, 
         seen_at_commit.append(json.loads(env["state_path"].read_text(encoding="utf-8"))["seen_event_ids"])
         return True
     env, _ = _baseline_main(monkeypatch, tmp_path, committer)
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
     rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"])
     assert rc == 0
     assert seen_at_commit == [["101", "102"]]  # the committed candidate already carries the marks
@@ -1819,7 +1819,7 @@ def test_truncated_report_is_durable_before_the_issue_points_at_it(monkeypatch, 
     big = "x" * 70000
     for ok in (False, True):
         env, posted = _baseline_main(monkeypatch, tmp_path / str(ok), lambda *a, ok=ok, **k: ok, body=big)
-        monkeypatch.setattr(bw, "conditional_events", lambda etag: (304, etag, []))
+        monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
         rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--durable-ops-state"])
         saved = json.loads(env["state_path"].read_text(encoding="utf-8"))
         assert rc == (0 if ok else 4)  # 4 is the documented "not durable, retry whole" exit code
@@ -2039,7 +2039,7 @@ def test_commit_ops_state_persists_the_selected_state_path_not_the_default(tmp_p
 def test_main_hands_its_state_path_to_the_ops_state_commit(monkeypatch, tmp_path):
     got = []
     env, _ = _baseline_main(monkeypatch, tmp_path, lambda *a, **k: got.append(k.get("state_path")) or True)
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e2"', [{"id": "101"}]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e2"', [{"id": "101"}]))
     assert bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"]) == 0
     assert got == [env["state_path"]]
 
@@ -2291,3 +2291,104 @@ def test_failed_search_keeps_its_cursor_and_a_finished_one_leaves_no_state_churn
     assert bw.main(args) == 0
     assert seen[0]["pending"][0]["page"] == 3  # resumed from the saved cursor
     assert "search_cursors" not in json.loads(env["state_path"].read_text())
+
+
+def test_failed_search_persists_cursor_for_a_new_runner(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"baseline_at": "2026-01-01"})
+    gitcase = tmp_path / "gitcase"
+    gitcase.mkdir()
+    origin, _ = _ops_fixture(gitcase)
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(env["root"] / "_ops_state")], check=True)
+    monkeypatch.setattr(bw, "SEARCHES", ["is:issue"])
+
+    def failing(query, cursor=None):
+        cursor.update(query=query, complete=False, pending=[{"start": 1, "end": 2, "page": 3, "read": []}], numbers=[7])
+        raise RuntimeError("incomplete results")
+
+    monkeypatch.setattr(bw, "search_numbers", failing)
+    args = ["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--no-issue", "--durable-ops-state"]
+    with pytest.raises(RuntimeError, match="incomplete"):
+        bw.main(args)
+    restored = json.loads(_bare(origin, "show", "ops-state:bot/state.json"))
+    assert list(restored["search_cursors"].values())[0]["pending"][0]["page"] == 3
+    env["state_path"].write_text(json.dumps(restored), encoding="utf-8")
+    seen = []
+
+    def resuming(query, cursor=None):
+        seen.append(dict(cursor))
+        cursor.update(complete=True)
+        return []
+
+    monkeypatch.setattr(bw, "search_numbers", resuming)
+    assert bw.main(args) == 0
+    assert seen[0]["pending"][0]["page"] == 3
+
+
+def test_failed_search_reports_cursor_persistence_failure(monkeypatch, tmp_path, capsys):
+    env = _setup_offline_main(monkeypatch, tmp_path)
+    before = json.loads(env["state_path"].read_text())
+    monkeypatch.setattr(bw, "SEARCHES", ["is:issue"])
+
+    def failing(query, cursor=None):
+        cursor.update(query=query, complete=False, pending=[{"page": 2}])
+        raise RuntimeError("incomplete results")
+
+    monkeypatch.setattr(bw, "search_numbers", failing)
+    monkeypatch.setattr(bw, "_commit_ops_state", lambda **kwargs: False)
+    args = ["--state", str(env["state_path"]), "--no-issue", "--durable-ops-state"]
+    with pytest.raises(RuntimeError, match="incomplete"):
+        bw.main(args)
+    assert json.loads(env["state_path"].read_text()) == before
+    assert "cursor could not be persisted" in capsys.readouterr().err
+
+
+def test_events_follow_next_page_and_fail_on_a_later_page_error(monkeypatch):
+    calls = []
+    second_status = [200]
+
+    def api(cmd, **kwargs):
+        calls.append(cmd)
+        page = 2 if "page=2" in cmd[3] else 1
+        if page == 1:
+            response = 'HTTP/2 200 OK\nETag: "first"\nLink: <https://api.github.com/next>; rel="next"\n\n'
+            response += json.dumps([{"id": str(i)} for i in range(100)])
+        else:
+            response = f'HTTP/2 {second_status[0]} result\n\n' + json.dumps([{"id": "older"}])
+        return subprocess.CompletedProcess(cmd, 0, response, "")
+
+    monkeypatch.setattr(bw.subprocess, "run", api)
+    status, etag, events = bw.conditional_events('"old"')
+    assert status == 200 and etag == '"first"'
+    assert len(events) == 101 and events[-1]["id"] == "older"
+    assert any("If-None-Match" in arg for arg in calls[0])
+    assert not any("If-None-Match" in arg for arg in calls[1])
+    second_status[0] = 503
+    assert bw.conditional_events('"old"') == (503, '"first"', [])
+    second_status[0] = 304
+    with pytest.raises(RuntimeError, match="unexpected 304"):
+        bw.conditional_events('"old"')
+
+
+def test_events_retention_gap_reconciles_snapshots_and_reports_limit(monkeypatch, tmp_path):
+    poll = bw.conditional_events
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"seen_event_ids": ["old"]})
+    monkeypatch.setattr(bw, "conditional_events", poll)
+    fresh = json.loads(env["state_path"].read_text())["items"]["54572"]
+    fresh["state"] = "closed"
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
+
+    def api(cmd, **kwargs):
+        page = int(cmd[3].rsplit("page=", 1)[1])
+        link = 'Link: <https://api.github.com/next>; rel="next"\n' if page < 3 else ""
+        rows = [{"id": f"{page}-{i}", "type": "WatchEvent"} for i in range(99)]
+        return subprocess.CompletedProcess(cmd, 0, f'HTTP/2 200 OK\nETag: "new"\n{link}\n' + json.dumps(rows), "")
+
+    monkeypatch.setattr(bw.subprocess, "run", api)
+    assert not poll(None, {"3-98"})[2].retention_gap
+    out = env["root"] / "bot" / "outbox"
+    assert bw.main(["--state", str(env["state_path"]), "--out", str(out), "--no-issue"]) == 0
+    saved = json.loads(env["state_path"].read_text())
+    digest = json.loads((out / "latest.json").read_text())
+    assert saved["items"]["54572"]["state"] == "closed"
+    assert {change["type"] for change in digest["changes"]} >= {"event_gap", "state"}
+    assert "older individual events may be unrecoverable" in bw.render_markdown(digest)

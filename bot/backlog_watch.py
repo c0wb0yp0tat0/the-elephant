@@ -144,37 +144,61 @@ def diff(prev: dict, curr: dict) -> list[dict]:
     return changes
 
 
-def conditional_events(etag: str | None):
-    """One conditional request to the repo event stream. Returns (status, etag, events)."""
-    cmd = ["gh", "api", "-i", f"repos/{UPSTREAM}/events?per_page=100"]
-    if etag:
-        cmd += ["-H", f"If-None-Match: {etag}"]
-    raw = ""
-    for attempt in range(3):
-        try:
-            out = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
-        except subprocess.TimeoutExpired:
+class EventBatch(list):
+    def __init__(self, events=(), *, retention_gap=False):
+        super().__init__(events)
+        self.retention_gap = retention_gap
+
+
+def conditional_events(etag: str | None, seen_ids=()):
+    """Read the conditional event stream, including every advertised page."""
+    events, ids, first_etag = [], set(), None
+    for page in range(1, 11):
+        cmd = ["gh", "api", "-i", f"repos/{UPSTREAM}/events?per_page=100&page={page}"]
+        if etag and page == 1:
+            cmd += ["-H", f"If-None-Match: {etag}"]
+        raw = ""
+        for attempt in range(3):
+            try:
+                out = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+            except subprocess.TimeoutExpired:
+                if attempt < 2:
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                raise RuntimeError(f"events request timed out: {' '.join(cmd)}")
+            raw = out.stdout.replace("\r\n", "\n")
+            if "HTTP/" in raw.split("\n", 1)[0]:
+                break
             if attempt < 2:
                 time.sleep(2 * (attempt + 1))
-                continue
-            raise RuntimeError(f"events request timed out: {' '.join(cmd)}")
-        raw = out.stdout.replace("\r\n", "\n")
-        if "HTTP/" in raw.split("\n", 1)[0]:
-            break
-        if attempt < 2:
-            time.sleep(2 * (attempt + 1))
-    if not raw.startswith("HTTP/"):
-        raise RuntimeError("events endpoint returned no HTTP status line")
-    head, _, body = raw.partition("\n\n")
-    lines = head.splitlines()
-    status = int(lines[0].split()[1]) if lines and lines[0].startswith("HTTP/") else 0
-    headers = {}
-    for line in lines[1:]:
-        if ":" in line:
-            key, value = line.split(":", 1)
-            headers[key.lower()] = value.strip()
-    events = json.loads(body) if status == 200 and body.strip() else []
-    return status, headers.get("etag"), events
+        if not raw.startswith("HTTP/"):
+            raise RuntimeError("events endpoint returned no HTTP status line")
+        head, _, body = raw.partition("\n\n")
+        lines = head.splitlines()
+        status = int(lines[0].split()[1])
+        headers = {}
+        for line in lines[1:]:
+            if ":" in line:
+                key, value = line.split(":", 1)
+                headers[key.lower()] = value.strip()
+        if page == 1:
+            first_etag = headers.get("etag")
+        if status != 200:
+            if page > 1 and status == 304:
+                raise RuntimeError("unexpected 304 on an unconditional events page")
+            return status, first_etag, []
+        rows = json.loads(body)
+        if not isinstance(rows, list) or any(not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in rows):
+            raise RuntimeError("events endpoint returned an invalid page")
+        page_ids = [row["id"] for row in rows]
+        if len(set(page_ids)) != len(page_ids) or ids.intersection(page_ids):
+            raise RuntimeError("events changed while paging; retry the poll")
+        ids.update(page_ids)
+        events.extend(rows)
+        if not re.search(r'rel="?next"?', headers.get("link", "")):
+            gap = bool(page >= 3 and seen_ids and not ids.intersection(seen_ids))
+            return status, first_etag, EventBatch(events, retention_gap=gap)
+    raise RuntimeError("events pagination exceeded 10 pages")
 
 
 def event_info(event: dict):
@@ -236,6 +260,9 @@ def render_markdown(digest: dict) -> str:
         "",
     ]
     for change in digest["changes"]:
+        if change["type"] == "event_gap":
+            lines.append("- **Event history may be incomplete:** the retained stream did not overlap the previous poll. Current in-scope snapshots were reconciled; older individual events may be unrecoverable.")
+            continue
         number = change["number"]
         url = f"https://github.com/{UPSTREAM}/issues/{number}"
         esc = lambda v: html.escape(str(v or ""), quote=False)
@@ -893,6 +920,9 @@ def main(argv: list[str] | None = None) -> int:
         partial = copy.deepcopy(state_before)
         partial["search_cursors"] = {q: c for q, c in cursors.items() if c and not c.get("complete", True)}
         save_state(args.state, partial)
+        if args.durable_ops_state and not _commit_ops_state(state_path=args.state):
+            save_state(args.state, state_before)
+            print("[ops-state] search cursor could not be persisted; next run restarts the search", file=sys.stderr)
         raise
     state.pop("search_cursors", None)  # finished cursors would rewrite state.json every poll
     scope = set(TRACKED) | watch_numbers | search_nums
@@ -901,7 +931,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.dispatch_bench:
         subprocess.run(["gh", "workflow", "run", "full-seat-battery.yml", "--repo", "c0wb0yp0tat0/hermes-agent", "--ref", "main"], check=True, timeout=90)
 
-    status, etag, events = conditional_events(state.get("etag"))
+    prior_events = () if baseline or args.replay_events else state.get("seen_event_ids", [])
+    status, etag, events = conditional_events(state.get("etag"), prior_events)
     if args.replay_events:
         events = json.loads(args.replay_events.read_text(encoding="utf-8"))
         status = 200
@@ -909,6 +940,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[events API status {status}] aborting; state not saved", file=sys.stderr)
         return 3
     seen = set(state.get("seen_event_ids", []))
+    retention_gap = getattr(events, "retention_gap", False)
     current_items = dict(previous_items)
     announced: set = set()
 
@@ -930,6 +962,11 @@ def main(argv: list[str] | None = None) -> int:
                 touched.setdefault(info["number"], []).append({**info, "event_id": event.get("id")})
         for event in events:
             seen.add(event["id"])
+        if retention_gap:
+            marker = hashlib.sha256("\n".join(sorted(state.get("seen_event_ids", []))).encode()).hexdigest()[:12]
+            changes.append({"type": "event_gap", "number": 0, "prior_seen": marker})
+            for number in scope:
+                touched.setdefault(number, [])
         if state.get("issue_number") is None and not args.no_issue:
             state["issue_number"] = find_watch_issue()  # reconcile first: a created issue whose state commit was lost still holds the announced events
         if touched and state.get("issue_number") is not None and not args.no_issue:
