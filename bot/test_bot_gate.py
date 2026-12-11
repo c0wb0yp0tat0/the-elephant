@@ -464,6 +464,79 @@ def test_packet_cold_retry_reconciles_each_command_without_receipt(monkeypatch, 
     assert processed["54572"]["status"] == "approved" and processed["72269"]["status"] == "hold"
 
 
+@pytest.mark.parametrize("crash_after", [1, 2])
+def test_packet_cold_runner_recovers_with_real_ledger_remote(monkeypatch, tmp_path, crash_after):
+    import yaml
+
+    root = Path(__file__).resolve().parents[1]
+    workflow = yaml.safe_load((root / ".github/workflows/backlog-watch.yml").read_text())
+    steps = workflow["jobs"]["watch"]["steps"]
+
+    def script(name):
+        return next(s["run"] for s in steps if s.get("name", "").startswith(name))
+
+    def git(directory, *args):
+        location = ["--git-dir", str(directory)] if directory.name == "ledger.git" else ["-C", str(directory)]
+        return subprocess.check_output(["git", *location, *args], text=True, stderr=subprocess.PIPE).strip()
+
+    remote, seed = tmp_path / "ledger.git", tmp_path / "seed"
+    git(tmp_path, "init", "--bare", "--initial-branch=ops-state", str(remote))
+    git(tmp_path, "clone", str(remote), str(seed))
+    (seed / "bot" / "receipts").mkdir(parents=True)
+    state = {"items": {"54572": {"number": 54572, "title": "t", "state": "open", "labels": [],
+                                  "updated_at": "2026-12-06T00:00:00Z", "comments": 0}},
+             "baseline_at": "2026-12-06", "issue_number": 1, "seen_event_ids": [],
+             "watch_numbers": [54572], "last_digest": "existing"}
+    bw.write_json(seed / "bot/state.json", state)
+    bw.write_json(seed / "bot/batch-state.json", {"batches": {"9": {"packets": [54572, 72269]}}, "processed": {}})
+    bw.write_json(seed / "bot/receipts/earlier.json", {"seed": True})
+    git(seed, "add", "bot")
+    git(seed, "-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-m", "seed")
+    git(seed, "push", "origin", "HEAD:ops-state")
+    initial = git(remote, "rev-parse", "ops-state")
+    comments = {9: _cmts((911, bw.OWNER, "/packet 54572 approve\n/packet 72269 hold"))}
+    posts = []
+    monkeypatch.setattr(bw, "TRACKED", [54572])
+    monkeypatch.setattr(bw, "SEARCHES", [])
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
+    monkeypatch.setattr(bw, "_comments_all", lambda repo, number: list(comments.get(number, [])))
+
+    def post(number, body):
+        posts.append(body)
+        comments[number].append({"id": 1000 + len(posts), "user": {"login": "github-actions[bot]"}, "body": body})
+        if len(posts) == crash_after:
+            raise RuntimeError("runner lost after accepted post")
+
+    monkeypatch.setattr(bw, "comment_issue", post)
+
+    def runner(name):
+        directory = tmp_path / name
+        (directory / "bot").mkdir(parents=True)
+        git(directory, "clone", "--branch", "ops-state", str(remote), "_ops_state")
+        subprocess.run(["bash", "-e", "-c", script("Restore state and batch-state")], cwd=directory, check=True)
+        monkeypatch.setattr(bw, "ROOT", directory)
+        monkeypatch.setattr(bw, "REPORTS_DIR", directory / "bot/reports")
+        result = bw.main(["--state", str(directory / "bot/state.json"), "--out",
+                          str(directory / "bot/outbox"), "--packets", "--no-issue"])
+        assert result == 0
+        subprocess.run(["bash", "-e", "-c", script("Sync ledger artifacts")], cwd=directory, check=True)
+        subprocess.run(["bash", "-e", "-c", script("Commit ledger to ops-state")], cwd=directory, check=True,
+                       capture_output=True)
+
+    with pytest.raises(RuntimeError, match="runner lost"):
+        runner("interrupted")
+    assert git(remote, "rev-parse", "ops-state") == initial
+    runner("fresh")
+    assert len(posts) == 2
+    recovered = git(remote, "rev-parse", "ops-state")
+    assert recovered != initial
+    batch = json.loads(git(remote, "show", "ops-state:bot/batch-state.json"))["processed"]
+    assert batch["54572"]["status"] == "approved" and batch["72269"]["status"] == "hold"
+    assert json.loads(git(remote, "show", "ops-state:bot/receipts/earlier.json")) == {"seed": True}
+    runner("again")
+    assert len(posts) == 2 and git(remote, "rev-parse", "ops-state") == recovered
+
+
 def test_packet_partial_batch_state_does_not_hide_unfinished_command(monkeypatch, tmp_path):
     comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 approve\n/packet 72269 hold"))}
     batch = {"batches": {"9": {"packets": [54572, 72269]}},
