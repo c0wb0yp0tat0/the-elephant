@@ -465,16 +465,13 @@ def _newest_bot_post(issue_number: int) -> str:
 
     seen = set()
     while batch := fetch(last_page + 1):  # the count can be stale: read on until an empty page
-        for comment in batch:
-            comment_id = comment.get("id") if isinstance(comment, dict) else None
-            if not isinstance(comment_id, int) or isinstance(comment_id, bool):
-                raise RuntimeError(f"comments API returned an invalid comment ID on page {last_page + 1}")
-            if comment_id in seen:
-                raise RuntimeError(f"comments API returned a duplicate comment ID on page {last_page + 1}")
-            seen.add(comment_id)
+        operations.validate_comment_page(batch, last_page + 1, seen)
         last_page += 1
+    seen = set()
     for page in range(last_page, 0, -1):  # unbounded on purpose: a truncated scan would fall back to an older marker
-        for comment in reversed(fetch(page)):
+        batch = fetch(page)
+        operations.validate_comment_page(batch, page, seen)
+        for comment in reversed(batch):
             if _is_bot(comment) and _trailer(comment.get("body")):
                 return comment["body"]
     return issue.get("body") or "" if _is_watch_author(issue) else ""  # no comment yet: the issue body is the newest post

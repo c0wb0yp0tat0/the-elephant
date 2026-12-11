@@ -10,21 +10,25 @@ import json
 import re
 
 
+def validate_comment_page(rows, page, seen):
+    if not isinstance(rows, list):
+        raise RuntimeError(f"comments API returned a non-list payload on page {page}")
+    for row in rows:
+        comment_id = row.get("id") if isinstance(row, dict) else None
+        if not isinstance(comment_id, int) or isinstance(comment_id, bool):
+            raise RuntimeError(f"comments API returned an invalid comment ID on page {page}")
+        if comment_id in seen:
+            raise RuntimeError(f"comments API returned a duplicate comment ID on page {page}")
+        seen.add(comment_id)
+
+
 def comments(run, repo, number):
     """Every comment of an issue; pages until GitHub returns a short page."""
     result, page, seen = [], 1, set()
     while True:
         response = run(["gh", "api", f"repos/{repo}/issues/{number}/comments?per_page=100&page={page}"])
         rows = json.loads(response.stdout)
-        if not isinstance(rows, list):
-            raise RuntimeError(f"comments API returned a non-list payload on page {page}")
-        for row in rows:
-            comment_id = row.get("id") if isinstance(row, dict) else None
-            if not isinstance(comment_id, int) or isinstance(comment_id, bool):
-                raise RuntimeError(f"comments API returned an invalid comment ID on page {page}")
-            if comment_id in seen:
-                raise RuntimeError(f"comments API returned a duplicate comment ID on page {page}")
-            seen.add(comment_id)
+        validate_comment_page(rows, page, seen)
         result.extend(rows)
         if len(rows) < 100:
             return result

@@ -1568,7 +1568,8 @@ def _fake_issue_api(monkeypatch, bodies, issue_body=""):
         url = cmd[-1]
         if "/comments" in url:
             page = int(url.rsplit("page=", 1)[1])
-            batch = [b if isinstance(b, dict) else {"body": b, "user": _BOT} for b in bodies[(page - 1) * 100:page * 100]]
+            batch = [dict({"id": i + 1}, **(b if isinstance(b, dict) else {"body": b, "user": _BOT}))
+                     for i, b in enumerate(bodies[(page - 1) * 100:page * 100], start=(page - 1) * 100)]
             return subprocess.CompletedProcess(cmd, 0, json.dumps(batch), "")
         return subprocess.CompletedProcess(cmd, 0, json.dumps({"comments": len(bodies), "body": issue_body, "user": _BOT}), "")
 
@@ -1606,6 +1607,28 @@ def test_newest_marker_rejects_repeated_tail_pages(monkeypatch):
 
     monkeypatch.setattr(bw, "_run", fake_run)
     with pytest.raises(RuntimeError, match="duplicate"):
+        bw.last_posted_key(7)
+
+
+@pytest.mark.parametrize("case", ["missing", "duplicate-page", "duplicate-across-pages"])
+def test_newest_marker_rejects_bad_backward_pages(monkeypatch, case):
+    marker = bw.digest_marker("a" * 64)
+    if case == "missing":
+        pages = {1: [{"body": marker, "user": _BOT}]}
+    elif case == "duplicate-page":
+        pages = {1: [{"id": 1, "body": "other", "user": _BOT}, {"id": 1, "body": marker, "user": _BOT}]}
+    else:
+        pages = {1: [{"id": 2, "body": marker, "user": _BOT}],
+                 2: [{"id": n, "body": "noise", "user": _BOT} for n in range(2, 102)]}
+
+    def fake_run(cmd, timeout=90):
+        if "/comments?" not in cmd[-1]:
+            return subprocess.CompletedProcess(cmd, 0, json.dumps({"comments": 101 if case == "duplicate-across-pages" else 2}), "")
+        page = int(cmd[-1].rsplit("page=", 1)[1])
+        return subprocess.CompletedProcess(cmd, 0, json.dumps(pages.get(page, [])), "")
+
+    monkeypatch.setattr(bw, "_run", fake_run)
+    with pytest.raises(RuntimeError, match="invalid comment ID|duplicate"):
         bw.last_posted_key(7)
 
 
