@@ -1293,3 +1293,21 @@ def test_lost_commit_does_not_repeat_a_transition_when_a_new_event_arrives(monke
     monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1")]))
     _run_main(args)
     assert json.loads(env["state_path"].read_text(encoding="utf-8"))["items"]["54572"]["state"] == "closed"
+
+
+def test_lost_state_with_no_issue_number_reconciles_before_filtering_announced_events(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"issue_number": None})
+    first = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "labeled", "issue": {"number": 54572, "title": "t"}}}
+    second = {**first, "id": "e2"}
+    unchanged = json.loads(env["state_path"].read_text(encoding="utf-8"))["items"]["54572"]
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(unchanged))
+    monkeypatch.setattr(bw, "find_watch_issue", lambda: 42)
+    monkeypatch.setattr(bw, "create_issue", lambda body: pytest.fail("must reuse the existing watch issue"))
+    posted = []
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
+    monkeypatch.setattr(bw, "posted_event_ids", lambda n: {"e1"})
+    monkeypatch.setattr(bw, "last_posted_key", lambda n: None)
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [first, second]))
+    _run_main(["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")])
+    latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
+    assert [c["event_id"] for c in latest["changes"]] == ["e2"]

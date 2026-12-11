@@ -805,6 +805,8 @@ def main(argv: list[str] | None = None) -> int:
                 touched.setdefault(info["number"], []).append({**info, "event_id": event.get("id")})
         for event in events:
             seen.add(event["id"])
+        if state.get("issue_number") is None and not args.no_issue:
+            state["issue_number"] = find_watch_issue()  # reconcile first: a created issue whose state commit was lost still holds the announced events
         if touched and state.get("issue_number") is not None and not args.no_issue:
             announced = posted_event_ids(state["issue_number"])
             # Keep the issue even when all its events were announced: its snapshot must still be refreshed.
