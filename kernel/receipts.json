@@ -15,7 +15,7 @@
     "bot/decisions.py": "0246d70b1866ce32e018bcc41be6abaecfd62821ca2bec9d7e96c2fde8ce4b63",
     "bot/gate_post.py": "16b000f3ac58b77cef5f4ba1addad5a260aabf3949438c89fafaa768acb41018",
     "bot/record_digest.py": "0cc402671db1d6a735212552582875e2287a52c0e50d7d49e77f8fb19e092c0e",
-    "bot/test_bot_gate.py": "142a9c286df1334798422c1bc5ab25c8ccbfe2d3b95a7d5c134e75094f99650b",
+    "bot/test_bot_gate.py": "3f79097c7318265c404fde8dcca4ba2e6151e9d07407ba132586127271a0b5b6",
     "conversions/54572-fuzzy-guard/__init__.py": "d82f9062592a47f73b34ad89981d2b313d4730adfa3304dbd9ae7e97f07ab2b7",
     "conversions/54572-fuzzy-guard/fuzzy_guard_core.py": "4820dbcf87ea1923105987c5b91202fe89df8c2d29208d9c99d79b04ec5f2fe0",
     "conversions/54572-fuzzy-guard/hermes_adapter.py": "165055501e2f69354dcf5769fe0de8d9f5ab1982cc3c299672aa7ba641ca7999",
@@ -35,7 +35,7 @@
     "proto/fams/retrieval.py": "fb4c984f7a688af03705883fbb9f1a9601c9986b57eac7297b925a46dc309a05",
     "proto/test_proto.py": "3c70d206f320767a6a4f9b1a97a8a3098d0e953fd03f412de42f02a52c26e1dd",
     "pytest.ini": "ca4b82760538130959a0fbe25c21fc5d28cd46fb7a63b1209def6d19e2b40a62",
-    "render_site.py": "72bae5bd13a0d7695ec04833c3715b98d28f32fa9cc51de47e2db7f67745c161",
+    "render_site.py": "7192ddc11f23d261875250f681c4d6985d523e3ee25a92ac25c619f370f1b8ad",
     "requirements.txt": "df6d6ecd481bc79f8f93c780706200fe39f6a21b74d871bc006a0258d5d74ab3"
   }
 }
