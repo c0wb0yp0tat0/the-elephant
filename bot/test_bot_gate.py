@@ -1098,6 +1098,8 @@ def test_site_workflow_chains_on_successful_watch_without_touching_watch_gate():
     # Job-level concurrency: a workflow_run skipped by `if` must not enter the group and replace a pending deploy.
     assert "concurrency" not in site
     assert site["jobs"]["build"]["concurrency"] == {"group": "pages", "cancel-in-progress": False}
+    # A feature-branch dispatch would deploy a renderer the main-scoped record cannot see, then be skipped past forever.
+    assert "github.ref_name == 'ops-state'" in site["jobs"]["build"]["if"]
     assert site["permissions"] == {"contents": "read", "pages": "write", "id-token": "write"}
     watch = yaml.safe_load((wf_dir / "backlog-watch.yml").read_text(encoding="utf-8"))
     assert watch["name"] == "backlog-watch"
