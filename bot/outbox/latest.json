@@ -2,37 +2,433 @@
   "baseline": false,
   "changes": [
     {
-      "from": [
-        "P2",
-        "area/compression",
-        "provider/openai",
-        "provider/other",
-        "type/bug"
-      ],
-      "number": 164855,
-      "to": [
-        "P2",
-        "area/compression",
-        "ci-reviewed",
-        "provider/openai",
-        "provider/other",
-        "type/bug"
-      ],
-      "type": "labels"
+      "number": 164947,
+      "state": "open",
+      "title": "voice-live: long spoken requests lose their beginning when delegated",
+      "type": "new"
     },
     {
-      "at": "2026-12-07T10:21:06Z",
-      "number": 164855,
-      "type": "updated"
+      "number": 165047,
+      "state": "open",
+      "title": "[Feature]: Authenticated attachment admission and consent-controlled document processing",
+      "type": "new"
+    },
+    {
+      "number": 165079,
+      "state": "open",
+      "title": "Known-provider base_url skips /models probe; falls back to 256K even when endpoint metadata cache holds the correct window",
+      "type": "new"
+    },
+    {
+      "number": 165090,
+      "state": "open",
+      "title": "[Feature]: Raise or configure the four-job compression limit for concurrent sessions",
+      "type": "new"
+    },
+    {
+      "number": 165091,
+      "state": "open",
+      "title": "[Feature]: Public validation before a built-in compression candidate commits",
+      "type": "new"
+    },
+    {
+      "number": 165180,
+      "state": "open",
+      "title": "[Feature]: Public config schema API for memory provider plugins",
+      "type": "new"
+    },
+    {
+      "number": 165229,
+      "state": "open",
+      "title": "sync_status shows stale 'local_events' count after successful push",
+      "type": "new"
+    },
+    {
+      "number": 165237,
+      "state": "open",
+      "title": "Local endpoint probe-down falls through to hardcoded catalog ('qwen' \u2192 131072) with INFO-only logging \u2014 sessions compress at ~105k despite a 512K server",
+      "type": "new"
+    },
+    {
+      "number": 165251,
+      "state": "open",
+      "title": "[Bug]: kanban stop-guard false protocol_violation after context compression prunes the terminal handoff call",
+      "type": "new"
+    },
+    {
+      "number": 165277,
+      "state": "open",
+      "title": "[Bug]: Compaction silently truncates summaries that quote the end marker",
+      "type": "new"
+    },
+    {
+      "number": 165429,
+      "state": "open",
+      "title": "Desktop renders a compacted (active=0) user message as a composer-styled card at the transcript tail",
+      "type": "new"
+    },
+    {
+      "number": 165607,
+      "state": "open",
+      "title": "Context-length auto-detection fails behind llama-swap-style routers: bare /props 404s without a model param, so the llama.cpp probe never runs (256K fallback)",
+      "type": "new"
+    },
+    {
+      "number": 165634,
+      "state": "open",
+      "title": "Compaction drops skill_view file_path from pruned markers and drops steer messages from the verbatim user section",
+      "type": "new"
+    },
+    {
+      "number": 165708,
+      "state": "open",
+      "title": "[Bug]: Auxiliary compression summary stream ignores configured stale_timeout_seconds and local_stream_stale_timeout",
+      "type": "new"
+    },
+    {
+      "number": 165748,
+      "state": "open",
+      "title": "[Bug]: Todo revision goes backwards after context compression, so the App drops new todo updates and keeps showing the old list",
+      "type": "new"
+    },
+    {
+      "number": 165919,
+      "state": "open",
+      "title": "Evict the largest plugin system-prompt sections first when the aggregate budget is exceeded, and surface skipped sections to the user",
+      "type": "new"
+    },
+    {
+      "number": 166005,
+      "state": "open",
+      "title": "memory tool: patch op always fails ('content is required'); add/remove work",
+      "type": "new"
+    },
+    {
+      "number": 166157,
+      "state": "open",
+      "title": "Feature request: let Dictator reuse the Hermes already installed on the same Mac (one agent, many frontends)",
+      "type": "new"
+    },
+    {
+      "number": 166199,
+      "state": "open",
+      "title": "[Bug]: WebApp can keep stale context usage after a committed manual compaction loses its RPC reply",
+      "type": "new"
+    },
+    {
+      "number": 166244,
+      "state": "open",
+      "title": "Desktop chat shows 60-120s of silent 'thinking' with no progress output during long turns",
+      "type": "new"
+    },
+    {
+      "number": 166270,
+      "state": "open",
+      "title": "[Bug/Design]: Bot Chat has no lifecycle: system traffic, user conversation and history share one unmanageable forever-chat",
+      "type": "new"
+    },
+    {
+      "number": 166390,
+      "state": "open",
+      "title": "[Bug]: Context compression loops with zero progress (would_grow / blocked:ineffective) when provider prompt_tokens far exceeds local estimate",
+      "type": "new"
+    },
+    {
+      "number": 166412,
+      "state": "open",
+      "title": "[Bug]: Session resume and /compress ignore persisted session-level context_length overrides in sessions.model_config",
+      "type": "new"
+    },
+    {
+      "number": 166429,
+      "state": "open",
+      "title": "[Bug]: Responses API replay unconditionally strips rs_* item id from reasoning items carrying encrypted_content",
+      "type": "new"
+    },
+    {
+      "number": 166564,
+      "state": "open",
+      "title": "[feature] Model-independent MEMORY.md write protocol: fold-dedup, advisory near-dup hint, lossless shrink-archive",
+      "type": "new"
+    },
+    {
+      "number": 166565,
+      "state": "open",
+      "title": "[feature] Compression resilience: consecutive-failure fuse + provider-agnostic prompt-too-long summary retry (both flag-off)",
+      "type": "new"
+    },
+    {
+      "number": 166638,
+      "state": "open",
+      "title": "[Feature]: Plugin hook with provider-reported context usage and effective compression threshold after each turn",
+      "type": "new"
+    },
+    {
+      "number": 166696,
+      "state": "open",
+      "title": "Auxiliary chat stream ignores typed thinking content blocks, so the compression watchdog kills live Mistral summaries (\"produced no output within ...\")",
+      "type": "new"
+    },
+    {
+      "number": 166783,
+      "state": "open",
+      "title": "Plugin seams for warm idle compaction: cache window accessor and a replay-capable `ctx.llm`",
+      "type": "new"
+    },
+    {
+      "number": 166795,
+      "state": "open",
+      "title": "[Bug]: Agent-written persistent content (memory entries and documents) keeps being served as current after the fact changed, even when marked as refuted, and older copies are not consulted",
+      "type": "new"
+    },
+    {
+      "number": 166805,
+      "state": "open",
+      "title": "In-place compaction stores the model-view timestamp prefix as the user's message text",
+      "type": "new"
+    },
+    {
+      "number": 166836,
+      "state": "open",
+      "title": "[Feature]: opencode-go's Responses endpoint rejects store=true \u2014 WebSocket is the only path to incremental continuation",
+      "type": "new"
+    },
+    {
+      "number": 166854,
+      "state": "open",
+      "title": "Desktop shows \"Branched from <parent>\" on compression continuations (forkParentId falls back to parent_session_id)",
+      "type": "new"
+    },
+    {
+      "number": 166878,
+      "state": "open",
+      "title": "Gateway crashes (exit code 2) when mem0/spaCy tries to runtime-download en_core_web_sm in pip-less env",
+      "type": "new"
+    },
+    {
+      "number": 166884,
+      "state": "open",
+      "title": "Desktop transcript drops agent replies after in-place compression \u2014 compacted messages vanish from view instead of rendering collapsed",
+      "type": "new"
+    },
+    {
+      "number": 166919,
+      "state": "open",
+      "title": "Auxiliary model selection: consult `resolve_aux_model()` beyond title generation, and allow `prefer_fast_model` for compression",
+      "type": "new"
+    },
+    {
+      "number": 166953,
+      "state": "open",
+      "title": "[Bug]: Window planner over-grants context on UMA iGPUs \u2014 qwen4exp granted 1M window \u00d7 4 slots \u2192 radv OOM \u2192 vk::DeviceLostError \u2192 hard 500; no window-cap lever and no shrink-retry on load failure",
+      "type": "new"
+    },
+    {
+      "number": 166972,
+      "state": "open",
+      "title": "[Bug]: Doc-code drift in bundled hermes-agent skill references (delegation resumability, curator prune-only backups, compression small-context floor)",
+      "type": "new"
+    },
+    {
+      "number": 167025,
+      "state": "open",
+      "title": "[Bug]: Hwiki incorrectly reported as unavailable when optional QMD dependency is missing",
+      "type": "new"
+    },
+    {
+      "number": 167089,
+      "state": "open",
+      "title": "[Bug]: Desktop shows no compression after a hygiene pass (hygiene_hard_message_limit path) and mixes estimated with real token counts",
+      "type": "new"
+    },
+    {
+      "number": 167158,
+      "state": "open",
+      "title": "Desktop: compaction drops the active task in a steered turn, then reports it complete",
+      "type": "new"
+    },
+    {
+      "number": 167205,
+      "state": "open",
+      "title": "Background idle compaction never covers chats idle across a gateway restart (agent cache empty)",
+      "type": "new"
+    },
+    {
+      "number": 167229,
+      "state": "open",
+      "title": "Feature request: a webhook-specific mark for a cron run an external event fired",
+      "type": "new"
+    },
+    {
+      "number": 167307,
+      "state": "open",
+      "title": "[Bug]: Truncated-tool-call retry raises max_tokens past a local server's cap (131072 > 65536), and the 400 is then reported as \"This chat is too long\" for an 18k-token chat",
+      "type": "new"
+    },
+    {
+      "number": 167355,
+      "state": "open",
+      "title": "[Bug]: ErrorBoundary misses useClientLookup Key-not-found fix from #164458 \u2014 persisted message ids still crash renderer",
+      "type": "new"
+    },
+    {
+      "number": 167361,
+      "state": "open",
+      "title": "copilot-acp: new agy session per model call, and compression.threshold not applied",
+      "type": "new"
+    },
+    {
+      "number": 167412,
+      "state": "open",
+      "title": "Desktop: past sessions resurface as \"recent\" after context compaction",
+      "type": "new"
+    },
+    {
+      "number": 167694,
+      "state": "open",
+      "title": "Bot Mode persona bots: character sheets land in the 2200-char curated memory while SOUL.md stays a stub",
+      "type": "new"
+    },
+    {
+      "number": 167717,
+      "state": "open",
+      "title": "[Bug]: session lifecycle \u2014 archive has no undo, --resume + -z returns invalid_params, message_count is stale, optimize can never take the store",
+      "type": "new"
+    },
+    {
+      "number": 167773,
+      "state": "open",
+      "title": "[Bug]: Compression usage anchor trusts cumulative provider prompt_tokens and compacts tiny transcripts",
+      "type": "new"
+    },
+    {
+      "number": 167984,
+      "state": "open",
+      "title": "[Bug] Lost turn fenced on compression-lineage root is unrecoverable: /discard says 'Nothing to discard', CLI returns admission_conflict, only /reset works",
+      "type": "new"
+    },
+    {
+      "number": 168059,
+      "state": "open",
+      "title": "[Bug]: memory provider shows \"unavailable\" although it imports fine \u2014 dependencies_installed compares an extras=[] stamp against the plugin-dir stamp",
+      "type": "new"
+    },
+    {
+      "number": 168074,
+      "state": "open",
+      "title": "Qwen models fail with \"conversation too long\" and ctx -- (request never sent to Ollama)",
+      "type": "new"
+    },
+    {
+      "number": 168083,
+      "state": "open",
+      "title": "[Feature]: Unknown-reference reflex \u2014 search past chats and memory before answering 'I don't know'",
+      "type": "new"
+    },
+    {
+      "number": 168143,
+      "state": "open",
+      "title": "Configurable ceiling for re-sent tool screenshots (local VLMs run out of context long before 20)",
+      "type": "new"
+    },
+    {
+      "number": 168161,
+      "state": "open",
+      "title": "Goal mode needs a coherent worker/judge contract: feedback, evidence continuity, and bounded overhead",
+      "type": "new"
+    },
+    {
+      "number": 168172,
+      "state": "open",
+      "title": "[Bug]: Gateway deadlock (exit 75): load_gateway_config waits on the plugin discovery lock under YAML_ENV_LOCK while a memory provider's collect() holds it and waits on YAML_ENV_LOCK",
+      "type": "new"
+    },
+    {
+      "number": 168262,
+      "state": "open",
+      "title": "[Bug]: a fail-safe plugin disable during update reports success and leaves no signal (v1.0.2, 750c82d8)",
+      "type": "new"
+    },
+    {
+      "action": "opened",
+      "event": "issue",
+      "event_id": "23144602620",
+      "number": 168262,
+      "title": "[Bug]: a fail-safe plugin disable during update reports success and leaves no signal (v1.0.2, 750c82d8)",
+      "type": "activity",
+      "user": "darrendpajti-hermes"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23144788124",
+      "number": 168262,
+      "title": "[Bug]: a fail-safe plugin disable during update reports success and leaves no signal (v1.0.2, 750c82d8)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23144788372",
+      "number": 168262,
+      "title": "[Bug]: a fail-safe plugin disable during update reports success and leaves no signal (v1.0.2, 750c82d8)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23144788645",
+      "number": 168262,
+      "title": "[Bug]: a fail-safe plugin disable during update reports success and leaves no signal (v1.0.2, 750c82d8)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23144788823",
+      "number": 168262,
+      "title": "[Bug]: a fail-safe plugin disable during update reports success and leaves no signal (v1.0.2, 750c82d8)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23144789417",
+      "number": 168262,
+      "title": "[Bug]: a fail-safe plugin disable during update reports success and leaves no signal (v1.0.2, 750c82d8)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23144789672",
+      "number": 168262,
+      "title": "[Bug]: a fail-safe plugin disable during update reports success and leaves no signal (v1.0.2, 750c82d8)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23144789916",
+      "number": 168262,
+      "title": "[Bug]: a fail-safe plugin disable during update reports success and leaves no signal (v1.0.2, 750c82d8)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-07T10:32:38Z",
-  "item_count": 71,
+  "generated_at": "2026-12-11T19:37:40Z",
+  "item_count": 117,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "25 passed in 0.22s"
+      "signal": "33 passed in 0.06s"
     },
     "read-restore": {
       "exit": 0,
@@ -43,7 +439,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 14,
-  "sha256": "9c6900dfeeab423d03b8124f40b81b1084076c590dfb12089cd367a3d8eadfee",
+  "search_count": 59,
+  "sha256": "41c5dbb02c5132999a55ed6c9946e2e88ad8ada7a0e3168a17b386b0428276a1",
   "tracked_count": 10
 }
