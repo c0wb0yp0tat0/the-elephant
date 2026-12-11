@@ -345,6 +345,12 @@ _WATCH_REPO = "c0wb0yp0tat0/the-elephant"
 _MARKER_RE = re.compile(r"<!-- backlog-watch:([0-9a-f]{64}) -->")
 
 
+def _is_bot(item: dict) -> bool:
+    """Only watcher (bot) posts carry authority; a human quoting an old marker must not suppress a real transition."""
+    user = item.get("user") or {}
+    return user.get("type") == "Bot" or str(user.get("login", "")).endswith("[bot]")
+
+
 def last_posted_key(issue_number: int) -> str | None:
     """Key of the newest watcher comment, read from the real tail (the shared paginator stops at 1000 comments)."""
     issue = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}"]).stdout)
@@ -353,10 +359,10 @@ def last_posted_key(issue_number: int) -> str | None:
     for page in range(last_page, 0, -1):  # unbounded on purpose: a truncated scan would fall back to an older marker
         batch = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}/comments?per_page=100&page={page}"]).stdout)
         for comment in reversed(batch):
-            found = _MARKER_RE.search(comment.get("body") or "")
+            found = _MARKER_RE.search(comment.get("body") or "") if _is_bot(comment) else None
             if found:
                 return found.group(1)
-    found = _MARKER_RE.search(issue.get("body") or "")  # no comment yet: the issue body is the newest post
+    found = _MARKER_RE.search(issue.get("body") or "") if _is_bot(issue) else None  # no comment yet: the issue body is the newest post
     return found.group(1) if found else None
 
 
@@ -777,7 +783,7 @@ def main(argv: list[str] | None = None) -> int:
                 changes.append({"type": "new", "number": number, "title": current_items[key]["title"], "state": current_items[key]["state"]})
 
         # Items that moved: refresh their snapshot and diff.
-        for number, infos in touched.items():
+        for number, infos in sorted(touched.items()):  # replay must not depend on API ordering across issues either
             infos.sort(key=lambda i: (len(str(i["event_id"])), str(i["event_id"])))  # replay must not depend on API ordering
             key = str(number)
             if key in current_items:
@@ -785,10 +791,9 @@ def main(argv: list[str] | None = None) -> int:
                 before = {key: current_items[key]}
                 after = {key: fresh}
                 item_changes = diff(before, after)
-                if item_changes:
-                    changes.extend(item_changes)
-                else:
-                    changes.extend({"type": "activity", "number": number, **info} for info in infos)
+                changes.extend(item_changes)
+                # Events are kept alongside the snapshot diff: a label change must not hide a review on the same item.
+                changes.extend({"type": "activity", "number": number, **info} for info in infos)
                 current_items[key] = fresh
             else:
                 current_items[key] = snapshot_issue(number)

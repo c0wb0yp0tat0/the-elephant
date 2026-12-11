@@ -204,6 +204,9 @@ def main() -> int:
             render_text(path, rel, out)
             count += 1
         elif path.suffix == ".html":
+            source = path.with_suffix("")
+            if source.is_file() and source.suffix in TEXT_EXTS | {".md"}:
+                continue  # the freshly rendered twin of a live source wins over a stale pre-rendered copy
             copy_static_html(path, rel, out)
             count += 1
     count += render_dir_indexes(ledger, out)

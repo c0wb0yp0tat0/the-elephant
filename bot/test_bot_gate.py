@@ -963,6 +963,9 @@ def test_digest_dedupe_sha_ignores_timestamp_but_not_content():
     assert bw.digest_dedupe_sha(noisy) == bw.digest_dedupe_sha(noisier)
 
 
+_BOT = {"login": "github-actions[bot]", "type": "Bot"}
+
+
 def _fake_issue_api(monkeypatch, bodies, issue_body=""):
     """Serve `bodies` as an issue's comments through the real paginating reader."""
     calls = []
@@ -972,9 +975,9 @@ def _fake_issue_api(monkeypatch, bodies, issue_body=""):
         url = cmd[-1]
         if "/comments" in url:
             page = int(url.rsplit("page=", 1)[1])
-            batch = [{"body": b} for b in bodies[(page - 1) * 100:page * 100]]
+            batch = [b if isinstance(b, dict) else {"body": b, "user": _BOT} for b in bodies[(page - 1) * 100:page * 100]]
             return subprocess.CompletedProcess(cmd, 0, json.dumps(batch), "")
-        return subprocess.CompletedProcess(cmd, 0, json.dumps({"comments": len(bodies), "body": issue_body}), "")
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({"comments": len(bodies), "body": issue_body, "user": _BOT}), "")
 
     monkeypatch.setattr(bw, "_run", fake_run)
     return calls
@@ -1215,3 +1218,36 @@ def test_every_unseen_event_for_one_issue_is_announced_after_a_lost_commit(monke
     monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1"), ev("e2")]))
     _run_main(args)
     assert len(posted) == 2
+
+
+def test_human_quoting_a_marker_cannot_suppress_a_watcher_post(monkeypatch):
+    older, newest = bw.digest_dedupe_sha({"changes": [{"number": 1}]}), bw.digest_dedupe_sha({"changes": [{"number": 2}]})
+    human = {"body": f"quote: {bw.digest_marker(older)}", "user": {"login": "someone", "type": "User"}}
+    _fake_issue_api(monkeypatch, [bw.digest_marker(newest), human])
+    assert bw.last_posted_key(7) == newest
+    assert not bw.already_posted(7, older)
+
+
+def test_event_is_kept_next_to_a_snapshot_change_and_issue_order_is_deterministic(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path)
+    base = json.loads(env["state_path"].read_text(encoding="utf-8"))["items"]["54572"]
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: {**base, "state": "closed" if base.get("state") != "closed" else "open"})
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: None)
+    monkeypatch.setattr(bw, "last_posted_key", lambda n: None)
+    ev = {"id": "e9", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "labeled", "issue": {"number": 54572, "title": "t"}}}
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev]))
+    _run_main(["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")])
+    latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
+    kinds = {c["type"] for c in latest["changes"]}
+    assert "activity" in kinds and len(kinds) > 1
+
+
+def test_render_site_prefers_fresh_render_over_stale_static_twin(tmp_path, monkeypatch):
+    rs = _load_render_site()
+    led, out = tmp_path / "led", tmp_path / "out"
+    led.mkdir()
+    (led / "latest.json").write_text('{"fresh": 1}', encoding="utf-8")
+    (led / "latest.json.html").write_text("<p>STALE</p>", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["render_site.py", "--ledger", str(led), "--out", str(out)])
+    assert rs.main() == 0
+    assert "STALE" not in (out / "latest.json.html").read_text(encoding="utf-8")
