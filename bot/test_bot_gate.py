@@ -1322,7 +1322,7 @@ def test_oversized_digest_is_truncated_below_the_github_comment_limit():
 def test_markers_are_budgeted_inside_the_comment_limit_and_fingerprints_carry_item_marks():
     body = bw.fit_for_github("x" * 70000, Path("w.md"), reserved=7000)
     assert len(body) + 7000 <= 60000
-    change = {"type": "comment", "number": 1, "user": "u", "preview": "same"}
+    change = {"type": "comments", "number": 1, "user": "u", "preview": "same"}
     first = bw.change_fingerprint(change, {"1": {"updated_at": "t1", "last_comment_id": 1}})
     second = bw.change_fingerprint(change, {"1": {"updated_at": "t2", "last_comment_id": 2}})
     assert first != second  # two identical replacements are distinct transitions
