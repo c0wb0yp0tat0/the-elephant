@@ -1590,6 +1590,38 @@ def test_commit_ops_state_recovers_from_a_push_conflict(tmp_path):
     assert _bare(origin, "show", "ops-state:bot/state.json").startswith("{")
 
 
+def test_durable_commit_refreshes_a_concurrently_updated_batch_before_later_sync(tmp_path):
+    import yaml
+
+    origin, root = _ops_fixture(tmp_path)
+    ops = root / "_ops_state"
+    (ops / "bot").mkdir()
+    (ops / "bot" / "batch-state.json").write_text('{"batches": {}}\n', encoding="utf-8")
+    _git(ops, "add", "bot")
+    _git(ops, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "initial batch state")
+    _git(ops, "push", "-q", "origin", "ops-state")
+    (root / "bot" / "batch-state.json").write_text('{"batches": {}}\n', encoding="utf-8")
+    other = tmp_path / "other-batch-writer"
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(other)], check=True)
+    newer = '{"batches": {"42": {"status": "new"}}}\n'
+    (other / "bot" / "batch-state.json").write_text(newer, encoding="utf-8")
+    _git(other, "add", "bot")
+    _git(other, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "other batch")
+    _git(other, "push", "-q", "origin", "ops-state")
+
+    assert bw._commit_ops_state(root, sleep=lambda _: None)
+    assert _bare(origin, "show", "ops-state:bot/batch-state.json") == newer.strip()
+    # The following workflow sync copies from root/bot into the ledger checkout.
+    # A stale root copy would silently overwrite the just-pulled batch.
+    assert (root / "bot" / "batch-state.json").read_text(encoding="utf-8") == newer
+    workflow = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["watch"]["steps"]
+    for name in ("Sync ledger artifacts into the ops-state checkout", "Commit ledger to ops-state (main stays clean)"):
+        script = next(step["run"] for step in steps if step.get("name") == name)
+        subprocess.run(["bash", "-e", "-c", script], cwd=root, check=True, capture_output=True, text=True)
+    assert _bare(origin, "show", "ops-state:bot/batch-state.json") == newer.strip()
+
+
 def test_commit_ops_state_pushes_a_previously_committed_unpushed_head(tmp_path):
     # Durable means HEAD is on the remote, not merely committed: a nothing-to-commit run must still push.
     origin, root = _ops_fixture(tmp_path)
@@ -1918,20 +1950,16 @@ def test_site_workflow_skips_only_when_the_live_site_already_publishes_the_tip()
 
     site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
     steps = site["jobs"]["build"]["steps"]
+    deploy_steps = site["jobs"]["deploy"]["steps"]
     uses = [s.get("uses", "") for s in steps]
-    names = [s.get("name", "") for s in steps]
-    gate_i = next(i for i, s in enumerate(steps) if s.get("id") == "gate")
-    render = next(i for i, n in enumerate(names) if n.startswith("Render site"))
+    render = next(i for i, s in enumerate(steps) if s.get("name", "").startswith("Render site"))
     upload = next(i for i, u in enumerate(uses) if u.startswith("actions/upload-pages-artifact"))
-    assert gate_i < render < upload
-    for i in (render, *[i for i, u in enumerate(uses) if u.startswith(("actions/configure-pages", "actions/upload-pages-artifact"))]):
-        assert "steps.gate.outputs.deploy == 'true'" in steps[i]["if"], steps[i]
-    # A cache is branch-scoped, rerun-ambiguous and silently unsaved on failure; the live site cannot lie about itself.
+    assert render < upload
     assert not any(u.startswith("actions/cache") for u in uses) and "cache-mode" not in site["jobs"]["build"]
-    gate = steps[gate_i]["run"]
+    gate = next(step for step in deploy_steps if step.get("id") == "gate")["run"]
     assert 'github.event_name }}" != "workflow_run"' in gate  # pushes and manual runs always redeploy
-    assert ".github.io\" ]" in gate  # a user site (<owner>.github.io) is served from the root, not /<repo>
-    assert "tip.txt" in gate and '&& live=$(' in gate and "|| true" not in gate and '!= "${{ steps.tip.outputs.key }}"' in gate  # fetch failure => deploy
+    assert ".github.io\" ]" in gate
+    assert "tip.txt" in gate and '&& live=$(' in gate and "|| true" not in gate and '!= "${{ needs.build.outputs.key }}"' in gate
     assert "tip.txt" in steps[render]["run"] and "steps.tip.outputs.key" in steps[render]["run"]  # published with the site
 
 
@@ -1939,8 +1967,8 @@ def _site_gate(tmp_path, event, key, live, curl_rc=0):
     import yaml
 
     site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
-    run = next(s for s in site["jobs"]["build"]["steps"] if s.get("id") == "gate")["run"]
-    run = run.replace("${{ github.event_name }}", event).replace("${{ steps.tip.outputs.key }}", key)
+    run = next(s for s in site["jobs"]["deploy"]["steps"] if s.get("id") == "gate")["run"]
+    run = run.replace("${{ github.event_name }}", event).replace("${{ needs.build.outputs.key }}", key)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
     (bin_dir / "curl").write_text(
@@ -1963,6 +1991,14 @@ def test_site_gate_skips_only_a_poll_whose_live_tip_matches(tmp_path):
     assert _site_gate(tmp_path, "workflow_dispatch", key, key) == "deploy=true"
     assert _site_gate(tmp_path, "workflow_run", key, key, curl_rc=18) == "deploy=true"  # truncated fetch is a failed fetch
     assert "https://alice.github.io/the-elephant/tip.txt" in (tmp_path / "urls").read_text(encoding="utf-8")
+
+
+def test_site_gate_rechecks_live_tip_after_an_older_deploy_finishes(tmp_path):
+    newer, older = "site-new-engine-new-ledger", "site-old-engine-old-ledger"
+    assert _site_gate(tmp_path, "workflow_run", newer, newer) == "deploy=false"
+    # The newer run must execute its decision after the older deploy releases
+    # the lock, not while that older deploy is still waiting or running.
+    assert _site_gate(tmp_path, "workflow_run", newer, older) == "deploy=true"
 
 
 def test_site_job_guard_admits_only_trusted_triggers():
@@ -2052,36 +2088,73 @@ def test_site_deploy_runs_in_its_own_job_after_the_artifact_is_finalized():
     build, deploy = site["jobs"]["build"], site["jobs"].get("deploy")
     assert not any(st.get("uses", "").startswith("actions/deploy-pages") for st in build["steps"])
     assert deploy is not None and deploy["needs"] == "build"
-    assert [st.get("uses") for st in deploy["steps"]] == [None, "actions/deploy-pages@v4"]
-    assert deploy["if"] == "needs.build.outputs.deploy == 'true'"
-    assert build["outputs"]["deploy"] == "${{ steps.gate.outputs.deploy }}"
+    assert [st.get("uses") for st in deploy["steps"]] == [None, None, "actions/deploy-pages@v4"]
+    assert build["outputs"]["key"] == "${{ steps.tip.outputs.key }}"
+    assert build["steps"][0]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
     assert deploy["environment"]["name"] == "github-pages"
     assert "environment" not in build  # one deployment record per run, created by the job that deploys
     # Builds are serialised in `pages`; deploys need their own queue so an older build's deploy cannot land after a newer one.
     assert deploy["concurrency"] == {"group": "pages-deploy", "cancel-in-progress": False}
 
 
-def test_deploy_skips_a_superseded_build_and_deploys_when_current_or_lookup_fails(tmp_path):
+def test_deploy_skips_a_superseded_build_and_rejects_bad_lookups(tmp_path):
     # Behavioural: run the real freshness step with a fake `gh`. Job start order is not guaranteed, so an older build must not land last.
     import os, subprocess, yaml
 
     site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
     fresh = site["jobs"]["deploy"]["steps"][0]
-    assert fresh["id"] == "fresh" and site["jobs"]["deploy"]["steps"][1]["if"] == "steps.fresh.outputs.fresh == 'true'"
+    assert fresh["id"] == "fresh"
+    assert "steps.fresh.outputs.fresh == 'true'" in site["jobs"]["deploy"]["steps"][-1]["if"]
     gh = tmp_path / "gh"
     gh.write_text('#!/bin/sh\ncase "$*" in *ops-state*) [ -n "$FAKE_OPS" ] && echo "$FAKE_OPS" || exit 1;; *) [ -n "$FAKE_MAIN" ] && echo "$FAKE_MAIN" || exit 1;; esac\n')
     gh.chmod(0o755)
+
+    built_ops, built_main = "a" * 40, "b" * 40
 
     def run(ops, main, ref="main"):
         out = tmp_path / "out"
         out.write_text("")
         env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(out), "GITHUB_REPOSITORY": "o/r", "GITHUB_REF_NAME": ref,
-               "BUILT_OPS": "o1", "BUILT_SHA": "m1", "DEFAULT": "main", "FAKE_OPS": ops, "FAKE_MAIN": main}
-        subprocess.run(["bash", "-e", "-c", fresh["run"]], env=env, check=True, capture_output=True)
-        return out.read_text().strip()
+               "BUILT_OPS": built_ops, "BUILT_SHA": built_main, "DEFAULT": "main", "FAKE_OPS": ops, "FAKE_MAIN": main}
+        result = subprocess.run(["bash", "-e", "-c", fresh["run"]], env=env, capture_output=True, text=True)
+        return result.returncode, out.read_text().strip()
 
-    assert run("o1", "m1") == "fresh=true"
-    assert run("o2", "m1") == "fresh=false"  # ledger moved on
-    assert run("o1", "m2") == "fresh=false"  # main moved on
-    assert run("", "") == "fresh=true"  # lookup failure deploys
-    assert run("o1", "m2", ref="ops-state") == "fresh=true"  # an ops-state push builds at its own sha
+    assert run(built_ops, built_main) == (0, "fresh=true")
+    assert run("c" * 40, built_main) == (0, "fresh=false")
+    assert run(built_ops, "c" * 40) == (0, "fresh=false")
+    assert run(built_ops, "c" * 40, ref="ops-state") == (0, "fresh=false")
+    for ops, main in [("", built_main), (built_ops, ""), ("null", built_main), (built_ops, "broken")]:
+        rc, output = run(ops, main)
+        assert rc != 0 and "fresh=true" not in output
+
+
+def test_tip_decision_is_made_under_the_deploy_lock():
+    import yaml
+
+    site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
+    build = site["jobs"]["build"]
+    deploy = site["jobs"]["deploy"]
+    # If a newer run skips in build, an already-pending older deploy can still
+    # overwrite the matching live tip after the newer run has finished.
+    assert not any(step.get("id") == "gate" for step in build["steps"])
+    gate = next(i for i, step in enumerate(deploy["steps"]) if step.get("id") == "gate")
+    release = next(i for i, step in enumerate(deploy["steps"]) if step.get("uses", "").startswith("actions/deploy-pages"))
+    assert gate < release
+    assert deploy["concurrency"]["group"] == "pages-deploy"
+
+
+def test_freshness_lookup_failure_never_authorizes_a_stale_deployment(tmp_path):
+    import yaml
+
+    site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
+    fresh = next(step for step in site["jobs"]["deploy"]["steps"] if step.get("id") == "fresh")
+    gh = tmp_path / "gh"
+    gh.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    gh.chmod(0o755)
+    out = tmp_path / "output"
+    out.write_text("", encoding="utf-8")
+    env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(out), "GITHUB_REPOSITORY": "o/r",
+           "GITHUB_REF_NAME": "main", "BUILT_OPS": "o1", "BUILT_SHA": "m1", "DEFAULT": "main"}
+    result = subprocess.run(["bash", "-e", "-c", fresh["run"]], env=env, capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "fresh=true" not in out.read_text(encoding="utf-8")

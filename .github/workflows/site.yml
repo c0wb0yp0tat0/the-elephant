@@ -20,11 +20,13 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     outputs:
-      deploy: ${{ steps.gate.outputs.deploy }}
       ops: ${{ steps.tip.outputs.ops }}
+      engine: ${{ steps.tip.outputs.engine }}
+      key: ${{ steps.tip.outputs.key }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
       - name: Ledger checkout — ops-state (site content)
         uses: actions/checkout@v4
@@ -35,43 +37,26 @@ jobs:
       - name: Deployed-tip key
         id: tip
         run: |
-          echo "key=site-${{ github.sha }}-$(git -C _ops_state rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "ops=$(git -C _ops_state rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: Decide whether to deploy
-        id: gate
-        # The live site is the authoritative record: it publishes tip.txt, so a failed deploy, a rollback or a
-        # rerun can never leave the gate believing something else is live. Only the 30-minute workflow_run poll may
-        # skip; pushes and manual runs always deploy. Any fetch failure deploys.
-        run: |
-          repo="${GITHUB_REPOSITORY#*/}"; base="https://${GITHUB_REPOSITORY_OWNER}.github.io"
-          [ "${repo,,}" = "${GITHUB_REPOSITORY_OWNER,,}.github.io" ] || base="$base/$repo"  # a user site is served from the root
-          live=""; curl -fsSL --max-time 20 -o "$RUNNER_TEMP/live-tip" "$base/tip.txt?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" && live=$(head -c 200 "$RUNNER_TEMP/live-tip")  # any curl failure, even a truncated body, leaves live empty
-          if [ "${{ github.event_name }}" != "workflow_run" ] || [ "$live" != "${{ steps.tip.outputs.key }}" ]; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "Tip already live; skipping."
-          fi
+          engine=$(git rev-parse HEAD)
+          ops=$(git -C _ops_state rev-parse HEAD)
+          echo "key=site-$engine-$ops" >> "$GITHUB_OUTPUT"
+          echo "engine=$engine" >> "$GITHUB_OUTPUT"
+          echo "ops=$ops" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
-        if: steps.gate.outputs.deploy == 'true'
         with:
           python-version: '3.12'
       - name: Render site (engine renderer, ops-state content, _site only)
-        if: steps.gate.outputs.deploy == 'true'
         run: |
           pip install -q markdown bleach
           python3 render_site.py --ledger _ops_state --out _site
           printf '%s' "${{ steps.tip.outputs.key }}" > _site/tip.txt
       - uses: actions/configure-pages@v5
-        if: steps.gate.outputs.deploy == 'true'
       - uses: actions/upload-pages-artifact@v3
-        if: steps.gate.outputs.deploy == 'true'
         with:
           path: _site
   # A separate job: the artifact list is only reliable once the uploading job has finished.
   deploy:
     needs: build
-    if: needs.build.outputs.deploy == 'true'
     concurrency:
       group: pages-deploy
       cancel-in-progress: false
@@ -80,21 +65,45 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # Job start order is not guaranteed; a build whose inputs have since moved is superseded, and the push or
-      # workflow_run that moved them started a newer run, so skipping loses nothing. Lookup failure deploys.
+      # Start order is not guaranteed. Never deploy a build whose inputs have moved, or whose freshness is unknown.
       - name: Still the newest build?
         id: fresh
         env:
           GH_TOKEN: ${{ github.token }}
           BUILT_OPS: ${{ needs.build.outputs.ops }}
-          BUILT_SHA: ${{ github.sha }}
+          BUILT_SHA: ${{ needs.build.outputs.engine }}
           DEFAULT: ${{ github.event.repository.default_branch }}
         run: |
-          ops=$(gh api "repos/${GITHUB_REPOSITORY}/branches/ops-state" --jq .commit.sha 2>/dev/null || echo "$BUILT_OPS")
-          main=$(gh api "repos/${GITHUB_REPOSITORY}/branches/${DEFAULT}" --jq .commit.sha 2>/dev/null || echo "$BUILT_SHA")
-          [ "$GITHUB_REF_NAME" = "ops-state" ] && main="$BUILT_SHA"  # an ops-state push builds with its own sha
-          if [ "$ops" = "$BUILT_OPS" ] && [ "$main" = "$BUILT_SHA" ]; then echo "fresh=true" >> "$GITHUB_OUTPUT"; else echo "fresh=false" >> "$GITHUB_OUTPUT"; echo "Superseded; a newer run deploys."; fi
+          if ! ops=$(gh api "repos/${GITHUB_REPOSITORY}/branches/ops-state" --jq .commit.sha); then
+            echo "::error::Cannot verify ops-state tip" >&2; exit 1
+          fi
+          if ! main=$(gh api "repos/${GITHUB_REPOSITORY}/branches/${DEFAULT}" --jq .commit.sha); then
+            echo "::error::Cannot verify default branch tip" >&2; exit 1
+          fi
+          if [[ ! "$ops" =~ ^[0-9a-f]{40}$ || ! "$main" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid branch-tip response" >&2; exit 1
+          fi
+          if [ "$ops" = "$BUILT_OPS" ] && [ "$main" = "$BUILT_SHA" ]; then
+            echo "fresh=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "fresh=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Build superseded; verify a newer run deploys the current refs."
+          fi
+      - name: Decide whether to deploy
+        id: gate
+        if: steps.fresh.outputs.fresh == 'true'
+        # Check the live tip while holding the deploy lock, after earlier deploys have finished.
+        run: |
+          repo="${GITHUB_REPOSITORY#*/}"; base="https://${GITHUB_REPOSITORY_OWNER}.github.io"
+          [ "${repo,,}" = "${GITHUB_REPOSITORY_OWNER,,}.github.io" ] || base="$base/$repo"
+          live=""; curl -fsSL --max-time 20 -o "$RUNNER_TEMP/live-tip" "$base/tip.txt?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" && live=$(head -c 200 "$RUNNER_TEMP/live-tip")
+          if [ "${{ github.event_name }}" != "workflow_run" ] || [ "$live" != "${{ needs.build.outputs.key }}" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Tip already live; skipping."
+          fi
       - name: Deploy
         id: deployment
-        if: steps.fresh.outputs.fresh == 'true'
+        if: steps.fresh.outputs.fresh == 'true' && steps.gate.outputs.deploy == 'true'
         uses: actions/deploy-pages@v4

@@ -358,6 +358,15 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
                 head = git("rev-parse", "HEAD").stdout.strip()
                 remote = git("ls-remote", "origin", "refs/heads/ops-state").stdout.split()
                 if head and remote and remote[0] == head:
+                    if (dst / "state.json").exists():
+                        chosen.parent.mkdir(parents=True, exist_ok=True)
+                        chosen.write_bytes((dst / "state.json").read_bytes())
+                    if (dst / "batch-state.json").exists():
+                        (root / "bot").mkdir(parents=True, exist_ok=True)
+                        (root / "bot" / "batch-state.json").write_bytes((dst / "batch-state.json").read_bytes())
+                    for sub in ("receipts", "outbox", "reports", "batches"):
+                        if (dst / sub).exists():
+                            shutil.copytree(dst / sub, root / "bot" / sub, dirs_exist_ok=True)
                     return True
             if attempt < retries:
                 sleep(attempt * 3)
