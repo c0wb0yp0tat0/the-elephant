@@ -179,7 +179,7 @@ def render_dir_indexes(ledger: Path, out: Path) -> int:
             elif child.suffix.lower() == ".html":
                 items.append(f'<li><a href="{url_quote(child.name)}">{html.escape(child.stem)}</a><span class="kind">page</span></li>')
         body = f"<h1>{html.escape(rel_dir.as_posix())}/</h1><ul class=\"dirlist\">" + "".join(items) + "</ul>"
-        if (target_dir / "index.html").exists():  # an authored index.md is the landing page: keep it
+        if (target_dir / "index.html").is_file():  # an authored index.md is the landing page: keep it (a colliding directory fails the write instead)
             continue
         target_dir.mkdir(parents=True, exist_ok=True)
         (target_dir / "index.html").write_text(page(rel_dir.as_posix(), body, rel_dir / "index.html"), encoding="utf-8")
@@ -214,6 +214,9 @@ class _DeadLinkFilter(HTMLParser):
         return not candidate.is_file()
 
     def handle_starttag(self, tag, attrs):
+        if tag == "a" and self.dead_depth:
+            self.dead_depth = 0  # a new <a> implicitly closes the open one, as a browser parses it
+            self.parts.append("</span>")
         if tag == "a" and self.dead_depth == 0:
             href = dict(attrs).get("href")
             if href is not None and self._is_dead(href):

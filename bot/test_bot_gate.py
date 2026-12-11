@@ -1661,6 +1661,28 @@ def test_no_issue_flag_never_touches_the_watch_issue(monkeypatch, tmp_path):
     assert bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--no-issue"]) == 0  # the live (non-baseline) path reconciles the issue unless told not to
 
 
+def test_no_issue_flag_posts_nothing_even_with_an_existing_issue_and_a_changed_item(monkeypatch, tmp_path):
+    def run(extra):
+        env = _setup_offline_main(monkeypatch, tmp_path / ("a" if extra else "b"), state_data={"issue_number": 42})
+        fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
+        monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
+        event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
+        monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+        calls = []
+        monkeypatch.setattr(bw, "find_watch_issue", lambda: calls.append("find") or 42)
+        monkeypatch.setattr(bw, "last_posted_key", lambda n: calls.append("key") or "f" * 64)
+        monkeypatch.setattr(bw, "posted_event_ids", lambda n: calls.append("events") or set())
+        monkeypatch.setattr(bw, "posted_change_fingerprints", lambda n: calls.append("prints") or set())
+        monkeypatch.setattr(bw, "create_issue", lambda body: calls.append("create") or 99)
+        monkeypatch.setattr(bw, "comment_issue", lambda num, body: calls.append("comment") or None)
+        rc = _run_main(["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")] + extra)
+        return rc, calls
+    rc, calls = run([])
+    assert rc == 0 and "comment" in calls  # control: without the flag this exact scenario does post
+    rc, calls = run(["--no-issue"])
+    assert rc == 0 and calls == []
+
+
 def test_pull_request_with_the_watch_title_is_never_the_watch_issue(monkeypatch):
     item = {"number": 8, "title": "Backlog watch — human review", "body": "x " + bw.digest_marker("a" * 64), "user": {"login": "github-actions[bot]", "type": "Bot"}, "pull_request": {"url": "u"}}
     monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps([item]), ""))
@@ -1681,15 +1703,34 @@ def test_render_links_keep_live_anchors_and_neutralize_escapes_to_existing_outsi
     assert '<a href="?q=1">Q</a>' in page  # a query-only target is this page, not a dead file
 
 
-def test_render_nested_anchor_and_directory_named_like_a_page(tmp_path):
+def test_nested_anchor_closes_the_outer_one_like_a_browser_and_stays_well_formed(tmp_path):
+    rs = _load_render_site()
+    out = tmp_path / "site"
+    out.mkdir()
+    (out / "live.html").write_text("ok", encoding="utf-8")
+    (out / "p.html").write_text('<a href="gone.html">A<a href="gone2.html">B</a>C</a><a href="gone.html">D<a href="live.html">E</a>F</a>', encoding="utf-8")
+    rs.neutralize_dead_links(out)
+    dead = '<span class="dead-link" title="not published on this site">'
+    assert (out / "p.html").read_text(encoding="utf-8") == f'{dead}A</span>{dead}B</span>C</a>{dead}D</span><a href="live.html">E</a>F</a>'
+
+
+def test_a_directory_named_index_html_fails_the_render_instead_of_dropping_the_landing_page(tmp_path):
+    rs = _load_render_site()
+    ledger, out = tmp_path / "ledger", tmp_path / "site"
+    (ledger / "d").mkdir(parents=True)
+    (out / "d" / "index.html").mkdir(parents=True)  # a rendered path that collides with the landing page
+    (out / "d" / "index.html" / "x.html").write_text("x", encoding="utf-8")
+    with pytest.raises(OSError):
+        rs.render_dir_indexes(ledger, out)
+
+
+def test_directory_named_like_a_page_is_skipped_not_read(tmp_path):
     rs = _load_render_site()
     out = tmp_path / "site"
     (out / "d" / "folder.html").mkdir(parents=True)  # a directory with a page-like name must be skipped, not read
-    (out / "live.html").write_text("ok", encoding="utf-8")
-    (out / "p.html").write_text('<a href="gone.html">A<a href="gone2.html">B</a>C</a>', encoding="utf-8")
+    (out / "p.html").write_text('<a href="gone.html">A</a>', encoding="utf-8")
     rs.neutralize_dead_links(out)
-    page = (out / "p.html").read_text(encoding="utf-8")
-    assert page.count('class="dead-link"') == 1 and page.count("</span>") == 1  # an anchor inside a dead one must not open a second span
+    assert 'class="dead-link"' in (out / "p.html").read_text(encoding="utf-8")
 
 
 def _baseline_main(monkeypatch, tmp_path, committer, *, body=None):
