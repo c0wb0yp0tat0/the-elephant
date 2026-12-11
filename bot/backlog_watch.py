@@ -315,7 +315,7 @@ def save_state(path: Path, state: dict) -> None:
     os.replace(tmp, path)
 
 
-def _commit_ops_state(root: Path | None = None, *, retries: int = 3, sleep=time.sleep) -> bool:
+def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = None, retries: int = 3, sleep=time.sleep) -> bool:
     """Make the current bot/ artifacts durable on origin/ops-state. True only once the pushed tip equals local HEAD.
 
     Mirrors backlog-watch.yml's commit step (GITHUB_TOKEN via the ledger checkout's credentials). Fails closed:
@@ -334,9 +334,11 @@ def _commit_ops_state(root: Path | None = None, *, retries: int = 3, sleep=time.
     try:
         dst = ops / "bot"
         dst.mkdir(parents=True, exist_ok=True)
-        for name in ("state.json", "batch-state.json"):
-            if (root / "bot" / name).exists():
-                (dst / name).write_bytes((root / "bot" / name).read_bytes())
+        chosen = state_path if state_path is not None else root / "bot" / "state.json"
+        if chosen.exists():
+            (dst / "state.json").write_bytes(chosen.read_bytes())  # the state this run actually selected, not the default path
+        if (root / "bot" / "batch-state.json").exists():
+            (dst / "batch-state.json").write_bytes((root / "bot" / "batch-state.json").read_bytes())
         for sub in ("receipts", "outbox", "reports", "batches"):
             if (root / "bot" / sub).exists():
                 shutil.copytree(root / "bot" / sub, dst / sub, dirs_exist_ok=True)
@@ -416,6 +418,15 @@ def _is_bot(item: dict) -> bool:
     return user.get("type") == "Bot" or str(user.get("login", "")).endswith("[bot]")
 
 
+_WATCHER_LOGIN = "github-actions[bot]"  # GITHUB_TOKEN's identity: the only bot that opens the watch issue
+
+
+def _is_watch_author(item: dict) -> bool:
+    """The watch issue is authored by the watcher itself or, for cold recovery of the first one, by the owner. Never any other login."""
+    login = str((item.get("user") or {}).get("login", ""))
+    return login == _WATCHER_LOGIN or login == _WATCH_REPO.split("/", 1)[0]
+
+
 def _newest_bot_post(issue_number: int) -> str:
     """Body of the newest watcher post, read from the real tail (the shared paginator stops at 1000 comments)."""
     issue = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}"]).stdout)
@@ -428,7 +439,7 @@ def _newest_bot_post(issue_number: int) -> str:
         for comment in reversed(batch):
             if _is_bot(comment) and _trailer(comment.get("body")):
                 return comment["body"]
-    return issue.get("body") or "" if _is_bot(issue) else ""  # no comment yet: the issue body is the newest post
+    return issue.get("body") or "" if _is_watch_author(issue) else ""  # no comment yet: the issue body is the newest post
 
 
 def last_posted_key(issue_number: int) -> str | None:
@@ -493,9 +504,10 @@ def find_watch_issue() -> int | None:
         batch = json.loads(out.stdout)
         for item in batch:
             if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and _trailer(item.get("body")):
-                if _is_bot(item):
+                login = str((item.get("user") or {}).get("login", ""))
+                if login == _WATCHER_LOGIN:
                     return item["number"]
-                if owner_match is None and str((item.get("user") or {}).get("login", "")) == owner:
+                if owner_match is None and login == owner:
                     owner_match = item["number"]
         if len(batch) < 100:
             return owner_match
@@ -982,7 +994,7 @@ def main(argv: list[str] | None = None) -> int:
             meta = f"\n\n{digest_marker(key)}\n" + (f"<!-- backlog-watch-changes:{','.join(fingerprints)} -->\n" if fingerprints else "") + (f"{events_marker(event_ids)}\n" if event_ids else "")
             marked = fit_for_github(body, report_path, len(meta)) + meta
             truncated = len(body) + len(meta) > _GITHUB_BODY_LIMIT
-            if truncated and args.durable_ops_state and not _commit_ops_state():
+            if truncated and args.durable_ops_state and not _commit_ops_state(state_path=args.state):
                 # The post would name a report that exists only on this runner; publish nothing and retry whole.
                 print("[ops-state] report not durable; not posting a truncated digest", file=sys.stderr)
                 return 4
@@ -1155,7 +1167,7 @@ def main(argv: list[str] | None = None) -> int:
         candidate = dict(state)
         candidate["seen_event_ids"] = sorted(seen | set(deferred_seen))[-1000:]
         save_state(args.state, candidate)
-        if not _commit_ops_state():
+        if not _commit_ops_state(state_path=args.state):
             save_state(args.state, state_before)  # revert whole: a kept snapshot/etag would make the retry a 304 and lose the events
             print("[ops-state] commit failed; state reverted so the next poll retries, exiting non-zero", file=sys.stderr)
             return 4

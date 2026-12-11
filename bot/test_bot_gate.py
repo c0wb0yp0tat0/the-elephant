@@ -1622,3 +1622,49 @@ def test_dependency_contract_is_declared_in_requirements_txt_and_used_by_ci():
     assert {"pytest", "pyyaml", "ruamel.yaml", "markdown", "bleach"} <= declared
     assert "requirements.txt" in (root / "kernel" / "engine-manifest.txt").read_text(encoding="utf-8").split()  # pin-check: tree == manifest
     assert "pip install -q -r requirements.txt" in (root / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+
+
+def test_commit_ops_state_persists_the_selected_state_path_not_the_default(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    custom = tmp_path / "custom-state.json"
+    custom.write_text('{"seen_event_ids": ["101"]}\n', encoding="utf-8")
+    assert bw._commit_ops_state(root, state_path=custom) is True
+    assert '"101"' in _bare(origin, "show", "ops-state:bot/state.json")
+
+
+def test_main_hands_its_state_path_to_the_ops_state_commit(monkeypatch, tmp_path):
+    got = []
+    env, _ = _baseline_main(monkeypatch, tmp_path, lambda *a, **k: got.append(k.get("state_path")) or True)
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e2"', [{"id": "101"}]))
+    assert bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"]) == 0
+    assert got == [env["state_path"]]
+
+
+def test_a_foreign_bot_never_becomes_the_watch_issue_but_the_owner_still_can(monkeypatch):
+    marker = "x " + bw.digest_marker("a" * 64)
+    owner = bw._WATCH_REPO.split("/", 1)[0]
+    mk = lambda n, login, typ: {"number": n, "title": "Backlog watch — human review", "body": marker, "user": {"login": login, "type": typ}}
+    serve = lambda items: monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps(items), ""))
+    serve([mk(1, "attacker-app[bot]", "Bot")])
+    assert bw.find_watch_issue() is None
+    serve([mk(1, "attacker-app[bot]", "Bot"), mk(2, owner, "User")])
+    assert bw.find_watch_issue() == 2
+
+
+def test_recovered_owner_issue_body_counts_as_the_newest_post_so_it_is_not_reposted(monkeypatch):
+    key = "b" * 64
+    owner = bw._WATCH_REPO.split("/", 1)[0]
+    body = "digest\n\n" + bw.digest_marker(key) + "\n"
+    def serve(login):
+        issue = {"comments": 0, "body": body, "user": {"login": login, "type": "User"}}
+        monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps(issue if cmd[-1].endswith("/9") else []), ""))
+    serve(owner)
+    assert bw.already_posted(9, key) is True
+    serve(owner + "-sibling")  # a human lookalike's body never suppresses a real transition
+    assert bw.already_posted(9, key) is False
+
+
+def test_dead_link_filter_keeps_cdata_and_comments_verbatim(tmp_path, monkeypatch):
+    out = _render(tmp_path, monkeypatch, {"index.html": "<svg><![CDATA[hello world]]></svg><!-- note --><a href='gone.html'>x</a>"})
+    hub = (out / "index.html").read_text(encoding="utf-8")
+    assert "<![CDATA[hello world]]>" in hub and "<!-- note -->" in hub and 'href="gone.html"' not in hub and "href='gone.html'" not in hub

@@ -239,6 +239,16 @@ class _DeadLinkFilter(HTMLParser):
     def handle_comment(self, data):
         self.parts.append(f"<!--{data}-->")
 
+    def parse_html_declaration(self, i):
+        # Marked sections (<![CDATA[ ... ]]>, <![endif]>) reach different handlers per Python version and lose their
+        # closer on the way; keep the exact source slice instead of whatever the handlers emitted.
+        mark = len(self.parts)
+        j = super().parse_html_declaration(i)
+        if j >= 0 and self.rawdata[i:i + 3] == "<![":
+            del self.parts[mark:]
+            self.parts.append(self.rawdata[i:j])
+        return j
+
     def handle_decl(self, decl):
         self.parts.append(f"<!{decl}>")
 
