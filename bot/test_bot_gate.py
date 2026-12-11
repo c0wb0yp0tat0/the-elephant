@@ -2052,10 +2052,36 @@ def test_site_deploy_runs_in_its_own_job_after_the_artifact_is_finalized():
     build, deploy = site["jobs"]["build"], site["jobs"].get("deploy")
     assert not any(st.get("uses", "").startswith("actions/deploy-pages") for st in build["steps"])
     assert deploy is not None and deploy["needs"] == "build"
-    assert [st.get("uses") for st in deploy["steps"]] == ["actions/deploy-pages@v4"]
+    assert [st.get("uses") for st in deploy["steps"]] == [None, "actions/deploy-pages@v4"]
     assert deploy["if"] == "needs.build.outputs.deploy == 'true'"
     assert build["outputs"]["deploy"] == "${{ steps.gate.outputs.deploy }}"
     assert deploy["environment"]["name"] == "github-pages"
     assert "environment" not in build  # one deployment record per run, created by the job that deploys
     # Builds are serialised in `pages`; deploys need their own queue so an older build's deploy cannot land after a newer one.
     assert deploy["concurrency"] == {"group": "pages-deploy", "cancel-in-progress": False}
+
+
+def test_deploy_skips_a_superseded_build_and_deploys_when_current_or_lookup_fails(tmp_path):
+    # Behavioural: run the real freshness step with a fake `gh`. Job start order is not guaranteed, so an older build must not land last.
+    import os, subprocess, yaml
+
+    site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
+    fresh = site["jobs"]["deploy"]["steps"][0]
+    assert fresh["id"] == "fresh" and site["jobs"]["deploy"]["steps"][1]["if"] == "steps.fresh.outputs.fresh == 'true'"
+    gh = tmp_path / "gh"
+    gh.write_text('#!/bin/sh\ncase "$*" in *ops-state*) [ -n "$FAKE_OPS" ] && echo "$FAKE_OPS" || exit 1;; *) [ -n "$FAKE_MAIN" ] && echo "$FAKE_MAIN" || exit 1;; esac\n')
+    gh.chmod(0o755)
+
+    def run(ops, main, ref="main"):
+        out = tmp_path / "out"
+        out.write_text("")
+        env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(out), "GITHUB_REPOSITORY": "o/r", "GITHUB_REF_NAME": ref,
+               "BUILT_OPS": "o1", "BUILT_SHA": "m1", "DEFAULT": "main", "FAKE_OPS": ops, "FAKE_MAIN": main}
+        subprocess.run(["bash", "-e", "-c", fresh["run"]], env=env, check=True, capture_output=True)
+        return out.read_text().strip()
+
+    assert run("o1", "m1") == "fresh=true"
+    assert run("o2", "m1") == "fresh=false"  # ledger moved on
+    assert run("o1", "m2") == "fresh=false"  # main moved on
+    assert run("", "") == "fresh=true"  # lookup failure deploys
+    assert run("o1", "m2", ref="ops-state") == "fresh=true"  # an ops-state push builds at its own sha

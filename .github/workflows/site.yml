@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}
+      ops: ${{ steps.tip.outputs.ops }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,7 +34,9 @@ jobs:
           fetch-depth: 1
       - name: Deployed-tip key
         id: tip
-        run: echo "key=site-${{ github.sha }}-$(git -C _ops_state rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "key=site-${{ github.sha }}-$(git -C _ops_state rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "ops=$(git -C _ops_state rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Decide whether to deploy
         id: gate
         # The live site is the authoritative record: it publishes tip.txt, so a failed deploy, a rollback or a
@@ -77,6 +80,21 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Job start order is not guaranteed; a build whose inputs have since moved is superseded, and the push or
+      # workflow_run that moved them started a newer run, so skipping loses nothing. Lookup failure deploys.
+      - name: Still the newest build?
+        id: fresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILT_OPS: ${{ needs.build.outputs.ops }}
+          BUILT_SHA: ${{ github.sha }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          ops=$(gh api "repos/${GITHUB_REPOSITORY}/branches/ops-state" --jq .commit.sha 2>/dev/null || echo "$BUILT_OPS")
+          main=$(gh api "repos/${GITHUB_REPOSITORY}/branches/${DEFAULT}" --jq .commit.sha 2>/dev/null || echo "$BUILT_SHA")
+          [ "$GITHUB_REF_NAME" = "ops-state" ] && main="$BUILT_SHA"  # an ops-state push builds with its own sha
+          if [ "$ops" = "$BUILT_OPS" ] && [ "$main" = "$BUILT_SHA" ]; then echo "fresh=true" >> "$GITHUB_OUTPUT"; else echo "fresh=false" >> "$GITHUB_OUTPUT"; echo "Superseded; a newer run deploys."; fi
       - name: Deploy
         id: deployment
+        if: steps.fresh.outputs.fresh == 'true'
         uses: actions/deploy-pages@v4
