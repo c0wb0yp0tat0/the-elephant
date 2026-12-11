@@ -1594,6 +1594,18 @@ def test_directory_index_escapes_filenames_as_text(tmp_path, monkeypatch):
     assert sorted(h for h in links.hrefs if h and h.endswith(".html")) == sorted(["a%26b%3Ci%3Ex.html", "q%22%27z.html"])  # whole decoded targets, no attribute break-out
 
 
+def test_directory_listing_escapes_folder_labels_and_dead_directory_links_are_neutralized(tmp_path, monkeypatch):
+    out = _render(tmp_path, monkeypatch, {
+        "d/<b>x/inner.md": "# t\n",
+        "index.html": '<a href="ghostdir/">gd</a> <a href="ghostdir">gd2</a> <a href="d/">ok</a>',
+    })
+    listing = (out / "d" / "index.html").read_text(encoding="utf-8")
+    assert "<b>" not in listing and "&lt;b&gt;x/" in listing  # the folder label is text, not markup
+    hub = (out / "index.html").read_text(encoding="utf-8")
+    assert "ghostdir" not in re.findall(r'href="([^"]*)"', hub) and 'href="ghostdir' not in hub  # no such directory is published
+    assert 'href="d/"' in hub  # a published directory (generated index) stays a link
+
+
 def test_standalone_html_without_a_source_is_not_published(tmp_path, monkeypatch):
     out = _render(tmp_path, monkeypatch, {
         "index.html": "<h1>hub</h1>",  # the hand-written hub is the one allowed pass-through
