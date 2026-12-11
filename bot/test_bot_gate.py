@@ -2057,3 +2057,5 @@ def test_site_deploy_runs_in_its_own_job_after_the_artifact_is_finalized():
     assert build["outputs"]["deploy"] == "${{ steps.gate.outputs.deploy }}"
     assert deploy["environment"]["name"] == "github-pages"
     assert "environment" not in build  # one deployment record per run, created by the job that deploys
+    # Builds are serialised in `pages`; deploys need their own queue so an older build's deploy cannot land after a newer one.
+    assert deploy["concurrency"] == {"group": "pages-deploy", "cancel-in-progress": False}
