@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c2da16c19390af9ed0fcb89e2d75a5b0f1bc9771
+          ref: dc37a638a28643f13a35a5abf31ae70aa92cf620
       - uses: actions/checkout@v4
         with:
           repository: kvnloo/hermes-memory-chain
