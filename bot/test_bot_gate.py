@@ -72,6 +72,7 @@ def _setup_offline_main(
     monkeypatch.setattr(bw, "SEARCHES", [])
     monkeypatch.setattr(bw, "search_numbers", lambda q: [])
     monkeypatch.setattr(bw, "conditional_events", lambda etag: (304, etag, []))
+    monkeypatch.setattr(bw, "posted_change_fingerprints", lambda n: set())
     monkeypatch.setattr(bw, "posted_event_ids", lambda n: set())  # offline: no network reads of the watch issue
 
     gate_cmts = gate_comments or []
@@ -1260,3 +1261,35 @@ def test_render_site_prefers_fresh_render_over_stale_static_twin(tmp_path, monke
     monkeypatch.setattr("sys.argv", ["render_site.py", "--ledger", str(led), "--out", str(out)])
     assert rs.main() == 0
     assert "STALE" not in (out / "latest.json.html").read_text(encoding="utf-8")
+
+
+def test_lost_commit_does_not_repeat_a_transition_when_a_new_event_arrives(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path)
+    original = env["state_path"].read_text(encoding="utf-8")
+    base = json.loads(original)["items"]["54572"]
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: {**base, "state": "closed"})
+    posted = []
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
+    newest = lambda: posted[-1] if posted else ""
+    monkeypatch.setattr(bw, "_newest_bot_post", lambda n: newest())
+    monkeypatch.setattr(bw, "posted_event_ids", lambda n: set(((bw._EVENTS_RE.search(newest()) or [None, ""])[1]).split(",")) - {""})
+    monkeypatch.setattr(bw, "posted_change_fingerprints", lambda n: set(((bw._CHANGES_RE.search(newest()) or [None, ""])[1]).split(",")) - {""})
+    monkeypatch.setattr(bw, "last_posted_key", lambda n: bw._MARKER_RE.search(newest()).group(1) if posted else None)
+
+    def ev(event_id):
+        return {"id": event_id, "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
+
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")]
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1")]))
+    _run_main(args)
+    env["state_path"].write_text(original, encoding="utf-8")  # commit lost
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e2"), ev("e1")]))
+    _run_main(args)
+    latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
+    assert [c["type"] for c in latest["changes"]] == ["activity"] and latest["changes"][0]["event_id"] == "e2"
+    saved = json.loads(env["state_path"].read_text(encoding="utf-8"))
+    assert saved["items"]["54572"]["state"] == "closed"  # the snapshot was refreshed even though e1 was filtered
+    env["state_path"].write_text(original, encoding="utf-8")  # a retry that sees only the already-announced event
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1")]))
+    _run_main(args)
+    assert json.loads(env["state_path"].read_text(encoding="utf-8"))["items"]["54572"]["state"] == "closed"

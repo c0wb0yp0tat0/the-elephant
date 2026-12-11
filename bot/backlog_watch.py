@@ -370,6 +370,19 @@ def last_posted_key(issue_number: int) -> str | None:
     return found.group(1) if found else None
 
 
+def change_fingerprint(change: dict) -> str:
+    return hashlib.sha256(json.dumps({k: v for k, v in change.items() if k != "event_id"}, sort_keys=True).encode()).hexdigest()[:12]
+
+
+_CHANGES_RE = re.compile(r"<!-- backlog-watch-changes:([^ >]*) -->")
+
+
+def posted_change_fingerprints(issue_number: int) -> set:
+    """Snapshot changes already announced in the newest watcher post (newest only, so a genuine later flip back is still announced)."""
+    found = _CHANGES_RE.search(_newest_bot_post(issue_number))
+    return set(found.group(1).split(",")) - {""} if found else set()
+
+
 _EVENTS_RE = re.compile(r"<!-- backlog-watch-events:([^ >]*) -->")
 
 
@@ -794,7 +807,8 @@ def main(argv: list[str] | None = None) -> int:
             seen.add(event["id"])
         if touched and state.get("issue_number") is not None and not args.no_issue:
             announced = posted_event_ids(state["issue_number"])
-            touched = {n: kept for n, kept in ((n, [i for i in infos if str(i["event_id"]) not in announced]) for n, infos in touched.items()) if kept}
+            # Keep the issue even when all its events were announced: its snapshot must still be refreshed.
+            touched = {n: [i for i in infos if str(i["event_id"]) not in announced] for n, infos in touched.items()}
 
         # New search-scope items.
         for number in sorted(scope):
@@ -819,6 +833,11 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 current_items[key] = snapshot_issue(number)
                 changes.append({"type": "new", "number": number, "title": current_items[key]["title"], "state": current_items[key]["state"]})
+
+        if changes and state.get("issue_number") is not None and not args.no_issue:
+            already = posted_change_fingerprints(state["issue_number"])
+            # A failed state commit leaves the old snapshot: an already-announced transition would diff again.
+            changes = [c for c in changes if c.get("type") == "activity" or change_fingerprint(c) not in already]
 
         # Search-scope items that left the rolling search are kept in state:
         # rolling search results must not create new/left_scope churn. Only
@@ -857,7 +876,8 @@ def main(argv: list[str] | None = None) -> int:
             key = digest_dedupe_sha(digest, current_items)
             fresh_ids = {str(c["event_id"]) for c in changes if c.get("event_id") is not None}
             event_ids = sorted(announced | fresh_ids, key=lambda i: (len(i), i))[-200:]  # cumulative, so replay order cannot resurrect an old event
-            marked = f"{body}\n\n{digest_marker(key)}\n" + (f"{events_marker(event_ids)}\n" if event_ids else "")
+            fingerprints = sorted(change_fingerprint(c) for c in changes if c.get("type") != "activity")
+            marked = f"{body}\n\n{digest_marker(key)}\n" + (f"<!-- backlog-watch-changes:{','.join(fingerprints)} -->\n" if fingerprints else "") + (f"{events_marker(event_ids)}\n" if event_ids else "")
             if state.get("issue_number") is None:
                 state["issue_number"] = find_watch_issue()
                 if state["issue_number"] is None:
