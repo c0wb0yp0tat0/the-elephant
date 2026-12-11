@@ -764,7 +764,8 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             info = event_info(event)
             if info and info.get("number") in scope:
-                touched[info["number"]] = {**info, "event_id": event.get("id")}  # identity keeps two look-alike events distinct in the dedupe key
+                # Keep EVERY unseen event per issue (identity keeps look-alikes distinct in the dedupe key).
+                touched.setdefault(info["number"], []).append({**info, "event_id": event.get("id")})
         for event in events:
             seen.add(event["id"])
 
@@ -776,7 +777,8 @@ def main(argv: list[str] | None = None) -> int:
                 changes.append({"type": "new", "number": number, "title": current_items[key]["title"], "state": current_items[key]["state"]})
 
         # Items that moved: refresh their snapshot and diff.
-        for number, info in touched.items():
+        for number, infos in touched.items():
+            infos.sort(key=lambda i: (len(str(i["event_id"])), str(i["event_id"])))  # replay must not depend on API ordering
             key = str(number)
             if key in current_items:
                 fresh = snapshot_issue(number)
@@ -786,7 +788,7 @@ def main(argv: list[str] | None = None) -> int:
                 if item_changes:
                     changes.extend(item_changes)
                 else:
-                    changes.append({"type": "activity", "number": number, **info})
+                    changes.extend({"type": "activity", "number": number, **info} for info in infos)
                 current_items[key] = fresh
             else:
                 current_items[key] = snapshot_issue(number)

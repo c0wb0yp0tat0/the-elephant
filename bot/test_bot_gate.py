@@ -1187,3 +1187,31 @@ def test_look_alike_events_with_distinct_ids_both_announce(monkeypatch, tmp_path
     env["state_path"].write_text(original, encoding="utf-8")  # replay of e2 after a lost commit stays a duplicate
     _run_main(args)
     assert len(posted) == 2
+
+
+def test_every_unseen_event_for_one_issue_is_announced_after_a_lost_commit(monkeypatch, tmp_path):
+    # e1 posted but its state commit failed; e2 then arrives and the API lists [e2, e1]. Neither may be dropped.
+    env = _setup_offline_main(monkeypatch, tmp_path)
+    original = env["state_path"].read_text(encoding="utf-8")
+    unchanged = json.loads(original)["items"]["54572"]
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(unchanged))
+    posted = []
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
+    monkeypatch.setattr(bw, "last_posted_key", lambda n: bw._MARKER_RE.search(posted[-1]).group(1) if posted else None)
+
+    def ev(event_id):
+        return {"id": event_id, "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "labeled", "issue": {"number": 54572, "title": "t"}}}
+
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")]
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1")]))
+    _run_main(args)
+    env["state_path"].write_text(original, encoding="utf-8")  # commit lost
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e2"), ev("e1")]))
+    _run_main(args)
+    assert len(posted) == 2
+    latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
+    assert sorted(c["event_id"] for c in latest["changes"]) == ["e1", "e2"]
+    env["state_path"].write_text(original, encoding="utf-8")  # replay in the opposite API order is still a duplicate
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1"), ev("e2")]))
+    _run_main(args)
+    assert len(posted) == 2
