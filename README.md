@@ -32,7 +32,8 @@ currently powering a human-gated backlog-triage loop for `NousResearch/hermes-ag
 - `tests.yml` — proto + conversions + bot offline tests on every push/PR.
 - `pin-check.yml` — `kernel/receipts.json` byte-pins vs `HEAD` on every push/PR.
 - Human-gate commands on the batch/watch issues: `/packet <issue> approve|stack|hold`,
-  `/approve <issue> [comment]` (consumed idempotently; `LEG_B=0` in CI keeps commands pending for the rig).
+  `/approve <issue> [comment]`. Scheduled CI processes only repo-local packets; upstream
+  approvals run separately on the rig, with durability limits documented in `bot/README.md`.
 
 ## Verify
 

@@ -25,19 +25,23 @@ python3 bot/backlog_watch.py --verify --record
 # dispatch the full seat battery (human-approved only)
 python3 bot/backlog_watch.py --dispatch-bench
 
-# execute human-approved commands (also runs in CI on every cron tick)
+# execute human-approved commands locally; cron runs only the repo-local packet path
 python3 bot/backlog_watch.py --approve
 ```
 
-## Gate commands (consumed idempotently by `--approve`)
+## Gate commands
 
 - On the watch issue (this repo, issue #1): `/approve <upstream-issue-number> [comment]` — the
   body after the command is posted upstream only if the command is from the repo owner
-  (`c0wb0yp0tat0`). Consumed comment ids are recorded in `state.json`
-  (`consumed_approval_ids`); re-running never double-posts.
-  **Leg B ownership:** the CI `GITHUB_TOKEN` is scoped to this repo and cannot post to
-  `NousResearch/hermes-agent`; a Leg B command in CI fails loudly with this note. The posting
-  Leg B lives on the rig, running `--approve` with an upstream-scoped fine-grained PAT.
+  (`c0wb0yp0tat0`). The posting path runs on the rig with upstream-scoped write credentials,
+  not in the scheduled workflow. `--approve --durable-ops-state` requires a writable
+  `_ops_state` checkout, reads approval receipts from a fetched remote commit, and commits a
+  pending receipt before posting; an ambiguous result remains pending for review rather than
+  being retried automatically. Approval receipt commits do not synchronize unrelated local
+  state, and a dirty ledger checkout or invalid receipt stops the approval path. A definite
+  credential denial remains retryable after its denial receipt is persisted. Without the flag,
+  the receipt is local only and a lost workspace can permit replay. Concurrent independent
+  publishers are not serialized, so neither mode guarantees exactly-once posting.
 - On a batch issue (created by `batch_prep.py`, recorded in `bot/batch-state.json`
   `batches`): `/packet <issue> approve|stack|hold` — the decision lands in
   `batch-state.json` `processed` with the deciding comment id, and the batch issue gets a
@@ -50,7 +54,7 @@ python3 bot/backlog_watch.py --approve
 
 ## State and outputs
 
-- State: `~/.hermes/state/backlog-watch.json` locally; in CI the authoritative `bot/state.json` and `bot/batch-state.json` are restored from and committed to the `ops-state` branch, with the Actions cache as a state fallback. Interrupted search cursors are persisted there when durable mode is enabled.
+- State: `~/.hermes/state/backlog-watch.json` locally; in CI the authoritative `bot/state.json`, `bot/batch-state.json` and committed receipts are restored from and committed to the `ops-state` branch, with the Actions cache as a state fallback. Interrupted search cursors are persisted there when durable mode is enabled.
 - Digest: `bot/outbox/latest.json` + `latest.md`.
 - Receipts: `bot/receipts/` (instrument logs, kernel CEG/decision exports, and the verification card — 40/8 composition + kernel verdicts + instrument signals).
 - Ledger: `bot/ledger.db` (gitignored; exports are the durable record).

@@ -2078,6 +2078,244 @@ def _ops_fixture(tmp_path: Path):
     return origin, root
 
 
+def test_durable_approval_pending_survives_cold_runner(monkeypatch, tmp_path):
+    import yaml
+
+    origin, root = _ops_fixture(tmp_path)
+    state = {"items": {"54572": {"number": 54572, "title": "t", "state": "open", "labels": [],
+                                  "updated_at": "2026-12-06T00:00:00Z", "comments": 0}},
+             "baseline_at": "2026-12-06", "issue_number": 1, "seen_event_ids": [],
+             "watch_numbers": [54572], "last_digest": "existing"}
+    bw.write_json(root / "bot/state.json", state)
+    assert bw._commit_ops_state(root, state_path=root / "bot/state.json")
+    stale = tmp_path / "stale"
+    (stale / "bot").mkdir(parents=True)
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(stale / "_ops_state")], check=True)
+    monkeypatch.setattr(bw, "ROOT", root)
+    monkeypatch.setattr(bw, "TRACKED", [54572])
+    monkeypatch.setattr(bw, "SEARCHES", [])
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
+    monkeypatch.setattr(bw, "_comments_all", lambda repo, number: _cmts((42, bw.OWNER, "/approve 54572 comment\napproved text")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    posted = []
+    path = "bot/receipts/upstream-write-54572-approval-42.json"
+
+    def post(number, body):
+        result = subprocess.run(["git", "--git-dir", str(origin), "show", f"ops-state:{path}"],
+                                capture_output=True, text=True)
+        assert result.returncode == 0, "remote pending receipt absent before POST"
+        pending = json.loads(result.stdout)
+        assert pending["status"] == "pending" and pending["approval_comment_id"] == 42
+        posted.append((number, body))
+        raise RuntimeError("lost response after accepted write")
+
+    monkeypatch.setattr(bw, "post_upstream_comment", post)
+    args = ["--state", str(root / "bot/state.json"), "--approve", "--durable-ops-state", "--no-issue"]
+    with pytest.raises(RuntimeError, match="lost response"):
+        bw.main(args)
+    assert len(posted) == 1
+
+    fresh = tmp_path / "cold"
+    (fresh / "bot").mkdir(parents=True)
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(fresh / "_ops_state")], check=True)
+    workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/backlog-watch.yml").read_text())
+    restore = next(s["run"] for s in workflow["jobs"]["watch"]["steps"] if s.get("name", "").startswith("Restore state and batch-state"))
+    subprocess.run(["bash", "-e", "-c", restore], cwd=fresh, check=True)
+    assert (fresh / path).exists()
+    monkeypatch.setattr(bw, "ROOT", fresh)
+    assert bw.main(["--state", str(fresh / "bot/state.json"), "--approve", "--durable-ops-state", "--no-issue"]) == 0
+    assert len(posted) == 1
+    subprocess.run(["bash", "-e", "-c", restore], cwd=stale, check=True)
+    assert not (stale / path).exists()
+    monkeypatch.setattr(bw, "ROOT", stale)
+    assert bw.main(["--state", str(stale / "bot/state.json"), "--approve", "--durable-ops-state", "--no-issue"]) == 0
+    assert len(posted) == 1
+
+
+def test_durable_approval_does_not_post_if_pending_commit_fails(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    monkeypatch.setattr(bw, "remote_approval_ids", lambda root: set())
+    monkeypatch.setattr(bw, "_commit_ops_state", lambda **kwargs: False)
+    posted = []
+    def post(*args):
+        posted.append(args)
+        raise AssertionError("upstream post should not run after durable commit failure")
+    monkeypatch.setattr(bw, "post_upstream_comment", post)
+    rc = bw.main(["--state", str(env["state_path"]), "--approve", "--durable-ops-state", "--no-issue"])
+    assert rc != 0 and not posted
+
+
+def test_durable_approval_rejects_malformed_local_receipt(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    (env["receipts_dir"] / "upstream-write-54572-approval-42.json").write_text("{")
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    monkeypatch.setattr(bw, "remote_approval_ids", lambda root: set())
+    monkeypatch.setattr(bw, "_commit_ops_state", lambda **kwargs: True)
+    posted = []
+
+    def post(*args):
+        posted.append(args)
+        raise AssertionError("malformed receipt must not authorize a post")
+
+    monkeypatch.setattr(bw, "post_upstream_comment", post)
+    assert bw.main(["--state", str(env["state_path"]), "--approve", "--durable-ops-state", "--no-issue"]) != 0
+    assert not posted
+
+
+def test_remote_approval_ids_rejects_malformed_receipt(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    receipt = root / "_ops_state/bot/receipts/upstream-write-54572-approval-42.json"
+    receipt.parent.mkdir(parents=True)
+    receipt.write_text("{", encoding="utf-8")
+    ops = root / "_ops_state"
+    _git(ops, "add", "bot/receipts")
+    _git(ops, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "malformed fixture")
+    _git(ops, "push", "-q", "origin", "ops-state")
+    with pytest.raises(RuntimeError, match="invalid committed approval receipt"):
+        bw.remote_approval_ids(root)
+
+
+@pytest.mark.parametrize("status", [None, "unknown"])
+def test_durable_approval_rejects_unknown_receipt_status(tmp_path, status):
+    origin, root = _ops_fixture(tmp_path)
+    receipt = root / "bot/receipts/upstream-write-54572-approval-42.json"
+    bw.write_json(receipt, {"approval_comment_id": 42, "status": status})
+    with pytest.raises(RuntimeError, match="invalid local approval receipt"):
+        bw.load_committed_approval_ids(receipt.parent, strict=True)
+    target = root / "_ops_state/bot/receipts/upstream-write-54572-approval-42.json"
+    bw.write_json(target, {"approval_comment_id": 42, "status": status})
+    ops = root / "_ops_state"
+    _git(ops, "add", "bot/receipts")
+    _git(ops, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "unknown fixture")
+    _git(ops, "push", "-q", "origin", "ops-state")
+    with pytest.raises(RuntimeError, match="invalid approval receipt status"):
+        bw.remote_approval_ids(root)
+
+
+def test_remote_approval_ids_excludes_definite_denials(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    receipts = root / "bot/receipts"
+    bw.write_json(receipts / "upstream-write-1-approval-10.json", {"approval_comment_id": 10, "status": "pending"})
+    bw.write_json(receipts / "upstream-write-2-approval-20.json", {"approval_comment_id": 20, "status": "denied"})
+    assert bw._commit_ops_state(root)
+    assert bw.remote_approval_ids(root) == {10}
+
+
+def test_remote_denial_does_not_replace_local_pending_receipt(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    receipt = root / "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "denied"})
+    assert bw._commit_ops_state(root)
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "pending"})
+    assert bw.remote_approval_ids(root) == set()
+    assert json.loads(receipt.read_text())["status"] == "pending"
+
+
+def test_remote_receipt_conflicting_with_local_identity_fails_closed(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    receipt = root / "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "posted"})
+    assert bw._commit_ops_state(root)
+    bw.write_json(receipt, {"approval_comment_id": 20, "status": "posted"})
+    with pytest.raises(RuntimeError, match="could not reconcile approval receipt"):
+        bw.remote_approval_ids(root)
+    assert json.loads(receipt.read_text())["approval_comment_id"] == 20
+
+
+def test_durable_approval_preserves_newer_remote_receipt(monkeypatch, tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    state = {"items": {"54572": {"number": 54572, "title": "t", "state": "open", "labels": [],
+                                  "updated_at": "2026-12-06T00:00:00Z", "comments": 0}},
+             "baseline_at": "2026-12-06", "issue_number": 1, "seen_event_ids": [],
+             "watch_numbers": [54572], "last_digest": "existing"}
+    bw.write_json(root / "bot/state.json", state)
+    old_path = root / "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(old_path, {"approval_comment_id": 10, "status": "pending"})
+    assert bw._commit_ops_state(root, state_path=root / "bot/state.json")
+    bw.write_json(root / "bot/batch-state.json", {"stale": True})
+    bw.write_json(old_path, {"approval_comment_id": 10, "status": "denied"})
+    monkeypatch.setattr(bw, "ROOT", root)
+    monkeypatch.setattr(bw, "TRACKED", [54572])
+    monkeypatch.setattr(bw, "SEARCHES", [])
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
+    monkeypatch.setattr(bw, "_comments_all", lambda repo, number: _cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    monkeypatch.setattr(bw, "post_upstream_comment", lambda *args: {"id": 123, "url": "https://example.invalid/123", "created_at": "2026-01-01T00:00:00Z"})
+    assert bw.main(["--state", str(root / "bot/state.json"), "--approve", "--durable-ops-state", "--no-issue"]) == 0
+    persisted = json.loads(_bare(origin, "show", "ops-state:bot/receipts/upstream-write-54572-approval-10.json"))
+    assert persisted["status"] == "pending"
+    assert json.loads(_bare(origin, "show", "ops-state:bot/batch-state.json")) == {}
+
+
+def test_general_ops_sync_preserves_remote_pending_over_stale_denial(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    receipt = root / "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "pending"})
+    assert bw._commit_ops_state(root)
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "denied"})
+    assert bw._commit_ops_state(root)
+    persisted = json.loads(_bare(origin, "show", "ops-state:bot/receipts/upstream-write-54572-approval-10.json"))
+    assert persisted["status"] == "pending"
+
+
+def test_durable_approval_stops_when_remote_receipts_are_unavailable(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    posted = []
+    monkeypatch.setattr(bw, "post_upstream_comment", lambda *args: posted.append(args))
+    assert bw.main(["--state", str(env["state_path"]), "--approve", "--durable-ops-state", "--no-issue"]) != 0
+    assert not posted
+
+
+def test_approval_preflight_failure_does_not_block_packet_leg(monkeypatch, tmp_path):
+    env = _setup_offline_main(
+        monkeypatch, tmp_path,
+        gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")),
+        batch_comments={9: _cmts((911, bw.OWNER, "/packet 54572 approve"))},
+        batch_state={"batches": {"9": {"packets": [54572]}}, "processed": {}},
+    )
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    posted = []
+    monkeypatch.setattr(bw, "post_upstream_comment", lambda *args: posted.append(args))
+    assert bw.main(["--state", str(env["state_path"]), "--approve", "--packets", "--durable-ops-state", "--no-issue"]) == 4
+    assert not posted
+    assert json.loads(env["batch_state_path"].read_text())["processed"]["54572"]["status"] == "approved"
+    assert len(env["posted_private"]) == 1
+
+
+def test_durable_approval_surfaces_terminal_commit_failure(monkeypatch, tmp_path, capsys):
+    env = _setup_offline_main(monkeypatch, tmp_path, gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    monkeypatch.setattr(bw, "remote_approval_ids", lambda root: set())
+    commits = iter([True, False])
+    monkeypatch.setattr(bw, "_commit_ops_state", lambda **kwargs: next(commits))
+    monkeypatch.setattr(bw, "post_upstream_comment", lambda *args: {"id": 123, "url": "https://example.invalid/123", "created_at": "2026-01-01T00:00:00Z"})
+    assert bw.main(["--state", str(env["state_path"]), "--approve", "--durable-ops-state", "--no-issue"]) != 0
+    assert "posted receipt not confirmed durable" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("outcome", ["posted", "denied"])
+def test_durable_approval_persists_terminal_status(monkeypatch, tmp_path, outcome):
+    env = _setup_offline_main(monkeypatch, tmp_path, gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    monkeypatch.setattr(bw, "remote_approval_ids", lambda root: set())
+    statuses = []
+    path = env["receipts_dir"] / "upstream-write-54572-approval-42.json"
+    monkeypatch.setattr(bw, "_commit_ops_state", lambda **kwargs: statuses.append(json.loads(path.read_text())["status"]) or True)
+
+    def post(*args):
+        if outcome == "denied":
+            raise bw.UpstreamCredentialError("definite permission denial")
+        return {"id": 123, "url": "https://example.invalid/123", "created_at": "2026-01-01T00:00:00Z"}
+
+    monkeypatch.setattr(bw, "post_upstream_comment", post)
+    assert bw.main(["--state", str(env["state_path"]), "--approve", "--durable-ops-state", "--no-issue"]) == 0
+    assert statuses == ["pending", outcome]
+    consumed = bw.load_committed_approval_ids(env["receipts_dir"])
+    assert (42 in consumed) == (outcome == "posted")
+
+
 def test_commit_ops_state_pushes_head_with_state_and_reports(tmp_path):
     origin, root = _ops_fixture(tmp_path)
     assert bw._commit_ops_state(root) is True
@@ -2085,6 +2323,17 @@ def test_commit_ops_state_pushes_head_with_state_and_reports(tmp_path):
     assert '"seen_event_ids"' in shown
     assert _bare(origin, "show", "ops-state:bot/reports/watch-1.md") == "report"
     assert _git(root / "_ops_state", "rev-parse", "HEAD") == _bare(origin, "rev-parse", "ops-state")
+
+
+def test_approval_receipt_commit_refuses_dirty_ledger_checkout(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    dirty = root / "_ops_state/README"
+    dirty.write_text("uncommitted work\n", encoding="utf-8")
+    receipt = root / "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "pending"})
+    assert not bw._commit_ops_state(root, approval_receipt=receipt)
+    assert dirty.read_text(encoding="utf-8") == "uncommitted work\n"
+    assert "bot/receipts" not in _bare(origin, "ls-tree", "-r", "--name-only", "ops-state")
 
 
 def test_commit_ops_state_recovers_from_a_push_conflict(tmp_path):
@@ -2182,7 +2431,7 @@ def test_commit_ops_state_rejects_a_remote_tip_that_is_not_the_local_head(tmp_pa
     assert "push failed" in capsys.readouterr().err
 
 
-def test_commit_ops_state_reports_add_and_commit_failures_and_backs_off_between_attempts(tmp_path, capsys):
+def test_commit_ops_state_reports_add_and_commit_failures_and_backs_off_between_attempts(monkeypatch, tmp_path, capsys):
     origin, root = _ops_fixture(tmp_path)
     git_dir = root / "_ops_state" / ".git"
     (git_dir / "index.lock").write_text("", encoding="utf-8")  # a held index lock makes `git add` fail
@@ -2196,6 +2445,7 @@ def test_commit_ops_state_reports_add_and_commit_failures_and_backs_off_between_
     assert "commit failed" in capsys.readouterr().err
     hook.unlink()
     _git(root / "_ops_state", "remote", "set-url", "origin", str(tmp_path / "gone.git"))
+    monkeypatch.setattr(bw, "remote_approval_ids", lambda root: set())
     naps = []
     assert bw._commit_ops_state(root, retries=3, sleep=naps.append) is False
     assert naps == [3, 6]  # backs off between attempts, not after the last

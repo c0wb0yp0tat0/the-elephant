@@ -331,7 +331,8 @@ def save_state(path: Path, state: dict) -> None:
     os.replace(tmp, path)
 
 
-def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = None, retries: int = 3, sleep=time.sleep) -> bool:
+def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = None,
+                      approval_receipt: Path | None = None, retries: int = 3, sleep=time.sleep) -> bool:
     """Make the current bot/ artifacts durable on origin/ops-state. True only once the pushed tip equals local HEAD.
 
     Mirrors backlog-watch.yml's commit step (GITHUB_TOKEN via the ledger checkout's credentials). Fails closed:
@@ -349,16 +350,32 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
 
     try:
         dst = ops / "bot"
-        dst.mkdir(parents=True, exist_ok=True)
         chosen = state_path if state_path is not None else root / "bot" / "state.json"
-        if chosen.exists():
-            (dst / "state.json").write_bytes(chosen.read_bytes())  # the state this run actually selected, not the default path
-        if (root / "bot" / "batch-state.json").exists():
-            (dst / "batch-state.json").write_bytes((root / "bot" / "batch-state.json").read_bytes())
-        for sub in ("receipts", "outbox", "reports", "batches"):
-            if (root / "bot" / sub).exists():
-                shutil.copytree(root / "bot" / sub, dst / sub, dirs_exist_ok=True)
-        if git("add", "bot/").returncode != 0:
+        if approval_receipt is not None:
+            status = git("status", "--porcelain", "--untracked-files=all")
+            if status.returncode != 0 or status.stdout:
+                print("[ops-state] ledger checkout is not clean; cannot persist approval receipt", file=sys.stderr)
+                return False
+            relative = approval_receipt.relative_to(root)
+            if relative.parent != Path("bot/receipts") or not relative.name.startswith("upstream-write-"):
+                raise ValueError("invalid approval receipt path")
+            target = ops / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(approval_receipt.read_bytes())
+            to_add = str(relative)
+        else:
+            load_committed_approval_ids(root / "bot" / "receipts", strict=True)
+            remote_approval_ids(root)
+            dst.mkdir(parents=True, exist_ok=True)
+            if chosen.exists():
+                (dst / "state.json").write_bytes(chosen.read_bytes())  # the state this run actually selected, not the default path
+            if (root / "bot" / "batch-state.json").exists():
+                (dst / "batch-state.json").write_bytes((root / "bot" / "batch-state.json").read_bytes())
+            for sub in ("receipts", "outbox", "reports", "batches"):
+                if (root / "bot" / sub).exists():
+                    shutil.copytree(root / "bot" / sub, dst / sub, dirs_exist_ok=True)
+            to_add = "bot/"
+        if git("add", "--", to_add).returncode != 0:
             print("[ops-state] git add failed", file=sys.stderr)
             return False
         if git("diff", "--cached", "--quiet").returncode != 0:
@@ -374,6 +391,9 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
                 head = git("rev-parse", "HEAD").stdout.strip()
                 remote = git("ls-remote", "origin", "refs/heads/ops-state").stdout.split()
                 if head and remote and remote[0] == head:
+                    if approval_receipt is not None:
+                        approval_receipt.write_bytes((ops / relative).read_bytes())
+                        return True
                     if (dst / "state.json").exists():
                         chosen.parent.mkdir(parents=True, exist_ok=True)
                         chosen.write_bytes((dst / "state.json").read_bytes())
@@ -387,8 +407,8 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
             if attempt < retries:
                 sleep(attempt * 3)
         print(f"[ops-state] push failed after {retries} attempts: {pushed.stderr.strip()[:200]}", file=sys.stderr)
-    except (OSError, subprocess.SubprocessError) as exc:
-        print(f"[ops-state] persist error: {exc}", file=sys.stderr)
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        print(f"[ops-state] persist/push error: {exc}", file=sys.stderr)
     return False
 
 
@@ -694,12 +714,12 @@ def _extract_approval_body(body: str) -> str:
     return "\n".join(kept).strip()
 
 
-def load_committed_approval_ids(receipts_dir: Path) -> set[int]:
+def load_committed_approval_ids(receipts_dir: Path, *, strict: bool = False) -> set[int]:
     """Derive durable consumed /approve comment IDs from committed receipts.
 
     Reads `approval_comment_id` from `upstream-write-*.json` (including both
-    `posted` and write-ahead `pending` receipts), tolerating malformed files
-    with a stderr warning.
+    `posted` and write-ahead `pending` receipts, but not definite denials),
+    warning on malformed files unless strict durable recovery is requested.
     """
     ids: set[int] = set()
     if not receipts_dir.exists():
@@ -707,15 +727,81 @@ def load_committed_approval_ids(receipts_dir: Path) -> set[int]:
     for path in sorted(receipts_dir.glob("upstream-write-*.json")):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+            if not isinstance(data, dict):
+                raise ValueError("receipt is not an object")
+            cid = data.get("approval_comment_id")
+            if not isinstance(cid, int) or isinstance(cid, bool):
+                raise ValueError("invalid approval comment ID")
+            if data.get("status") not in ("pending", "posted", "denied"):
+                if strict:
+                    raise ValueError("invalid approval receipt status")
+                print(f"[receipts] warning: unknown status in {path.name}; treating as consumed", file=sys.stderr)
+        except (OSError, ValueError) as exc:
+            if strict:
+                raise RuntimeError(f"invalid local approval receipt: {path.name}") from exc
             print(f"[receipts] warning: ignoring malformed receipt {path.name}: {exc}", file=sys.stderr)
             continue
-        if not isinstance(data, dict):
-            print(f"[receipts] warning: ignoring non-object receipt {path.name}", file=sys.stderr)
+        if data.get("status") == "denied":
             continue
+        ids.add(cid)
+    return ids
+
+
+def remote_approval_ids(root: Path) -> set[int]:
+    """Read and reconcile approval receipts from one fetched ops-state commit."""
+    ops = root / "_ops_state"
+    if not (ops / ".git").exists():
+        raise RuntimeError(f"no ledger checkout at {ops}")
+
+    def git(*args):
+        try:
+            return subprocess.run(
+                ["git", "-C", str(ops), *args], capture_output=True, text=True, timeout=120, check=True
+            ).stdout
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise RuntimeError("could not read remote ops-state approval receipts") from exc
+
+    refs = git("ls-remote", "--exit-code", "origin", "refs/heads/ops-state").split()
+    if len(refs) != 2 or not re.fullmatch(r"[0-9a-f]{40}", refs[0]) or refs[1] != "refs/heads/ops-state":
+        raise RuntimeError("invalid remote ops-state reference")
+    revision = refs[0]
+    git("fetch", "--no-tags", "--no-recurse-submodules", "origin", revision)
+    paths = git("ls-tree", "-r", "-z", "--name-only", revision, "--", "bot/receipts").split("\0")
+    ids = set()
+    receipts = []
+    for path in paths:
+        if not re.fullmatch(r"bot/receipts/upstream-write-[^/]+\.json", path):
+            continue
+        try:
+            contents = git("show", f"{revision}:{path}")
+            data = json.loads(contents)
+        except (json.JSONDecodeError, UnicodeError) as exc:
+            raise RuntimeError(f"invalid committed approval receipt: {path}") from exc
+        if not isinstance(data, dict):
+            raise RuntimeError(f"invalid committed approval receipt: {path}")
         cid = data.get("approval_comment_id")
-        if isinstance(cid, int) and not isinstance(cid, bool):
+        if not isinstance(cid, int) or isinstance(cid, bool):
+            raise RuntimeError(f"invalid approval comment ID in committed receipt: {path}")
+        if data.get("status") not in ("pending", "posted", "denied"):
+            raise RuntimeError(f"invalid approval receipt status in committed receipt: {path}")
+        if data.get("status") != "denied":
             ids.add(cid)
+        receipts.append((root / path, contents, data))
+    for path, contents, remote in receipts:
+        try:
+            local = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+            if isinstance(local, dict) and local.get("approval_comment_id") != remote["approval_comment_id"]:
+                raise ValueError("local and remote approval IDs differ")
+            # Never replace local evidence of a possible write with a denial.
+            local_status = local.get("status") if isinstance(local, dict) else None
+            preserve_local = (local_status in ("pending", "posted") and remote["status"] == "denied") or (
+                local_status == "posted" and remote["status"] == "pending"
+            )
+            if not preserve_local:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(contents, encoding="utf-8")
+        except (OSError, ValueError) as exc:
+            raise RuntimeError(f"could not reconcile approval receipt: {path.name}") from exc
     return ids
 
 
@@ -906,7 +992,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--durable-ops-state",
         action="store_true",
-        help="mark baseline events seen and record truncated-report suppression only after the ops-state push lands",
+        help="persist baseline events, truncated reports and approval write-ahead receipts to ops-state",
     )
     ap.add_argument("--no-issue", action="store_true")
     ap.add_argument("--dispatch-bench", action="store_true")
@@ -1102,16 +1188,23 @@ def main(argv: list[str] | None = None) -> int:
         print(body)
         print(f"\n[report written to {report_path}]")
 
-    # Leg B: execute human-approved upstream writes. Durable idempotency is
-    # derived from git-committed receipts + state.json, with a write-ahead
-    # pending receipt written before every upstream POST.
+    # Leg B: execute human-approved upstream writes with write-ahead receipts.
+    # Durable mode also consults and updates ops-state before posting.
+    approval_failed = False
     if args.approve:
         receipts_dir = ROOT / "bot" / "receipts"
-        consumed_approvals = (
-            set(state.get("consumed_approval_ids", []))
-            | load_committed_approval_ids(receipts_dir)
-        )
-        if state.get("issue_number") is not None:
+        try:
+            consumed_approvals = (
+                set(state.get("consumed_approval_ids", []))
+                | load_committed_approval_ids(receipts_dir, strict=args.durable_ops_state)
+            )
+            if args.durable_ops_state:
+                consumed_approvals |= remote_approval_ids(ROOT)
+        except RuntimeError as exc:
+            print(f"[approve] {exc}; not posting", file=sys.stderr)
+            consumed_approvals = set()
+            approval_failed = True
+        if not approval_failed and state.get("issue_number") is not None:
             pending_approvals = scan_approvals(
                 state["issue_number"], consumed_approvals, receipts_dir=receipts_dir
             )
@@ -1124,6 +1217,8 @@ def main(argv: list[str] | None = None) -> int:
                             f"({leg_b_reason}); command stays pending for the rig"
                         )
                 else:
+                    if not args.durable_ops_state:
+                        print("[approve] warning: write-ahead receipts are local only; a lost workspace can permit replay", file=sys.stderr)
                     for a in pending_approvals:
                         if a["comment_id"] in consumed_approvals:
                             continue
@@ -1136,7 +1231,7 @@ def main(argv: list[str] | None = None) -> int:
                                 continue
                             started_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                             receipt_path = receipts_dir / f"upstream-write-{number}-approval-{a['comment_id']}.json"
-                            write_json(receipt_path, {
+                            receipt_data = {
                                 "status": "pending",
                                 "upstream": UPSTREAM,
                                 "issue": number,
@@ -1144,14 +1239,21 @@ def main(argv: list[str] | None = None) -> int:
                                 "approved_by": a["comment_user"],
                                 "approval_comment_id": a["comment_id"],
                                 "started_at": started_at,
-                            })
+                            }
+                            write_json(receipt_path, receipt_data)
+                            if args.durable_ops_state and not _commit_ops_state(approval_receipt=receipt_path):
+                                print(f"[approve #{number}] pending receipt not confirmed durable; not posting", file=sys.stderr)
+                                return 4
                             try:
                                 receipt = post_upstream_comment(number, body)
                             except UpstreamCredentialError as exc:
-                                try:
+                                if args.durable_ops_state:
+                                    write_json(receipt_path, dict(receipt_data, status="denied"))
+                                    if not _commit_ops_state(approval_receipt=receipt_path):
+                                        print(f"[approve #{number}] denial receipt not confirmed durable", file=sys.stderr)
+                                        return 4
+                                else:
                                     receipt_path.unlink(missing_ok=True)
-                                except OSError:
-                                    pass
                                 first_line = str(exc).splitlines()[0]
                                 print(
                                     f"[approve #{number}] upstream write not permitted ({first_line}); "
@@ -1171,10 +1273,14 @@ def main(argv: list[str] | None = None) -> int:
                                 "approved_by": a["comment_user"],
                                 "approval_comment_id": a["comment_id"],
                             })
+                            if args.durable_ops_state and not _commit_ops_state(approval_receipt=receipt_path):
+                                print(f"[approve #{number}] posted receipt not confirmed durable; pending record requires review", file=sys.stderr)
+                                return 4
                             consumed_approvals.add(a["comment_id"])
                         else:
                             print(f"[approve #{number}] action '{action}' not implemented; only 'comment' is supported")
-        state["consumed_approval_ids"] = sorted(consumed_approvals)
+        if not approval_failed:
+            state["consumed_approval_ids"] = sorted(consumed_approvals)
 
     # /packet leg: repo-local batch gate (ZERO upstream write code path when
     # invoked via --packets; also runs under --approve for owner rig runs).
@@ -1232,6 +1338,9 @@ def main(argv: list[str] | None = None) -> int:
     state["search_numbers"] = sorted(search_nums)
     if baseline or changes or not state.get("last_digest"):
         state["last_digest"] = digest_sha  # a no-change poll must not rewrite it (the timestamped hash churns state.json and redeploys the site)
+    if approval_failed:
+        save_state(args.state, state)
+        return 4
     if args.durable_ops_state and (deferred_seen or truncated):
         candidate = dict(state)
         candidate["seen_event_ids"] = sorted(seen | set(deferred_seen))[-1000:]

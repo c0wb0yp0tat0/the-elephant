@@ -141,7 +141,7 @@ jobs:
         # The ledger only advances on a successful commit, so it is the authoritative state; the cache above is a fallback.
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, shutil
           for name in ("state.json", "batch-state.json"):
               src = pathlib.Path("_ops_state/bot") / name
               dst = pathlib.Path("bot") / name
@@ -149,6 +149,9 @@ jobs:
                   dst.write_bytes(src.read_bytes())
               elif name == "batch-state.json" and not dst.exists():
                   dst.write_text("{}\n", encoding="utf-8")
+          receipts = pathlib.Path("_ops_state/bot/receipts")
+          if receipts.is_dir():
+              shutil.copytree(receipts, pathlib.Path("bot/receipts"), dirs_exist_ok=True)
           PY
       - name: Download verify receipts
         uses: actions/download-artifact@v4
