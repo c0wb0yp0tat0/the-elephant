@@ -1617,6 +1617,16 @@ def test_directory_index_escapes_filenames_as_text(tmp_path, monkeypatch):
     assert sorted(h for h in links.hrefs if h and h.endswith(".html")) == sorted(["a%26b%3Ci%3Ex.html", "q%22%27z.html"])  # whole decoded targets, no attribute break-out
 
 
+def test_links_to_dot_dot_prefixed_files_are_kept_but_escapes_are_neutralized(tmp_path, monkeypatch):
+    out = _render(tmp_path, monkeypatch, {
+        "..notes.md": "# n\n",
+        "index.html": '<a href="..notes.html">keep</a> <a href="../outside.html">out</a> <a href="..">up</a>',
+    })
+    hub = (out / "index.html").read_text(encoding="utf-8")
+    assert 'href="..notes.html"' in hub  # a file whose name merely starts with ".." is inside the site
+    assert 'href="../outside.html"' not in hub and 'href=".."' not in hub
+
+
 def test_directory_listing_escapes_folder_labels_and_dead_directory_links_are_neutralized(tmp_path, monkeypatch):
     out = _render(tmp_path, monkeypatch, {
         "d/<b>x/inner.md": "# t\n",

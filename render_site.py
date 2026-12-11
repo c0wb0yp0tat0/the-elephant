@@ -203,7 +203,7 @@ class _DeadLinkFilter(HTMLParser):
         if not target:
             return False
         resolved = posixpath.normpath(posixpath.join(self.page_dir, target))
-        if resolved.startswith(".."):
+        if resolved == ".." or resolved.startswith("../"):
             return True
         candidate = self.out / resolved
         if target.endswith("/") or candidate.is_dir():
