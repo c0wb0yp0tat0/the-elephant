@@ -917,6 +917,7 @@ def test_render_site_renders_ledger_whose_root_is_named_ops_state(tmp_path, monk
     ledger = tmp_path / "_ops_state"
     (ledger / "bot" / "receipts").mkdir(parents=True)
     (ledger / "note.md").write_text("# Note\n\nkept [rel](other.md)", encoding="utf-8")
+    (ledger / "other.md").write_text("# Other\n", encoding="utf-8")  # the link target must exist, or it is (correctly) neutralized
     (ledger / "bot" / "receipts" / "r.json").write_text("{}", encoding="utf-8")
     (ledger / "bot" / "state.json").write_text("{}", encoding="utf-8")
     (ledger / "_ops_state").mkdir()
@@ -1356,3 +1357,254 @@ def test_marker_quoted_by_upstream_text_is_not_metadata(monkeypatch):
     spoof_only = f"{bw.digest_marker('b' * 64)} trailing text {spoof}"
     _fake_issue_api(monkeypatch, [spoof_only])
     assert bw.last_posted_key(7) is None
+
+
+def test_find_watch_issue_accepts_owner_but_never_a_prefix_sibling(monkeypatch):
+    # Cold recovery: the first watch issue may have been opened by the owner's own token.
+    marker = "x " + bw.digest_marker("a" * 64)
+    mk = lambda n, login, typ="User": {"number": n, "title": "Backlog watch — human review", "body": marker, "user": {"login": login, "type": typ}}
+    owner = bw._WATCH_REPO.split("/", 1)[0]
+    serve = lambda items: monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps(items), ""))
+    serve([mk(1, owner)])
+    assert bw.find_watch_issue() == 1
+    serve([mk(2, owner + "-sibling")])  # exact equality, never startswith
+    assert bw.find_watch_issue() is None
+    serve([mk(3, owner + "-sibling"), mk(4, owner)])
+    assert bw.find_watch_issue() == 4
+
+
+def test_newest_bot_post_rejects_non_list_comment_payload(monkeypatch):
+    def fake_run(cmd, timeout=90):
+        if cmd[-1].endswith("/issues/9"):
+            return subprocess.CompletedProcess(cmd, 0, json.dumps({"comments": 1}), "")
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({"message": "rate limited"}), "")
+    monkeypatch.setattr(bw, "_run", fake_run)
+    with pytest.raises(RuntimeError):
+        bw._newest_bot_post(9)
+
+
+# ---- item 2: _commit_ops_state durability ------------------------------------------------------
+
+def _git(cwd, *args):
+    return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def _bare(origin, *args):
+    return subprocess.run(["git", "--git-dir", str(origin), *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def _ops_fixture(tmp_path: Path):
+    """A bare 'origin' with an ops-state branch, an _ops_state clone of it, and a repo root holding bot/ artifacts."""
+    origin = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "ops-state", str(origin)], check=True)
+    seed = tmp_path / "seed"
+    subprocess.run(["git", "init", "-q", "-b", "ops-state", str(seed)], check=True)
+    (seed / "README").write_text("ledger\n", encoding="utf-8")
+    _git(seed, "add", "README")
+    _git(seed, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "seed")
+    _git(seed, "push", "-q", str(origin), "ops-state")
+    root = tmp_path / "repo"
+    (root / "bot" / "reports").mkdir(parents=True)
+    (root / "bot" / "state.json").write_text('{"seen_event_ids": ["1"]}\n', encoding="utf-8")
+    (root / "bot" / "batch-state.json").write_text("{}\n", encoding="utf-8")
+    (root / "bot" / "reports" / "watch-1.md").write_text("report\n", encoding="utf-8")
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(root / "_ops_state")], check=True)
+    return origin, root
+
+
+def test_commit_ops_state_pushes_head_with_state_and_reports(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    assert bw._commit_ops_state(root) is True
+    shown = _bare(origin, "show", "ops-state:bot/state.json")
+    assert '"seen_event_ids"' in shown
+    assert _bare(origin, "show", "ops-state:bot/reports/watch-1.md") == "report"
+    assert _git(root / "_ops_state", "rev-parse", "HEAD") == _bare(origin, "rev-parse", "ops-state")
+
+
+def test_commit_ops_state_recovers_from_a_push_conflict(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(other)], check=True)
+    (other / "other.txt").write_text("x\n", encoding="utf-8")
+    _git(other, "add", "other.txt")
+    _git(other, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "other writer")
+    _git(other, "push", "-q", "origin", "ops-state")  # the remote moves after the watcher cloned
+    assert bw._commit_ops_state(root) is True
+    assert _bare(origin, "show", "ops-state:other.txt") == "x"
+    assert _bare(origin, "show", "ops-state:bot/state.json").startswith("{")
+
+
+def test_commit_ops_state_pushes_a_previously_committed_unpushed_head(tmp_path):
+    # Durable means HEAD is on the remote, not merely committed: a nothing-to-commit run must still push.
+    origin, root = _ops_fixture(tmp_path)
+    ops = root / "_ops_state"
+    (ops / "bot").mkdir()
+    (ops / "bot" / "state.json").write_bytes((root / "bot" / "state.json").read_bytes())
+    (ops / "bot" / "batch-state.json").write_text("{}\n", encoding="utf-8")
+    (ops / "bot" / "reports").mkdir()
+    (ops / "bot" / "reports" / "watch-1.md").write_text("report\n", encoding="utf-8")
+    _git(ops, "add", "bot")
+    _git(ops, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "local only")
+    assert _git(ops, "rev-parse", "HEAD") != _bare(origin, "rev-parse", "ops-state")
+    assert bw._commit_ops_state(root) is True
+    assert _git(ops, "rev-parse", "HEAD") == _bare(origin, "rev-parse", "ops-state")
+
+
+def test_commit_ops_state_fails_closed(tmp_path, capsys):
+    assert bw._commit_ops_state(tmp_path / "no-such-root") is False  # absent ledger checkout
+    assert "_ops_state" in capsys.readouterr().err
+    origin, root = _ops_fixture(tmp_path)
+    _git(root / "_ops_state", "remote", "set-url", "origin", str(tmp_path / "gone.git"))
+    assert bw._commit_ops_state(root, retries=2, sleep=lambda s: None) is False  # push never lands
+    assert "push" in capsys.readouterr().err
+
+
+def _baseline_main(monkeypatch, tmp_path, committer, *, body=None):
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"items": {}, "issue_number": 1, "baseline_at": None})
+    monkeypatch.setattr(bw, "snapshot", lambda nums: {})
+    monkeypatch.setattr(bw, "_commit_ops_state", committer)
+    monkeypatch.setattr(bw, "already_posted", lambda n, key: False)
+    posted = []
+    monkeypatch.setattr(bw, "comment_issue", lambda n, b: posted.append(b))
+    if body is not None:
+        monkeypatch.setattr(bw, "render_markdown", lambda digest: body)
+    return env, posted
+
+
+def test_baseline_events_stay_unseen_when_the_ops_state_commit_fails(monkeypatch, tmp_path, capsys):
+    env, _ = _baseline_main(monkeypatch, tmp_path, lambda *a, **k: False)
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
+    rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"])
+    assert rc != 0
+    assert "ops-state" in capsys.readouterr().err
+    assert json.loads(env["state_path"].read_text(encoding="utf-8")).get("seen_event_ids") == []
+
+
+def test_baseline_events_are_marked_seen_after_the_commit_succeeds(monkeypatch, tmp_path):
+    seen_at_commit = []
+    def committer(root=None, **k):
+        seen_at_commit.append(json.loads(env["state_path"].read_text(encoding="utf-8"))["seen_event_ids"])
+        return True
+    env, _ = _baseline_main(monkeypatch, tmp_path, committer)
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
+    rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"])
+    assert rc == 0
+    assert seen_at_commit == [["101", "102"]]  # the committed candidate already carries the marks
+    assert json.loads(env["state_path"].read_text(encoding="utf-8"))["seen_event_ids"] == ["101", "102"]
+
+
+def test_a_304_baseline_does_not_commit_or_push(monkeypatch, tmp_path):
+    calls = []
+    env, _ = _baseline_main(monkeypatch, tmp_path, lambda *a, **k: calls.append(1) or True)
+    rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"])
+    assert rc == 0 and calls == []
+
+
+def test_truncated_report_suppression_is_recorded_only_after_commit(monkeypatch, tmp_path):
+    big = "x" * 70000
+    for ok in (False, True):
+        env, posted = _baseline_main(monkeypatch, tmp_path / str(ok), lambda *a, ok=ok, **k: ok, body=big)
+        monkeypatch.setattr(bw, "conditional_events", lambda etag: (304, etag, []))
+        rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--durable-ops-state"])
+        saved = json.loads(env["state_path"].read_text(encoding="utf-8"))
+        assert len(posted[0]) <= bw._GITHUB_BODY_LIMIT
+        assert (rc == 0) is ok
+        assert bool(saved.get("last_posted_digest_sha")) is ok
+
+
+def test_watch_workflow_runs_the_watcher_with_durable_ops_state():
+    import yaml
+    wf = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    step = next(s for s in wf["jobs"]["watch"]["steps"] if s.get("name", "").startswith("Watch backlog"))
+    assert "--durable-ops-state" in step["run"]
+    assert step["env"]["GH_TOKEN"] == "${{ secrets.GITHUB_TOKEN }}"  # the existing auth path, not a new one
+
+
+def test_no_change_poll_leaves_state_json_byte_identical(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"last_digest": "a" * 64, "etag": '"etag-1"'})
+    before = env["state_path"].read_bytes()
+    monkeypatch.setattr(bw, "snapshot_issue", lambda n: json.loads(before)["items"][str(n)])
+    rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--no-issue"])
+    assert rc == 0
+    assert json.loads(env["state_path"].read_text(encoding="utf-8"))["last_digest"] == "a" * 64
+
+
+# ---- item 4: render_site tightening ------------------------------------------------------------
+
+def _render(tmp_path, monkeypatch, files: dict[str, str]):
+    rs = _load_render_site()
+    ledger = tmp_path / "ledger"
+    for name, text in files.items():
+        (ledger / name).parent.mkdir(parents=True, exist_ok=True)
+        (ledger / name).write_text(text, encoding="utf-8")
+    out = tmp_path / "site"
+    monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(ledger), "--out", str(out)])
+    assert rs.main() == 0
+    return out
+
+
+def test_directory_index_escapes_filenames_as_text(tmp_path, monkeypatch):
+    out = _render(tmp_path, monkeypatch, {"d/a&b<i>x.md": "# t\n", "d/q\"'z.md": "# t\n"})
+    listing = (out / "d" / "index.html").read_text(encoding="utf-8")
+    assert "<i>" not in listing and "a&amp;b&lt;i&gt;x" in listing
+    hrefs = re.findall(r'<a href="([^"]*)"', listing)
+    assert all('"' not in h and "<" not in h for h in hrefs) and len(hrefs) == 2
+
+
+def test_standalone_html_without_a_source_is_not_published(tmp_path, monkeypatch):
+    out = _render(tmp_path, monkeypatch, {
+        "index.html": "<h1>hub</h1>",  # the hand-written hub is the one allowed pass-through
+        "ghost.html": "<script>alert(1)</script>",
+        "ghost.html.html": "<script>alert(2)</script>",
+        "GHOST2.HTML": "<script>alert(3)</script>",
+        "report.md": "# live\n",
+        "report.html": "<p>stale twin</p>",
+    })
+    assert (out / "index.html").read_text(encoding="utf-8") == "<h1>hub</h1>"
+    for name in ("ghost.html", "ghost.html.html", "GHOST2.HTML"):
+        assert not (out / name).exists(), name
+    assert "stale twin" not in (out / "report.html").read_text(encoding="utf-8")  # the markdown twin renders, whatever the sort order
+
+
+def test_links_to_unpublished_targets_are_neutralized_in_every_quote_shape(tmp_path, monkeypatch):
+    out = _render(tmp_path, monkeypatch, {
+        "NAV.md": "# nav\n\n[ok](other.md) [dead](kernel/missing.json) [asset](pic.png)\n",
+        "other.md": "# other\n",
+        "index.html": "<a href='gone.html'>sq</a> <a href=gone2.html>uq</a> <A HREF=\"gone3.json.html\">up</A> <a href=\"other.html#frag\">keep</a> <a href=\"https://example.com/x\">ext</a>",
+    })
+    nav = (out / "NAV.html").read_text(encoding="utf-8")
+    assert 'href="other.html"' in nav
+    assert 'href="kernel/missing' not in nav and 'href="pic.png"' not in nav
+    assert "dead" in nav and "asset" in nav  # the link text survives, the link does not
+    hub = (out / "index.html").read_text(encoding="utf-8")
+    for dead in ("gone.html", "gone2.html", "gone3.json.html"):
+        assert dead not in re.findall(r'href=["\']?([^"\'\s>]+)', hub, re.I), dead
+    assert "sq" in hub and "uq" in hub and "up" in hub
+    assert 'href="other.html#frag"' in hub and 'href="https://example.com/x"' in hub
+
+
+def test_site_workflow_skips_unchanged_tips_and_records_deploys_only_after_success():
+    import yaml
+
+    site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
+    steps = site["jobs"]["build"]["steps"]
+    uses = [s.get("uses", "") for s in steps]
+    names = [s.get("name", "") for s in steps]
+    restore = next(i for i, u in enumerate(uses) if u.startswith("actions/cache/restore"))
+    save = next(i for i, u in enumerate(uses) if u.startswith("actions/cache/save"))
+    deploy = next(i for i, u in enumerate(uses) if u.startswith("actions/deploy-pages"))
+    render = next(i for i, n in enumerate(names) if n.startswith("Render site"))
+    assert restore < render < deploy < save  # saving before the deploy would latch a failed deploy as "deployed"
+    assert "success()" not in str(steps[save].get("if", ""))  # default success(): never runs after a failed deploy
+    for i in (render, deploy, save, *[i for i, u in enumerate(uses) if u.startswith(("actions/configure-pages", "actions/upload-pages-artifact"))]):
+        assert "steps.gate.outputs.deploy == 'true'" in steps[i]["if"], steps[i]
+    gate = next(s for s in steps if s.get("id") == "gate")
+    assert "workflow_dispatch" in gate["run"]  # a manual run always redeploys
+
+
+def test_dependency_contract_is_declared_in_requirements_txt_and_used_by_ci():
+    root = Path(__file__).resolve().parent.parent
+    declared = {re.split(r"[<>=!~\s]", line.strip(), 1)[0].lower() for line in (root / "requirements.txt").read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")}
+    assert {"pytest", "pyyaml", "ruamel.yaml", "markdown", "bleach"} <= declared
+    assert "requirements.txt" in (root / "kernel" / "engine-manifest.txt").read_text(encoding="utf-8").split()  # pin-check: tree == manifest
+    assert "pip install -q -r requirements.txt" in (root / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")

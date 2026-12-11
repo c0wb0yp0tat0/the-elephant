@@ -30,16 +30,49 @@ jobs:
           ref: ops-state
           path: _ops_state
           fetch-depth: 1
+      - name: Deployed-tip key
+        id: tip
+        run: echo "key=site-${{ github.sha }}-$(git -C _ops_state rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Was this tip already deployed?
+        id: deployed
+        uses: actions/cache/restore@v4
+        with:
+          path: .deployed
+          key: ${{ steps.tip.outputs.key }}
+      - name: Decide whether to deploy
+        id: gate
+        # A 30-minute watcher poll with no ledger change must not redeploy; a manual run always does.
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ steps.deployed.outputs.cache-hit }}" != "true" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Tip already deployed; skipping."
+          fi
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.deploy == 'true'
         with:
           python-version: '3.12'
       - name: Render site (engine renderer, ops-state content, _site only)
+        if: steps.gate.outputs.deploy == 'true'
         run: |
           pip install -q markdown bleach
           python3 render_site.py --ledger _ops_state --out _site
       - uses: actions/configure-pages@v5
+        if: steps.gate.outputs.deploy == 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.deploy == 'true'
         with:
           path: _site
       - name: Deploy
+        id: deployment
+        if: steps.gate.outputs.deploy == 'true'
         uses: actions/deploy-pages@v4
+      - name: Record deployed tip (only after a successful deploy)
+        if: steps.gate.outputs.deploy == 'true'
+        run: mkdir -p .deployed && echo "${{ steps.tip.outputs.key }}" > .deployed/tip
+      - uses: actions/cache/save@v4
+        if: steps.gate.outputs.deploy == 'true'
+        with:
+          path: .deployed
+          key: ${{ steps.tip.outputs.key }}

@@ -20,6 +20,7 @@ import itertools
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -313,6 +314,56 @@ def save_state(path: Path, state: dict) -> None:
     os.replace(tmp, path)
 
 
+def _commit_ops_state(root: Path | None = None, *, retries: int = 3, sleep=time.sleep) -> bool:
+    """Make the current bot/ artifacts durable on origin/ops-state. True only once the pushed tip equals local HEAD.
+
+    Mirrors backlog-watch.yml's commit step (GITHUB_TOKEN via the ledger checkout's credentials). Fails closed:
+    an absent checkout, a failed commit, or a push that never lands all return False.
+    """
+    root = ROOT if root is None else root
+    ops = root / "_ops_state"
+    if not (ops / ".git").exists():
+        print(f"[ops-state] no ledger checkout at {ops}; cannot persist", file=sys.stderr)
+        return False
+    ident = ["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"]
+
+    def git(*a: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", str(ops), *ident, *a], capture_output=True, text=True, timeout=120)
+
+    try:
+        dst = ops / "bot"
+        dst.mkdir(parents=True, exist_ok=True)
+        for name in ("state.json", "batch-state.json"):
+            if (root / "bot" / name).exists():
+                (dst / name).write_bytes((root / "bot" / name).read_bytes())
+        for sub in ("receipts", "outbox", "reports", "batches"):
+            if (root / "bot" / sub).exists():
+                shutil.copytree(root / "bot" / sub, dst / sub, dirs_exist_ok=True)
+        if git("add", "bot/").returncode != 0:
+            print("[ops-state] git add failed", file=sys.stderr)
+            return False
+        if git("diff", "--cached", "--quiet").returncode != 0:
+            done = git("commit", "-m", "chore(bot): backlog watch digest")
+            if done.returncode != 0:
+                print(f"[ops-state] commit failed: {done.stderr.strip()}", file=sys.stderr)
+                return False
+        # Durable means HEAD is on the remote: push even when this run had nothing new to commit.
+        for attempt in range(1, retries + 1):
+            pulled = git("pull", "--rebase", "--autostash", "origin", "ops-state")
+            pushed = git("push", "origin", "HEAD:ops-state") if pulled.returncode == 0 else pulled
+            if pushed.returncode == 0:
+                head = git("rev-parse", "HEAD").stdout.strip()
+                remote = git("ls-remote", "origin", "refs/heads/ops-state").stdout.split()
+                if head and remote and remote[0] == head:
+                    return True
+            if attempt < retries:
+                sleep(attempt * 3)
+        print(f"[ops-state] push failed after {retries} attempts: {pushed.stderr.strip()[:200]}", file=sys.stderr)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"[ops-state] persist error: {exc}", file=sys.stderr)
+    return False
+
+
 def create_issue(body: str) -> int:
     out = subprocess.run(
         ["gh", "api", "repos/c0wb0yp0tat0/the-elephant/issues", "-X", "POST", "--input", "-"],
@@ -371,6 +422,8 @@ def _newest_bot_post(issue_number: int) -> str:
     last_page = max(1, -(-total // 100))
     for page in range(last_page, 0, -1):  # unbounded on purpose: a truncated scan would fall back to an older marker
         batch = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}/comments?per_page=100&page={page}"]).stdout)
+        if not isinstance(batch, list):
+            raise RuntimeError(f"comments API returned a non-list payload (page {page}): {str(batch)[:120]}")
         for comment in reversed(batch):
             if _is_bot(comment) and _trailer(comment.get("body")):
                 return comment["body"]
@@ -432,8 +485,9 @@ def find_watch_issue() -> int | None:
         out = _run(["gh", "api", f"repos/{_WATCH_REPO}/issues?state=all&per_page=100&sort=created&direction=asc&page={page}"])
         batch = json.loads(out.stdout)
         for item in batch:
-            if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and _is_bot(item) and _trailer(item.get("body")):
-                return item["number"]
+            if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and _trailer(item.get("body")):
+                if _is_bot(item) or str((item.get("user") or {}).get("login", "")) == _WATCH_REPO.split("/", 1)[0]:
+                    return item["number"]
         if len(batch) < 100:
             return None
     return None
@@ -760,6 +814,11 @@ def main(argv: list[str] | None = None) -> int:
         help="path to write receipts JSON (--verify-only) or load precomputed receipts JSON (without running --verify)",
     )
     ap.add_argument("--record", action="store_true")
+    ap.add_argument(
+        "--durable-ops-state",
+        action="store_true",
+        help="mark baseline events seen and record truncated-report suppression only after the ops-state push lands",
+    )
     ap.add_argument("--no-issue", action="store_true")
     ap.add_argument("--dispatch-bench", action="store_true")
     ap.add_argument("--replay-events", type=Path, help="test hook: read events from a JSON file instead of the API")
@@ -786,6 +845,9 @@ def main(argv: list[str] | None = None) -> int:
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).date().isoformat()
     state = load_state(args.state)
     previous_items = state.get("items", {})
+    prior_last_posted = state.get("last_posted_digest_sha")
+    deferred_seen: list = []
+    truncated = False
     baseline = args.baseline or not previous_items
     baseline_at = state.get("baseline_at")
     if baseline or not baseline_at:
@@ -818,8 +880,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if baseline:
         current_items = snapshot(sorted(scope))
-        for event in events:
-            seen.add(event["id"])
+        if args.durable_ops_state:
+            deferred_seen = [event["id"] for event in events]
+        else:
+            for event in events:
+                seen.add(event["id"])
     else:
         touched = {}
         for event in events:
@@ -907,6 +972,7 @@ def main(argv: list[str] | None = None) -> int:
             fingerprints = sorted(change_fingerprint(c, current_items) for c in changes if c.get("type") != "activity")
             meta = f"\n\n{digest_marker(key)}\n" + (f"<!-- backlog-watch-changes:{','.join(fingerprints)} -->\n" if fingerprints else "") + (f"{events_marker(event_ids)}\n" if event_ids else "")
             marked = fit_for_github(body, report_path, len(meta)) + meta
+            truncated = len(body) + len(meta) > _GITHUB_BODY_LIMIT
             if state.get("issue_number") is None:
                 state["issue_number"] = find_watch_issue()
                 if state["issue_number"] is None:
@@ -1070,7 +1136,22 @@ def main(argv: list[str] | None = None) -> int:
     state["etag"] = etag or state.get("etag")
     state["seen_event_ids"] = sorted(seen)[-1000:]
     state["search_numbers"] = sorted(search_nums)
-    state["last_digest"] = digest_sha
+    if baseline or changes or not state.get("last_digest"):
+        state["last_digest"] = digest_sha  # a no-change poll must not rewrite it (the timestamped hash churns state.json and redeploys the site)
+    if args.durable_ops_state and (deferred_seen or truncated):
+        candidate = dict(state)
+        candidate["seen_event_ids"] = sorted(seen | set(deferred_seen))[-1000:]
+        save_state(args.state, candidate)
+        if not _commit_ops_state():
+            if truncated:
+                if prior_last_posted is None:
+                    state.pop("last_posted_digest_sha", None)
+                else:
+                    state["last_posted_digest_sha"] = prior_last_posted
+            save_state(args.state, state)  # the deferred events stay unseen so the next poll retries them
+            print("[ops-state] commit failed; baseline events left unseen, exiting non-zero", file=sys.stderr)
+            return 4
+        return 0
     save_state(args.state, state)
     return 0
 
