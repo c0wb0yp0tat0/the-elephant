@@ -4,7 +4,7 @@
   "files": {
     ".github/workflows/backlog-watch.yml": "bda9be771bc40e6f03b5bcbb1038254cf58285de17df3ccb90f4e5e499b11f73",
     ".github/workflows/pin-check.yml": "edde405dbe471cb79d8c0768d3697c82bcdf01ed6640cac42b542a83c30a7ca4",
-    ".github/workflows/site.yml": "41fcb965267dfc211ed52fe95b7cc8dd08ff9c1ba69509000ec321c3bb1a3aa8",
+    ".github/workflows/site.yml": "0b63e4a9f88be8741f453be3fda0afc1a33eb3f76873e0157ca2945934f2457d",
     ".github/workflows/tests.yml": "6ea6fa12054e5a512573271741105453f0aa0967552836f8f30f4aa67131ef6f",
     ".gitignore": "1f315584d99257ccd4dd41c6194cef1a52e7e72cbbe50341a27fd99f02812345",
     "LICENSE": "5ad725ef75c1c555a9679e08054ead2162bcf94316a95792f9a06df8a89f1a23",
@@ -15,7 +15,7 @@
     "bot/decisions.py": "0246d70b1866ce32e018bcc41be6abaecfd62821ca2bec9d7e96c2fde8ce4b63",
     "bot/gate_post.py": "16b000f3ac58b77cef5f4ba1addad5a260aabf3949438c89fafaa768acb41018",
     "bot/record_digest.py": "0cc402671db1d6a735212552582875e2287a52c0e50d7d49e77f8fb19e092c0e",
-    "bot/test_bot_gate.py": "065e49d9785b6f5419f8c87896e4b6d6bec6517e612e7353d5403a0b999f5cda",
+    "bot/test_bot_gate.py": "187f6f170a9222177fe2b91573b9da189a4309ac21b780fe299f19b622b772bb",
     "conversions/54572-fuzzy-guard/__init__.py": "d82f9062592a47f73b34ad89981d2b313d4730adfa3304dbd9ae7e97f07ab2b7",
     "conversions/54572-fuzzy-guard/fuzzy_guard_core.py": "4820dbcf87ea1923105987c5b91202fe89df8c2d29208d9c99d79b04ec5f2fe0",
     "conversions/54572-fuzzy-guard/hermes_adapter.py": "165055501e2f69354dcf5769fe0de8d9f5ab1982cc3c299672aa7ba641ca7999",
