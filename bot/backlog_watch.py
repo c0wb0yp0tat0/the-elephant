@@ -324,9 +324,18 @@ def create_issue(body: str) -> int:
 
 
 def digest_dedupe_sha(digest: dict) -> str:
-    """Content hash without volatile fields, so an unchanged backlog never re-posts under a new timestamp."""
-    stable = {k: v for k, v in digest.items() if k not in ("generated_at", "sha256")}
+    """Hash of what actually changed. Timestamps and receipts (pytest elapsed time etc.) vary per run and must not defeat dedupe."""
+    stable = {"baseline": bool(digest.get("baseline")), "changes": digest.get("changes", [])}
     return hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()
+
+
+def digest_marker(key: str) -> str:
+    return f"<!-- backlog-watch:{key} -->"
+
+
+def already_posted(issue_number: int, key: str, tail: int = 5) -> bool:
+    """Durable idempotency: the posted comment carries its own key, so a lost state commit cannot cause a re-announce."""
+    return any(digest_marker(key) in (c.get("body") or "") for c in _comments_all("c0wb0yp0tat0/the-elephant", issue_number)[-tail:])
 
 
 def comment_issue(number: int, body: str) -> None:
@@ -777,14 +786,17 @@ def main(argv: list[str] | None = None) -> int:
         write_text(args.out / "latest.md", body)
         report_path = write_report(digest, body)  # Leg A: report lands in the repo
         if not args.no_issue:
+            key = digest_dedupe_sha(digest)
+            marked = f"{body}\n\n{digest_marker(key)}\n"
             if state.get("issue_number") is None:
-                state["issue_number"] = create_issue(body)
-                state["last_posted_digest_sha"] = digest_dedupe_sha(digest)
-            elif state.get("last_posted_digest_sha") != digest_dedupe_sha(digest):
-                comment_issue(state["issue_number"], body)
-                state["last_posted_digest_sha"] = digest_dedupe_sha(digest)
-            else:
+                state["issue_number"] = create_issue(marked)
+                state["last_posted_digest_sha"] = key
+            elif state.get("last_posted_digest_sha") == key or already_posted(state["issue_number"], key):
+                state["last_posted_digest_sha"] = key
                 print("[issue] digest already posted; skipping duplicate comment")
+            else:
+                comment_issue(state["issue_number"], marked)
+                state["last_posted_digest_sha"] = key
         print(body)
         print(f"\n[report written to {report_path}]")
 

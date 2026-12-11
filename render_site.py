@@ -116,13 +116,14 @@ def rewrite_links(body: str) -> str:
 
 def safe_fragment(body: str) -> str:
     """Allowlist sanitizer (approach adopted from xngg1021's fix/audit-p0-p3): upstream titles, labels and states reach rendered pages."""
-    import bleach  # lazy and fail-closed: if bleach is missing this raises, never falls back to raw HTML
+    import bleach  # lazy and fail-closed: a missing bleach raises, it never falls back to raw HTML
 
+    # No <img>: a remote image in an upstream title would be a tracking beacon.
     tags = set(bleach.sanitizer.ALLOWED_TAGS) | {
         "p", "pre", "code", "div", "span", "h1", "h2", "h3", "h4", "h5", "h6",
-        "table", "thead", "tbody", "th", "td", "tr", "hr", "br", "img", "del",
+        "table", "thead", "tbody", "th", "td", "tr", "hr", "br", "del",
     }
-    return bleach.clean(body, tags=tags, attributes={"a": ["href", "title"], "img": ["src", "alt", "title"]},
+    return bleach.clean(body, tags=tags, attributes={"a": ["href", "title"]},
                         protocols={"https", "http", "mailto"}, strip=True)
 
 

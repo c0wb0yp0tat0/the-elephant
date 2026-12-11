@@ -948,6 +948,7 @@ def test_render_site_neutralizes_upstream_controlled_fields(tmp_path):
         assert needle not in page, needle
     assert not re.search(r"<[^>]*onerror", page)  # escaped inert text is fine; a live attribute is not
     assert 'href="https://github.com/nousresearch/hermes-agent/issues/1"' in page
+    assert "<img" not in rs.safe_fragment("<p><img src='https://tracker.example/q.png'></p>")
 
 
 def test_digest_dedupe_sha_ignores_timestamp_but_not_content():
@@ -956,6 +957,19 @@ def test_digest_dedupe_sha_ignores_timestamp_but_not_content():
     later = {**base, "generated_at": "2026-12-10T00:30:00Z", "sha256": "volatile"}
     assert bw.digest_dedupe_sha(base) == bw.digest_dedupe_sha(later)
     assert bw.digest_dedupe_sha(base) != bw.digest_dedupe_sha({**base, "changes": []})
+    # Receipts carry pytest elapsed time ("5 passed in 0.31s"), which differs on every run.
+    noisy = {**base, "receipts": {"proto": {"exit": 0, "signal": "5 passed in 0.31s"}}}
+    noisier = {**base, "receipts": {"proto": {"exit": 0, "signal": "5 passed in 0.47s"}}}
+    assert bw.digest_dedupe_sha(noisy) == bw.digest_dedupe_sha(noisier) == bw.digest_dedupe_sha(base)
+
+
+def test_lost_state_commit_cannot_cause_a_reannounce(monkeypatch):
+    # Posting precedes the durable state commit; if the job fails in between, state is lost but the comment is not.
+    digest = {"item_count": 1, "changes": [{"number": 1, "type": "state"}], "baseline": False}
+    key = bw.digest_dedupe_sha(digest)
+    monkeypatch.setattr(bw, "_comments_all", lambda repo, n: [{"body": "older"}, {"body": f"x\n{bw.digest_marker(key)}\n"}])
+    assert bw.already_posted(7, key)
+    assert not bw.already_posted(7, bw.digest_dedupe_sha({**digest, "changes": []}))
 
 
 def test_watch_job_restores_state_from_ledger_before_running(tmp_path, monkeypatch):
@@ -987,6 +1001,17 @@ def test_site_workflow_chains_on_successful_watch_without_touching_watch_gate():
     triggers = site.get("on", site.get(True))  # PyYAML parses a bare `on` key as boolean True
     assert triggers["workflow_run"] == {"workflows": ["backlog-watch"], "types": ["completed"]}
     assert "conclusion == 'success'" in site["jobs"]["build"]["if"]
+    assert "head_branch == github.event.repository.default_branch" in site["jobs"]["build"]["if"]
+    assert site["concurrency"]["cancel-in-progress"] is False  # a skipped run must not cancel a deploy in flight
     assert site["permissions"] == {"contents": "read", "pages": "write", "id-token": "write"}
     watch = yaml.safe_load((wf_dir / "backlog-watch.yml").read_text(encoding="utf-8"))
     assert watch["name"] == "backlog-watch"
+
+
+def test_verify_job_installs_every_module_its_test_run_imports():
+    import yaml  # CI installs pyyaml; no silent skip
+
+    wf = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    install = next(s["run"] for s in wf["jobs"]["verify"]["steps"] if s.get("name", "").startswith("Install verification Python deps"))
+    for module in ("pytest", "markdown", "bleach", "pyyaml"):
+        assert module in install, module
