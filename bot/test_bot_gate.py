@@ -1326,6 +1326,8 @@ def test_markers_are_budgeted_inside_the_comment_limit_and_fingerprints_carry_it
     first = bw.change_fingerprint(change, {"1": {"updated_at": "t1", "last_comment_id": 1}})
     second = bw.change_fingerprint(change, {"1": {"updated_at": "t2", "last_comment_id": 2}})
     assert first != second  # two identical replacements are distinct transitions
+    close = {"type": "state", "number": 1, "from": "open", "to": "closed"}
+    assert bw.change_fingerprint(close, {"1": {"last_comment_id": 1}}) == bw.change_fingerprint(close, {"1": {"last_comment_id": 2, "updated_at": "later"}})
 
 
 def test_large_unicode_body_goes_through_stdin_not_argv(monkeypatch):

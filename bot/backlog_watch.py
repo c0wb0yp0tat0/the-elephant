@@ -383,9 +383,9 @@ def last_posted_key(issue_number: int) -> str | None:
 
 
 def change_fingerprint(change: dict, items: dict) -> str:
-    """Identity of one announced transition; the item's marks tell two identical-looking replacements apart."""
+    """Identity of one announced transition; only a comments change carries the newest comment id, so a close is not re-identified by an unrelated later comment."""
     item = items.get(str(change.get("number")), {})
-    stable = {"change": {k: v for k, v in change.items() if k != "event_id"}, "marks": [item.get("updated_at"), item.get("last_comment_id")]}
+    stable = {"change": {k: v for k, v in change.items() if k != "event_id"}, "mark": item.get("last_comment_id") if change.get("type") == "comments" else None}
     return hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()[:12]
 
 
