@@ -17,6 +17,7 @@ conversions/54572-fuzzy-guard/test_hermes_host.py
 .github/workflows/pin-check.yml
 .github/workflows/site.yml
 .github/workflows/tests.yml
+.gitattributes
 .gitignore
 # itself and this file. Everything else (prose, snapshots, ledgers, site
 kernel/engine-manifest.txt
