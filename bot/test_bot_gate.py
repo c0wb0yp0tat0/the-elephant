@@ -1541,7 +1541,17 @@ def test_watch_workflow_runs_the_watcher_with_durable_ops_state():
 
 
 def test_no_change_poll_leaves_state_json_byte_identical(monkeypatch, tmp_path):
+    import datetime as real_dt
+
     env = _setup_offline_main(monkeypatch, tmp_path, state_data={"last_digest": "a" * 64, "etag": '"etag-1"'})
+    ticks = iter(range(10_000))
+
+    class _Clock(real_dt.datetime):  # every poll reads a different second, as two real polls would
+        @classmethod
+        def now(cls, tz=None):
+            return real_dt.datetime(2026, 1, 1, tzinfo=tz) + real_dt.timedelta(seconds=next(ticks) * 31)
+
+    monkeypatch.setattr(bw.datetime, "datetime", _Clock)
     monkeypatch.setattr(bw, "snapshot_issue", lambda n: json.loads(env["state_path"].read_text(encoding="utf-8"))["items"][str(n)])
     args = ["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--no-issue"]
     assert bw.main(args) == 0  # first poll normalises the fixture to a stable state
@@ -1603,14 +1613,14 @@ def test_links_to_unpublished_targets_are_neutralized_in_every_quote_shape(tmp_p
     out = _render(tmp_path, monkeypatch, {
         "NAV.md": "# nav\n\n[ok](other.md) [dead](kernel/missing.json) [asset](pic.png)\n",
         "other.md": "# other\n",
-        "index.html": "<a href='gone.html'>sq</a> <a href=gone2.html>uq</a> <A HREF=\"gone3.json.html\">up</A> <a href=\"other.html#frag\">keep</a> <a href=\"https://example.com/x\">ext</a>",
+        "index.html": "<a href='gone.html'>sq</a> <a href=gone2.html>uq</a> <A HREF=\"gone3.json.html\">up</A> <a href=\"other.html#frag\">keep</a> <a href=\"https://example.com/x\">ext</a> <a href=\"gone4.html\" />sc</a>",
     })
     nav = (out / "NAV.html").read_text(encoding="utf-8")
     assert 'href="other.html"' in nav
     assert 'href="kernel/missing' not in nav and 'href="pic.png"' not in nav
     assert "dead" in nav and "asset" in nav  # the link text survives, the link does not
     hub = (out / "index.html").read_text(encoding="utf-8")
-    for dead in ("gone.html", "gone2.html", "gone3.json.html"):
+    for dead in ("gone.html", "gone2.html", "gone3.json.html", "gone4.html"):  # gone4: a self-closed <a/> is still a link in browsers
         assert dead not in re.findall(r'href=["\']?([^"\'\s>]+)', hub, re.I), dead
     assert "sq" in hub and "uq" in hub and "up" in hub
     assert 'href="other.html#frag"' in hub and 'href="https://example.com/x"' in hub

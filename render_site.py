@@ -227,7 +227,7 @@ class _DeadLinkFilter(HTMLParser):
             self.parts.append(f"</{tag}>")
 
     def handle_startendtag(self, tag, attrs):
-        self.parts.append(self.get_starttag_text())
+        self.handle_starttag(tag, attrs)  # HTML5 ignores the slash: <a href="x" /> opens a link
 
     def handle_data(self, data):
         self.parts.append(data)
