@@ -1712,6 +1712,9 @@ def test_nested_anchor_closes_the_outer_one_like_a_browser_and_stays_well_formed
     rs.neutralize_dead_links(out)
     dead = '<span class="dead-link" title="not published on this site">'
     assert (out / "p.html").read_text(encoding="utf-8") == f'{dead}A</span>{dead}B</span>C</a>{dead}D</span><a href="live.html">E</a>F</a>'
+    (out / "q.html").write_text('<a href="live.html">A<a href="gone.html">B</a>C</a>', encoding="utf-8")  # a live outer anchor is closed too, so the dead link is not clickable
+    rs.neutralize_dead_links(out)
+    assert (out / "q.html").read_text(encoding="utf-8") == f'<a href="live.html">A</a>{dead}B</span>C</a>'
 
 
 def test_a_directory_named_index_html_fails_the_render_instead_of_dropping_the_landing_page(tmp_path):

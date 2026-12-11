@@ -197,6 +197,7 @@ class _DeadLinkFilter(HTMLParser):
     def __init__(self, page_dir: str, out: Path):
         super().__init__(convert_charrefs=False)
         self.page_dir, self.out, self.parts, self.dead_depth = page_dir, out, [], 0
+        self.live_open = False
 
     def _is_dead(self, href: str) -> bool:
         href = href.strip()
@@ -214,15 +215,19 @@ class _DeadLinkFilter(HTMLParser):
         return not candidate.is_file()
 
     def handle_starttag(self, tag, attrs):
-        if tag == "a" and self.dead_depth:
-            self.dead_depth = 0  # a new <a> implicitly closes the open one, as a browser parses it
-            self.parts.append("</span>")
-        if tag == "a" and self.dead_depth == 0:
+        if tag == "a":  # a new <a> implicitly closes the open one, as a browser parses it
+            if self.dead_depth:
+                self.dead_depth = 0
+                self.parts.append("</span>")
+            elif self.live_open:
+                self.parts.append("</a>")
+            self.live_open = False
             href = dict(attrs).get("href")
             if href is not None and self._is_dead(href):
                 self.dead_depth = 1
                 self.parts.append('<span class="dead-link" title="not published on this site">')
                 return
+            self.live_open = True
         self.parts.append(self.get_starttag_text())
 
     def handle_endtag(self, tag):
@@ -230,6 +235,8 @@ class _DeadLinkFilter(HTMLParser):
             self.dead_depth = 0
             self.parts.append("</span>")
         else:
+            if tag == "a":
+                self.live_open = False
             self.parts.append(f"</{tag}>")
 
     def handle_startendtag(self, tag, attrs):
