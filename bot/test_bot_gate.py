@@ -960,10 +960,10 @@ def test_digest_dedupe_sha_ignores_timestamp_but_not_content():
     # Receipts carry pytest elapsed time ("5 passed in 0.31s"), which differs on every run.
     noisy = {**base, "receipts": {"proto": {"exit": 0, "signal": "5 passed in 0.31s"}}}
     noisier = {**base, "receipts": {"proto": {"exit": 0, "signal": "5 passed in 0.47s"}}}
-    assert bw.digest_dedupe_sha(noisy) == bw.digest_dedupe_sha(noisier) == bw.digest_dedupe_sha(base)
+    assert bw.digest_dedupe_sha(noisy) == bw.digest_dedupe_sha(noisier)
 
 
-def _fake_issue_api(monkeypatch, bodies):
+def _fake_issue_api(monkeypatch, bodies, issue_body=""):
     """Serve `bodies` as an issue's comments through the real paginating reader."""
     calls = []
 
@@ -974,7 +974,7 @@ def _fake_issue_api(monkeypatch, bodies):
             page = int(url.rsplit("page=", 1)[1])
             batch = [{"body": b} for b in bodies[(page - 1) * 100:page * 100]]
             return subprocess.CompletedProcess(cmd, 0, json.dumps(batch), "")
-        return subprocess.CompletedProcess(cmd, 0, json.dumps({"comments": len(bodies)}), "")
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({"comments": len(bodies), "body": issue_body}), "")
 
     monkeypatch.setattr(bw, "_run", fake_run)
     return calls
@@ -998,6 +998,36 @@ def test_repeating_transition_sequence_still_announces_the_final_flip(monkeypatc
     assert bw.already_posted(7, second)
 
 
+def test_issue_body_is_the_newest_post_when_there_are_no_comments(monkeypatch):
+    key = bw.digest_dedupe_sha({"changes": [{"number": 1, "type": "state"}]})
+    _fake_issue_api(monkeypatch, [], issue_body=f"first post\n{bw.digest_marker(key)}")
+    assert bw.already_posted(7, key)
+    assert not bw.already_posted(7, bw.digest_dedupe_sha({"changes": []}))
+
+
+def test_baselines_with_different_content_do_not_share_a_key():
+    base = {"baseline": True, "changes": [], "item_count": 3, "receipts": {"proto": {"exit": 0, "signal": "5 passed in 0.3s"}}}
+    assert bw.digest_dedupe_sha(base) != bw.digest_dedupe_sha({**base, "item_count": 4})
+    assert bw.digest_dedupe_sha(base) != bw.digest_dedupe_sha({**base, "receipts": {"proto": {"exit": 1, "signal": "1 failed"}}})
+    assert bw.digest_dedupe_sha(base) == bw.digest_dedupe_sha({**base, "receipts": {"proto": {"exit": 0, "signal": "5 passed in 9.9s"}}})
+
+
+def test_reused_watch_issue_still_posts_a_changed_digest(monkeypatch, tmp_path):
+    # A reused issue must not be assumed up to date: its newest marker may belong to an older digest.
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"issue_number": None})
+    fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
+    event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+    monkeypatch.setattr(bw, "find_watch_issue", lambda: 42)
+    monkeypatch.setattr(bw, "last_posted_key", lambda n: "f" * 64)  # an older digest
+    created, posted = [], []
+    monkeypatch.setattr(bw, "create_issue", lambda body: created.append(body) or 99)
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append((num, body)))
+    _run_main(["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")])
+    assert created == [] and [n for n, _ in posted] == [42]
+
+
 def test_existing_watch_issue_is_reused_instead_of_duplicated(monkeypatch):
     issues = [
         {"number": 4, "title": "Backlog watch — human review", "body": "no marker"},
@@ -1008,6 +1038,10 @@ def test_existing_watch_issue_is_reused_instead_of_duplicated(monkeypatch):
     assert bw.find_watch_issue() == 6
     monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, "[]", ""))
     assert bw.find_watch_issue() is None
+    # Found on a later page: 100 unrelated issues first.
+    pages = {1: [{"number": n, "title": "other", "body": ""} for n in range(100)], 2: [issues[2]]}
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps(pages[int(cmd[-1].rsplit("page=", 1)[1])]), ""))
+    assert bw.find_watch_issue() == 6
 
 
 def test_watch_job_restores_state_from_ledger_before_running(tmp_path, monkeypatch):

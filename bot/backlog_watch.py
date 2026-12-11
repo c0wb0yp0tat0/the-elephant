@@ -325,7 +325,13 @@ def create_issue(body: str) -> int:
 
 def digest_dedupe_sha(digest: dict) -> str:
     """Hash of what actually changed. Timestamps and receipts (pytest elapsed time etc.) vary per run and must not defeat dedupe."""
-    stable = {"baseline": bool(digest.get("baseline")), "changes": digest.get("changes", [])}
+    stable = {
+        "baseline": bool(digest.get("baseline")),
+        "changes": digest.get("changes", []),
+        # Baselines carry no changes; item count and instrument exit codes (never their elapsed-time text) tell them apart.
+        "item_count": digest.get("item_count") if digest.get("baseline") else None,
+        "receipt_exits": {k: (v or {}).get("exit") for k, v in sorted((digest.get("receipts") or {}).items())},
+    }
     return hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()
 
 
@@ -339,7 +345,8 @@ _MARKER_RE = re.compile(r"<!-- backlog-watch:([0-9a-f]{64}) -->")
 
 def last_posted_key(issue_number: int) -> str | None:
     """Key of the newest watcher comment, read from the real tail (the shared paginator stops at 1000 comments)."""
-    total = int(json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}"]).stdout)["comments"])
+    issue = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}"]).stdout)
+    total = int(issue["comments"])
     last_page = max(1, -(-total // 100))
     for page in range(last_page, max(0, last_page - 10), -1):
         batch = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}/comments?per_page=100&page={page}"]).stdout)
@@ -347,7 +354,8 @@ def last_posted_key(issue_number: int) -> str | None:
             found = _MARKER_RE.search(comment.get("body") or "")
             if found:
                 return found.group(1)
-    return None
+    found = _MARKER_RE.search(issue.get("body") or "")  # no comment yet: the issue body is the newest post
+    return found.group(1) if found else None
 
 
 def already_posted(issue_number: int, key: str) -> bool:
@@ -357,10 +365,14 @@ def already_posted(issue_number: int, key: str) -> bool:
 
 def find_watch_issue() -> int | None:
     """Reconcile before creating: a created issue whose state commit was lost must be reused, not duplicated."""
-    out = _run(["gh", "api", f"repos/{_WATCH_REPO}/issues?state=all&per_page=100&sort=created&direction=asc"])
-    for item in json.loads(out.stdout):
-        if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and "<!-- backlog-watch:" in (item.get("body") or ""):
-            return item["number"]
+    for page in range(1, 11):
+        out = _run(["gh", "api", f"repos/{_WATCH_REPO}/issues?state=all&per_page=100&sort=created&direction=asc&page={page}"])
+        batch = json.loads(out.stdout)
+        for item in batch:
+            if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and "<!-- backlog-watch:" in (item.get("body") or ""):
+                return item["number"]
+        if len(batch) < 100:
+            return None
     return None
 
 
@@ -815,9 +827,12 @@ def main(argv: list[str] | None = None) -> int:
             key = digest_dedupe_sha(digest)
             marked = f"{body}\n\n{digest_marker(key)}\n"
             if state.get("issue_number") is None:
-                state["issue_number"] = find_watch_issue() or create_issue(marked)
-                state["last_posted_digest_sha"] = key
-            elif state.get("last_posted_digest_sha") == key or already_posted(state["issue_number"], key):
+                state["issue_number"] = find_watch_issue()
+                if state["issue_number"] is None:
+                    state["issue_number"] = create_issue(marked)
+                    state["last_posted_digest_sha"] = key
+            # A reused issue still goes through the compare below: its newest marker may be an older digest.
+            if state.get("last_posted_digest_sha") == key or already_posted(state["issue_number"], key):
                 state["last_posted_digest_sha"] = key
                 print("[issue] digest already posted; skipping duplicate comment")
             else:
