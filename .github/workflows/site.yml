@@ -19,7 +19,8 @@ jobs:
       group: pages
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    environment: github-pages
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,7 +65,15 @@ jobs:
         if: steps.gate.outputs.deploy == 'true'
         with:
           path: _site
+  # A separate job: the artifact list is only reliable once the uploading job has finished.
+  deploy:
+    needs: build
+    if: needs.build.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy
         id: deployment
-        if: steps.gate.outputs.deploy == 'true'
         uses: actions/deploy-pages@v4
