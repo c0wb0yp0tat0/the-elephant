@@ -1630,6 +1630,58 @@ def test_commit_ops_state_rejects_a_remote_tip_that_is_not_the_local_head(tmp_pa
     assert "push failed" in capsys.readouterr().err
 
 
+def test_commit_ops_state_reports_add_and_commit_failures_and_backs_off_between_attempts(tmp_path, capsys):
+    origin, root = _ops_fixture(tmp_path)
+    git_dir = root / "_ops_state" / ".git"
+    (git_dir / "index.lock").write_text("", encoding="utf-8")  # a held index lock makes `git add` fail
+    assert bw._commit_ops_state(root) is False
+    assert "git add failed" in capsys.readouterr().err
+    (git_dir / "index.lock").unlink()
+    hook = git_dir / "hooks" / "pre-commit"
+    hook.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    hook.chmod(0o755)
+    assert bw._commit_ops_state(root) is False
+    assert "commit failed" in capsys.readouterr().err
+    hook.unlink()
+    _git(root / "_ops_state", "remote", "set-url", "origin", str(tmp_path / "gone.git"))
+    naps = []
+    assert bw._commit_ops_state(root, retries=3, sleep=naps.append) is False
+    assert naps == [3, 6]  # backs off between attempts, not after the last
+
+
+def test_no_issue_flag_never_touches_the_watch_issue(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"items": {}, "issue_number": None, "baseline_at": None})
+    monkeypatch.setattr(bw, "snapshot", lambda nums: {})
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e1"', [{"id": "9", "type": "WatchEvent"}]))
+
+    def boom(*a, **k):
+        raise AssertionError("watch issue API called under --no-issue")
+
+    for name in ("find_watch_issue", "create_issue", "posted_event_ids", "posted_change_fingerprints", "comment_issue"):
+        monkeypatch.setattr(bw, name, boom)
+    assert bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue"]) == 0
+
+
+def test_pull_request_with_the_watch_title_is_never_the_watch_issue(monkeypatch):
+    item = {"number": 8, "title": "Backlog watch — human review", "body": "x " + bw.digest_marker("a" * 64), "user": {"login": "github-actions[bot]", "type": "Bot"}, "pull_request": {"url": "u"}}
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps([item]), ""))
+    assert bw.find_watch_issue() is None
+
+
+def test_render_links_keep_live_anchors_and_neutralize_escapes_to_existing_outside_files(tmp_path):
+    rs = _load_render_site()
+    out = tmp_path / "site"
+    (out / "d").mkdir(parents=True)
+    (tmp_path / "outside.html").write_text("exists outside the site", encoding="utf-8")  # a target that really exists, but not in the site
+    (out / "d" / "live.html").write_text("ok", encoding="utf-8")
+    (out / "d" / "p.html").write_text('<a href="live.html">LIVE</a> <a href="../../outside.html">ESC</a> <a href="?q=1">Q</a>', encoding="utf-8")
+    rs.neutralize_dead_links(out)
+    page = (out / "d" / "p.html").read_text(encoding="utf-8")
+    assert '<a href="live.html">LIVE</a>' in page  # the live anchor keeps its own closing tag
+    assert '<a href="../../outside.html">' not in page and "ESC" in page
+    assert '<a href="?q=1">Q</a>' in page  # a query-only target is this page, not a dead file
+
+
 def _baseline_main(monkeypatch, tmp_path, committer, *, body=None):
     env = _setup_offline_main(monkeypatch, tmp_path, state_data={"items": {}, "issue_number": 1, "baseline_at": None})
     monkeypatch.setattr(bw, "snapshot", lambda nums: {})
@@ -1649,7 +1701,7 @@ def test_baseline_events_stay_unseen_when_the_ops_state_commit_fails(monkeypatch
     monkeypatch.setattr(bw, "snapshot", lambda nums: {"54572": {"number": 54572, "title": "new"}})
     monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
     rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"])
-    assert rc != 0
+    assert rc == 4
     assert "ops-state" in capsys.readouterr().err
     saved = json.loads(env["state_path"].read_text(encoding="utf-8"))
     assert saved == original  # snapshot, etag and seen all revert, or the retry gets a 304 and the events are lost
@@ -1682,7 +1734,7 @@ def test_truncated_report_is_durable_before_the_issue_points_at_it(monkeypatch, 
         monkeypatch.setattr(bw, "conditional_events", lambda etag: (304, etag, []))
         rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--durable-ops-state"])
         saved = json.loads(env["state_path"].read_text(encoding="utf-8"))
-        assert (rc == 0) is ok
+        assert rc == (0 if ok else 4)  # 4 is the documented "not durable, retry whole" exit code
         assert bool(posted) is ok  # a truncation note naming an unpersisted report must never be posted
         assert bool(saved.get("last_posted_digest_sha")) is ok
         if ok:
