@@ -5,6 +5,7 @@ import copy
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -990,12 +991,16 @@ def test_site_workflow_stops_before_tip_when_render_fails(tmp_path):
         stubs = tmp_path / "bin"
         (work / "_site").mkdir(parents=True)
         stubs.mkdir()
-        for name, body in (("python3", "exit 3"), ("pip", "exit 0")):
+        bash = shutil.which("bash")
+        if bash is None or sys.platform == "win32":
+            pytest.skip("needs a POSIX bash")
+        for name, body in (("python3", f'echo ran > "{work}/renderer-ran"; exit 3'), ("pip", "exit 0")):
             (stubs / name).write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
             (stubs / name).chmod(0o755)
         script = re.sub(r"\$\{\{[^}]*\}\}", "key", run)
-        done = subprocess.run(["bash", "-e", "-c", script], cwd=work, env={"PATH": f"{stubs}:/usr/bin:/bin"}, capture_output=True, text=True)
-        assert done.returncode != 0
+        done = subprocess.run([bash, "-e", "-c", script], cwd=work, env={**os.environ, "PATH": f"{stubs}{os.pathsep}{os.environ['PATH']}"}, capture_output=True, text=True)
+        assert (work / "renderer-ran").is_file()  # the failure came from the renderer, not an earlier command
+        assert done.returncode == 3
         assert not (work / "_site" / "tip.txt").exists()
 
 
