@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import backlog_watch as bw  # noqa: E402
 import batch_prep as bp  # noqa: E402
 import decisions  # noqa: E402
+import operations  # noqa: E402
 
 
 def _run_main(args):
@@ -72,7 +73,7 @@ def _setup_offline_main(
     monkeypatch.setattr(bw, "REPORTS_DIR", repo_root / "bot" / "reports")
     monkeypatch.setattr(bw, "TRACKED", [54572])
     monkeypatch.setattr(bw, "SEARCHES", [])
-    monkeypatch.setattr(bw, "search_numbers", lambda q: [])
+    monkeypatch.setattr(bw, "search_numbers", lambda q, cursor=None: [])
     monkeypatch.setattr(bw, "conditional_events", lambda etag: (304, etag, []))
     monkeypatch.setattr(bw, "posted_change_fingerprints", lambda n: set())
     monkeypatch.setattr(bw, "posted_event_ids", lambda n: set())  # offline: no network reads of the watch issue
@@ -2204,3 +2205,89 @@ def test_packet_and_approval_scans_read_the_running_repository(reload_bw, monkey
     mod.parse_packet_comments([{"id": 1, "user": {"login": "c0wb0yp0tat0"}, "body": "x"}])
     assert set(seen) <= {"someone/the-elephant"}
     assert mod.parse_packet_comments.__defaults__ == ("someone",)
+
+
+def test_batch_prep_follows_the_running_repository(monkeypatch):
+    import importlib
+    monkeypatch.setenv("GITHUB_REPOSITORY", "someone/the-elephant")
+    mod = importlib.reload(bp)
+    try:
+        assert mod.PRIVATE_REPO == "someone/the-elephant" and mod.OWNER == "someone"
+        src = Path(mod.__file__).read_text(encoding="utf-8")
+        assert "c0wb0yp0tat0" not in src.split("PRIVATE_REPO =", 1)[1].split("ROOT =", 1)[1]
+    finally:
+        monkeypatch.setenv("GITHUB_REPOSITORY", "c0wb0yp0tat0/the-elephant")
+        importlib.reload(bp)
+
+
+def test_search_resumes_page_and_splits_over_platform_limit():
+    # Behaviour and fixture adapted from xngg1021's fix/audit-p0-p3 (cbc1619).
+    import datetime as dt
+    from types import SimpleNamespace
+    day = dt.datetime.now(dt.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) - dt.timedelta(days=2)
+    rows = [(day + dt.timedelta(seconds=i * 120), i + 1) for i in range(1003)]
+    calls, cursor = [], {}
+    interrupt = True
+
+    def api(cmd):
+        nonlocal interrupt
+        q = next(v for v in cmd if v.startswith("q="))
+        start, end = re.search(r"created:(\S+)\.\.(\S+)", q).groups()
+        ids = [i for t, i in rows if dt.datetime.fromisoformat(start) <= t <= dt.datetime.fromisoformat(end)]
+        page = int(next(v[5:] for v in cmd if v.startswith("page=")))
+        calls.append((start, end, page))
+        fail = interrupt and page == 3
+        if fail:
+            interrupt = False
+        return SimpleNamespace(stdout=json.dumps({"total_count": len(ids), "incomplete_results": fail,
+                                                  "items": [{"number": i} for i in ids[(page - 1) * 100:page * 100]]}))
+
+    query = "repo:sample/ledger is:open created:>=" + day.date().isoformat()
+    with pytest.raises(RuntimeError, match="incomplete"):
+        operations.search(api, query, cursor)
+    assert cursor["truncated"] and not cursor["complete"]
+    stopped, count = calls[-1], len(calls)
+    cursor = json.loads(json.dumps(cursor))
+    assert operations.search(api, query, cursor) == list(range(1, 1004))
+    assert calls[count] == stopped
+    assert cursor["complete"] and not cursor["truncated"] and cursor["result_count"] == 1003
+
+
+def test_comments_are_read_past_the_tenth_page():
+    from types import SimpleNamespace
+
+    def api(cmd):
+        page = int(cmd[-1].rsplit("=", 1)[1])
+        return SimpleNamespace(stdout=json.dumps([{"id": i} for i in range((page - 1) * 100, min(page * 100, 1027))]))
+
+    assert len(operations.comments(api, "sample/project", 4)) == 1027
+
+
+def test_failed_search_keeps_its_cursor_and_a_finished_one_leaves_no_state_churn(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"baseline_at": "2026-01-01"})
+    monkeypatch.setattr(bw, "SEARCHES", ["is:issue"])
+    args = ["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--no-issue"]
+    before = json.loads(env["state_path"].read_text())
+
+    def failing(query, cursor=None):
+        cursor.update(query=query, complete=False, pending=[{"start": 1, "end": 2, "page": 3, "read": []}], numbers=[7])
+        raise RuntimeError("incomplete results")
+
+    monkeypatch.setattr(bw, "search_numbers", failing)
+    with pytest.raises(RuntimeError, match="incomplete"):
+        bw.main(args)
+    saved = json.loads(env["state_path"].read_text())
+    assert list(saved["search_cursors"].values())[0]["pending"][0]["page"] == 3
+    assert {k: v for k, v in saved.items() if k != "search_cursors"} == before
+
+    seen = []
+
+    def resuming(query, cursor=None):
+        seen.append(dict(cursor))
+        cursor.update(complete=True, truncated=False)
+        return []
+
+    monkeypatch.setattr(bw, "search_numbers", resuming)
+    assert bw.main(args) == 0
+    assert seen[0]["pending"][0]["page"] == 3  # resumed from the saved cursor
+    assert "search_cursors" not in json.loads(env["state_path"].read_text())

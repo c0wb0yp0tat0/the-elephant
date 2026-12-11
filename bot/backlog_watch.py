@@ -28,6 +28,7 @@ import sys
 import time
 
 try:
+    from . import operations
     from .decisions import (
         PACKET_ACTIONS,
         PACKET_ACTION_TO_STATUS,
@@ -36,6 +37,7 @@ try:
         normalize_packet_status,
     )
 except ImportError:
+    import operations
     from decisions import (
         PACKET_ACTIONS,
         PACKET_ACTION_TO_STATUS,
@@ -83,29 +85,13 @@ def gh_json(args: list[str]):
     return json.loads(_run(["gh", "api", *args]).stdout)
 
 
-def search_numbers(query: str) -> list[int]:
-    nums = []
-    for page in (1, 2, 3):
-        out = _run(["gh", "api", "search/issues", "--method", "GET", "-f", f"q={query}",
-                    "-f", "per_page=100", "-f", f"page={page}", "--jq", ".items | map(.number)"])
-        batch = json.loads(out.stdout or "[]")
-        nums.extend(batch)
-        if len(batch) < 100:
-            break
-    return nums
+def search_numbers(query: str, cursor: dict | None = None) -> list[int]:
+    return operations.search(_run, query, cursor)
 
 
 def _comments_all(repo: str, number: int) -> list[dict]:
-    """All comments for an issue — paginated (per_page=100) until exhausted."""
-    items, page = [], 1
-    while True:
-        out = _run(["gh", "api", f"repos/{repo}/issues/{number}/comments?per_page=100&page={page}"])
-        batch = json.loads(out.stdout)
-        items.extend(batch)
-        if len(batch) < 100 or page >= 10:
-            break
-        page += 1
-    return items
+    """All comments for an issue, every page."""
+    return operations.comments(_run, repo, number)
 
 
 def snapshot_issue(number: int) -> dict:
@@ -897,8 +883,18 @@ def main(argv: list[str] | None = None) -> int:
     else:
         queries = [f"{q} created:>={baseline_at}" for q in SEARCHES]
     search_nums = set()
-    for query in queries:
-        search_nums.update(search_numbers(query))
+    old_cursors = state.get("search_cursors", {})
+    cursors = {q: old_cursors.get(q, {}) for q in queries}
+    try:
+        for query in queries:
+            search_nums.update(search_numbers(query, cursors[query]))
+    except (RuntimeError, ValueError, OSError):
+        # Keep only the resumable cursors; every other field stays as it was on disk.
+        partial = copy.deepcopy(state_before)
+        partial["search_cursors"] = {q: c for q, c in cursors.items() if c and not c.get("complete", True)}
+        save_state(args.state, partial)
+        raise
+    state.pop("search_cursors", None)  # finished cursors would rewrite state.json every poll
     scope = set(TRACKED) | watch_numbers | search_nums
     changes: list[dict] = []
 

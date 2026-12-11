@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import re
 from pathlib import Path
 import subprocess
@@ -32,7 +33,8 @@ except ImportError:
     from decisions import PacketStatus, is_decided
 
 UPSTREAM = "NousResearch/hermes-agent"
-PRIVATE_REPO = "c0wb0yp0tat0/the-elephant"
+PRIVATE_REPO = os.environ.get("GITHUB_REPOSITORY") or os.environ.get("ELEPHANT_REPOSITORY") or "c0wb0yp0tat0/the-elephant"
+OWNER = PRIVATE_REPO.partition("/")[0]
 ROOT = Path(__file__).resolve().parents[1]
 BATCHES_DIR = ROOT / "bot" / "batches"
 STATE_PATH = ROOT / "bot" / "batch-state.json"
@@ -207,7 +209,7 @@ def render_batch(packets: list[dict], generated_at: str) -> str:
         "/packet <issue-number> hold",
         "```",
         "",
-        "@c0wb0yp0tat0",
+        f"@{OWNER}",
     ]
     return "\n".join(lines)
 
@@ -243,7 +245,7 @@ def render_issue_body(packets: list[dict], generated_at: str, batch_rel: str) ->
         "/packet <issue-number> hold",
         "```",
         "",
-        "@c0wb0yp0tat0",
+        f"@{OWNER}",
     ]
     body = "\n".join(lines)
     # Defense in depth: never exceed the GitHub body cap.
@@ -354,7 +356,7 @@ def main() -> int:
             issue_body = render_issue_body(packets, generated_at, f"bot/batches/batch-{stamp}.md")
             out = _run(["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST",
                         "-f", f"title=Conversion batch — {generated_at[:10]}", "-f", f"body={issue_body}",
-                        "-f", "assignees[]=c0wb0yp0tat0"])
+                        "-f", f"assignees[]={OWNER}"])
             issue = json.loads(out.stdout)
             reuse = issue["number"]
             print(f"[batch issue: {issue['html_url']}]")

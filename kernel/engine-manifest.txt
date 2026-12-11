@@ -3,6 +3,7 @@ bot/batch_prep.py
 bot/conftest.py
 bot/decisions.py
 bot/gate_post.py
+bot/operations.py
 bot/README.md
 bot/record_digest.py
 bot/test_bot_gate.py
