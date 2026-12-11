@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-11T22:28:56Z",
+  "generated_at": "2026-12-11T22:31:04Z",
   "files": {
     ".gitattributes": "05cddfe39ae5ee060c6a61a17365d4ac164baf172d7b98da4dc01de316161f12",
     ".github/workflows/backlog-watch.yml": "6385ae156102521933a991e9ad2a742679261d568a4af439ebc8d86cf47c4b5e",
@@ -16,9 +16,9 @@
     "bot/conftest.py": "6b849e3796ffdb3b1c24af1cdf2c05f303d84956f570ed3133efab9931f94c76",
     "bot/decisions.py": "0246d70b1866ce32e018bcc41be6abaecfd62821ca2bec9d7e96c2fde8ce4b63",
     "bot/gate_post.py": "eb1b5eeb63f3c8ec8c430b19591c9376c0a4bbde17f575f8887a0375285f5bef",
-    "bot/operations.py": "f68ca11dea5cdc2a2bdb26a3e2cb78980c425f5c8a98b95516f115e90f5f8b57",
+    "bot/operations.py": "e484a0d09129815a7b2fc6f96381392cfcde639471603e3c9ff32c499dca5e8a",
     "bot/record_digest.py": "0cc402671db1d6a735212552582875e2287a52c0e50d7d49e77f8fb19e092c0e",
-    "bot/test_bot_gate.py": "dc958feda806f919a0b363e63f0bc3a7885c12cf0920b13bc30df81df1c8ae68",
+    "bot/test_bot_gate.py": "2de347570cf06ca9b91a2809c8903917adb896108da0cf0a4aef28fc2b167372",
     "conversions/54572-fuzzy-guard/__init__.py": "d82f9062592a47f73b34ad89981d2b313d4730adfa3304dbd9ae7e97f07ab2b7",
     "conversions/54572-fuzzy-guard/fuzzy_guard_core.py": "4820dbcf87ea1923105987c5b91202fe89df8c2d29208d9c99d79b04ec5f2fe0",
     "conversions/54572-fuzzy-guard/hermes_adapter.py": "165055501e2f69354dcf5769fe0de8d9f5ab1982cc3c299672aa7ba641ca7999",

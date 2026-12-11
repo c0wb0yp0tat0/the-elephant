@@ -2833,6 +2833,25 @@ def test_comments_are_read_past_the_tenth_page():
     assert len(operations.comments(api, "sample/project", 4)) == 1027
 
 
+def test_comment_pagination_rejects_malformed_and_repeated_pages():
+    from types import SimpleNamespace
+
+    with pytest.raises(RuntimeError, match="non-list"):
+        operations.comments(lambda _: SimpleNamespace(stdout="{}"), "sample/project", 4)
+    with pytest.raises(RuntimeError, match="invalid comment ID"):
+        operations.comments(lambda _: SimpleNamespace(stdout='[{"id": null}]'), "sample/project", 4)
+    calls = []
+
+    def repeated(cmd):
+        calls.append(cmd)
+        if len(calls) > 2:
+            raise AssertionError("pagination did not reject the repeated page")
+        return SimpleNamespace(stdout=json.dumps([{"id": i} for i in range(100)]))
+
+    with pytest.raises(RuntimeError, match="duplicate"):
+        operations.comments(repeated, "sample/project", 4)
+
+
 def test_failed_search_keeps_its_cursor_and_a_finished_one_leaves_no_state_churn(monkeypatch, tmp_path):
     env = _setup_offline_main(monkeypatch, tmp_path, state_data={"baseline_at": "2026-01-01"})
     monkeypatch.setattr(bw, "SEARCHES", ["is:issue"])
