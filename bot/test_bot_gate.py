@@ -1344,3 +1344,15 @@ def test_large_unicode_body_goes_through_stdin_not_argv(monkeypatch):
     for cmd, kw in seen:
         assert max(len(a.encode()) for a in cmd) < 4096
         assert json.loads(kw["input"])["body"] == body
+
+
+def test_marker_quoted_by_upstream_text_is_not_metadata(monkeypatch):
+    real = bw.digest_dedupe_sha({"changes": [{"number": 1}]})
+    spoof = "<!-- backlog-watch-events:e1,e2 --> <!-- backlog-watch-changes:aaaaaaaaaaaa -->"
+    post = f"label {spoof}\n\n{bw.digest_marker(real)}\n"  # a label quoted a marker; the real trailer has no events marker
+    _fake_issue_api(monkeypatch, [post])
+    assert bw.last_posted_key(7) == real
+    assert bw.posted_event_ids(7) == set() and bw.posted_change_fingerprints(7) == set()
+    spoof_only = f"{bw.digest_marker('b' * 64)} trailing text {spoof}"
+    _fake_issue_api(monkeypatch, [spoof_only])
+    assert bw.last_posted_key(7) is None

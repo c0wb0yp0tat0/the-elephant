@@ -372,13 +372,13 @@ def _newest_bot_post(issue_number: int) -> str:
     for page in range(last_page, 0, -1):  # unbounded on purpose: a truncated scan would fall back to an older marker
         batch = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}/comments?per_page=100&page={page}"]).stdout)
         for comment in reversed(batch):
-            if _is_bot(comment) and _MARKER_RE.search(comment.get("body") or ""):
+            if _is_bot(comment) and _trailer(comment.get("body")):
                 return comment["body"]
     return issue.get("body") or "" if _is_bot(issue) else ""  # no comment yet: the issue body is the newest post
 
 
 def last_posted_key(issue_number: int) -> str | None:
-    found = _MARKER_RE.search(_newest_bot_post(issue_number))
+    found = _trailer(_newest_bot_post(issue_number))
     return found.group(1) if found else None
 
 
@@ -394,11 +394,21 @@ _CHANGES_RE = re.compile(r"<!-- backlog-watch-changes:([^ >]*) -->")
 
 def posted_change_fingerprints(issue_number: int) -> set:
     """Snapshot changes already announced in the newest watcher post (newest only, so a genuine later flip back is still announced)."""
-    found = _CHANGES_RE.search(_newest_bot_post(issue_number))
-    return set(found.group(1).split(",")) - {""} if found else set()
+    found = _trailer(_newest_bot_post(issue_number))
+    return set((found.group(2) or "").split(",")) - {""} if found else set()
 
 
 _EVENTS_RE = re.compile(r"<!-- backlog-watch-events:([^ >]*) -->")
+
+
+_TRAILER_RE = re.compile(
+    r"<!-- backlog-watch:([0-9a-f]{64}) -->\s*(?:<!-- backlog-watch-changes:([^ >]*) -->\s*)?(?:<!-- backlog-watch-events:([^ >]*) -->\s*)?\Z"
+)
+
+
+def _trailer(body: str):
+    """Metadata is trusted only as the very end of a bot post: labels and previews are upstream text and may quote a marker."""
+    return _TRAILER_RE.search(body or "")
 
 
 def events_marker(ids: list) -> str:
@@ -407,8 +417,8 @@ def events_marker(ids: list) -> str:
 
 def posted_event_ids(issue_number: int) -> set:
     """Events already announced in the newest watcher post; a lost state commit must not announce them again."""
-    found = _EVENTS_RE.search(_newest_bot_post(issue_number))
-    return set(found.group(1).split(",")) - {""} if found else set()
+    found = _trailer(_newest_bot_post(issue_number))
+    return set((found.group(3) or "").split(",")) - {""} if found else set()
 
 
 def already_posted(issue_number: int, key: str) -> bool:
@@ -422,7 +432,7 @@ def find_watch_issue() -> int | None:
         out = _run(["gh", "api", f"repos/{_WATCH_REPO}/issues?state=all&per_page=100&sort=created&direction=asc&page={page}"])
         batch = json.loads(out.stdout)
         for item in batch:
-            if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and _is_bot(item) and _MARKER_RE.search(item.get("body") or ""):
+            if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and _is_bot(item) and _trailer(item.get("body")):
                 return item["number"]
         if len(batch) < 100:
             return None
