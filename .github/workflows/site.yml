@@ -65,9 +65,23 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # Start order is not guaranteed. Never deploy a build whose inputs have moved, or whose freshness is unknown.
+      - name: Decide whether to deploy
+        id: gate
+        # Check the live tip while holding the deploy lock, after earlier deploys have finished.
+        run: |
+          repo="${GITHUB_REPOSITORY#*/}"; base="https://${GITHUB_REPOSITORY_OWNER}.github.io"
+          [ "${repo,,}" = "${GITHUB_REPOSITORY_OWNER,,}.github.io" ] || base="$base/$repo"
+          live=""; curl -fsSL --max-time 20 -o "$RUNNER_TEMP/live-tip" "$base/tip.txt?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" && live=$(head -c 200 "$RUNNER_TEMP/live-tip")
+          if [ "${{ github.event_name }}" != "workflow_run" ] || [ "$live" != "${{ needs.build.outputs.key }}" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Tip already live; skipping."
+          fi
+      # Start order is not guaranteed; check inputs immediately before deployment.
       - name: Still the newest build?
         id: fresh
+        if: steps.gate.outputs.deploy == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           BUILT_OPS: ${{ needs.build.outputs.ops }}
@@ -88,20 +102,6 @@ jobs:
           else
             echo "fresh=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Build superseded; verify a newer run deploys the current refs."
-          fi
-      - name: Decide whether to deploy
-        id: gate
-        if: steps.fresh.outputs.fresh == 'true'
-        # Check the live tip while holding the deploy lock, after earlier deploys have finished.
-        run: |
-          repo="${GITHUB_REPOSITORY#*/}"; base="https://${GITHUB_REPOSITORY_OWNER}.github.io"
-          [ "${repo,,}" = "${GITHUB_REPOSITORY_OWNER,,}.github.io" ] || base="$base/$repo"
-          live=""; curl -fsSL --max-time 20 -o "$RUNNER_TEMP/live-tip" "$base/tip.txt?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" && live=$(head -c 200 "$RUNNER_TEMP/live-tip")
-          if [ "${{ github.event_name }}" != "workflow_run" ] || [ "$live" != "${{ needs.build.outputs.key }}" ]; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "Tip already live; skipping."
           fi
       - name: Deploy
         id: deployment

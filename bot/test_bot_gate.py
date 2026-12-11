@@ -2509,8 +2509,7 @@ def test_deploy_skips_a_superseded_build_and_rejects_bad_lookups(tmp_path):
     import os, subprocess, yaml
 
     site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
-    fresh = site["jobs"]["deploy"]["steps"][0]
-    assert fresh["id"] == "fresh"
+    fresh = next(step for step in site["jobs"]["deploy"]["steps"] if step.get("id") == "fresh")
     assert "steps.fresh.outputs.fresh == 'true'" in site["jobs"]["deploy"]["steps"][-1]["if"]
     gh = tmp_path / "gh"
     gh.write_text('#!/bin/sh\ncase "$*" in *ops-state*) [ -n "$FAKE_OPS" ] && echo "$FAKE_OPS" || exit 1;; *) [ -n "$FAKE_MAIN" ] && echo "$FAKE_MAIN" || exit 1;; esac\n')
@@ -2548,6 +2547,37 @@ def test_tip_decision_is_made_under_the_deploy_lock():
     release = next(i for i, step in enumerate(deploy["steps"]) if step.get("uses", "").startswith("actions/deploy-pages"))
     assert gate < release
     assert deploy["concurrency"]["group"] == "pages-deploy"
+
+
+def test_freshness_is_checked_after_live_tip_probe(tmp_path):
+    import yaml
+
+    site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
+    steps = site["jobs"]["deploy"]["steps"]
+    gate = next(i for i, step in enumerate(steps) if step.get("id") == "gate")
+    fresh = next(i for i, step in enumerate(steps) if step.get("id") == "fresh")
+    deploy = next(i for i, step in enumerate(steps) if step.get("uses", "").startswith("actions/deploy-pages"))
+    assert gate < fresh and fresh + 1 == deploy
+    assert "steps.gate.outputs.deploy == 'true'" in steps[fresh]["if"]
+
+    ops, main, newer = "a" * 40, "b" * 40, "c" * 40
+    tip = tmp_path / "main"
+    tip.write_text(main)
+    curl = tmp_path / "curl"
+    curl.write_text(f"#!/bin/sh\nprintf '%s' '{newer}' > '{tip}'\nexit 1\n")
+    curl.chmod(0o755)
+    gh = tmp_path / "gh"
+    gh.write_text(f'#!/bin/sh\ncase "$*" in *ops-state*) echo {ops};; *) cat "{tip}";; esac\n')
+    gh.chmod(0o755)
+    output = tmp_path / "out"
+    output.write_text("")
+    env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(output), "RUNNER_TEMP": str(tmp_path),
+           "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REPOSITORY": "alice/the-elephant",
+           "GITHUB_REPOSITORY_OWNER": "alice", "BUILT_OPS": ops, "BUILT_SHA": main, "DEFAULT": "main"}
+    gate_script = steps[gate]["run"].replace("${{ github.event_name }}", "push").replace("${{ needs.build.outputs.key }}", "site-key")
+    subprocess.run(["bash", "-e", "-c", gate_script], env=env, check=True, capture_output=True)
+    subprocess.run(["bash", "-e", "-c", steps[fresh]["run"]], env=env, check=True, capture_output=True)
+    assert output.read_text().splitlines() == ["deploy=true", "fresh=false"]
 
 
 def test_freshness_lookup_failure_never_authorizes_a_stale_deployment(tmp_path):
