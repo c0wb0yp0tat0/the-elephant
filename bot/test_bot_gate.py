@@ -185,6 +185,111 @@ def test_publisher_ledger_ids_include_repository_and_reject_legacy_collision(mon
     assert len(artifacts) == 2
 
 
+def test_publisher_recovers_lost_response_and_ignores_forged_marker(monkeypatch):
+    body, marker = gate_post.publication_body("draft\n", "a/repo", "7")
+    comments = [{"id": 10, "user": {"login": "untrusted"}, "body": body}]
+    posts = []
+    def run(command, **kwargs):
+        if command[0:3] == ["gh", "api", "user"]:
+            return subprocess.CompletedProcess(command, 0, stdout="owner\n", stderr="")
+        if "--input" in command:
+            sent = json.loads(kwargs["input"])["body"]
+            posts.append(sent)
+            comments.append({"id": 11, "user": {"login": "owner"}, "body": sent,
+                             "html_url": "https://github.com/a/repo/issues/7#issuecomment-11"})
+            raise subprocess.CalledProcessError(1, command, stderr="response lost")
+        return subprocess.CompletedProcess(command, 0, stdout=json.dumps(comments), stderr="")
+    monkeypatch.setattr(gate_post.subprocess, "run", run)
+    with pytest.raises(subprocess.CalledProcessError):
+        gate_post.publish("a/repo", "7", body, marker)
+    assert gate_post.publish("a/repo", "7", body, marker).endswith("issuecomment-11")
+    assert posts == [body]
+
+
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_publisher_refuses_conflicting_trusted_marker(monkeypatch, duplicate):
+    body, marker = gate_post.publication_body("draft", "a/repo", "7")
+    comments = [{"id": 10, "user": {"login": "owner"}, "body": body if duplicate else "different\n" + marker}]
+    if duplicate:
+        comments.append({"id": 11, "user": {"login": "owner"}, "body": body})
+    def run(command, **kwargs):
+        assert "--input" not in command
+        text = "owner\n" if command[0:3] == ["gh", "api", "user"] else json.dumps(comments)
+        return subprocess.CompletedProcess(command, 0, stdout=text, stderr="")
+    monkeypatch.setattr(gate_post.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="conflicting"):
+        gate_post.publish("a/repo", "7", body, marker)
+
+
+def test_publisher_measures_the_exact_marked_publication(monkeypatch, tmp_path):
+    root = tmp_path / "engine"
+    root.mkdir()
+    monkeypatch.setattr(gate_post, "ROOT", root)
+    draft = tmp_path / "draft"
+    draft.write_text("draft\n")
+    seen = {}
+    def measure(snapshot, ref, process_map):
+        seen["measured"] = snapshot.read_bytes()
+        return {}, {"ops_commit": "test", "inputs": {}}
+    def record(snapshot, sha, url, measurements, provenance):
+        seen["recorded"] = (snapshot.read_bytes(), sha)
+    def publish(repo, issue, body, marker):
+        seen["published"] = body.encode()
+        assert marker in body
+        return f"https://github.com/{repo}/issues/{issue}#issuecomment-1"
+    monkeypatch.setattr(gate_post, "measure", measure)
+    monkeypatch.setattr(gate_post, "kernel_record", record)
+    monkeypatch.setattr(gate_post, "publish", publish)
+    monkeypatch.setattr(sys, "argv", ["gate_post", str(draft), "--repo", "A/Repo", "--issue", "7", "--post"])
+    assert gate_post.main() == 0
+    assert seen["measured"] == seen["recorded"][0] == seen["published"]
+    assert seen["recorded"][1] == hashlib.sha256(seen["published"]).hexdigest()
+    receipt = json.loads(next((root / "bot" / "receipts").glob("publication-*.json")).read_text())
+    assert receipt["body_sha256"] == seen["recorded"][1]
+    assert receipt["url"] == "https://github.com/a/repo/issues/7#issuecomment-1"
+
+
+def test_publisher_completed_record_can_be_reused_but_partial_or_changed_cannot(tmp_path):
+    db = tmp_path / "ledger.db"
+    with sqlite3.connect(db) as conn:
+        conn.executescript("CREATE TABLE artifacts (artifact_id TEXT, kind TEXT, payload_json TEXT, payload_sha256 TEXT);"
+                           "CREATE TABLE claim_evidence (claim_id TEXT, artifact_id TEXT, stance TEXT, locator TEXT);"
+                           "CREATE TABLE decisions (decision_id TEXT, artifact_id TEXT, verdict TEXT);"
+                           "CREATE TABLE decision_events (seq INTEGER, decision_id TEXT, new_state TEXT, verdict_override TEXT);"
+                           "CREATE TABLE decision_corrections (decision_id TEXT);")
+        raw = '{"body": "same"}'
+        conn.execute("INSERT INTO artifacts VALUES (?, ?, ?, ?)",
+                     ("a", "computation_artifact", raw, hashlib.sha256(raw.encode()).hexdigest()))
+        conn.execute("INSERT INTO claim_evidence VALUES (?, ?, ?, ?)", ("c", "a", "supports", "https://github.com/a/r/issues/7"))
+        conn.execute("INSERT INTO decisions VALUES (?, ?, ?)", ("d", "a", "positive"))
+        conn.execute("INSERT INTO decision_events VALUES (?, ?, ?, ?)", (1, "d", "active", None))
+    url = "https://github.com/a/r/issues/7"
+    assert gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, url)
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE artifacts SET kind = 'other'")
+    with pytest.raises(RuntimeError, match="integrity"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, url)
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE artifacts SET kind = 'computation_artifact', payload_sha256 = 'bad'")
+    with pytest.raises(RuntimeError, match="integrity"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, url)
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE artifacts SET payload_sha256 = ?", (hashlib.sha256(raw.encode()).hexdigest(),))
+    with pytest.raises(RuntimeError, match="mismatch"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "changed"}, url)
+    with pytest.raises(RuntimeError, match="incomplete"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, "https://github.com/other/r/issues/7")
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO decision_events VALUES (?, ?, ?, ?)", (2, "d", "pruned", None))
+    with pytest.raises(RuntimeError, match="incomplete"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, url)
+    with sqlite3.connect(db) as conn:
+        conn.execute("DELETE FROM decision_events WHERE seq = 2")
+        conn.execute("INSERT INTO decision_corrections VALUES (?)", ("d",))
+    with pytest.raises(RuntimeError, match="incomplete"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, url)
+
+
 def test_pin_generator_preserves_existing_history(tmp_path):
     root = Path(__file__).resolve().parents[1]
     kernel = tmp_path / "kernel"

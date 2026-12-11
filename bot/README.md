@@ -67,5 +67,8 @@ checkers and their map from one resolved ops-state commit, validates the map,
 and records input digests. Supply the process map with `--process-map` (or
 `ELEPHANT_PROCESS_MAP`) and, if needed, the fetched ref with `--ops-ref`.
 Missing or malformed measurements fail; valid partial scores remain partial.
-Publication recovery after an interrupted GitHub response is not yet resolved;
-do not use this publisher to post until that path is repaired.
+Posting measures a deterministic marked body, checks for an exact prior
+confirmation by the authenticated author, and records the returned URL.
+Recovery depends on the prior comment being visible. Concurrent publishers
+can both observe absence and post; markers do not provide a distributed lock.
+Ambiguous legacy or incomplete local ledger records require reconciliation.
