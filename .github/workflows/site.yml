@@ -39,7 +39,9 @@ jobs:
         # rerun can never leave the gate believing something else is live. Only the 30-minute workflow_run poll may
         # skip; pushes and manual runs always deploy. Any fetch failure deploys.
         run: |
-          live=$(curl -fsSL --max-time 20 "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/tip.txt?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" 2>/dev/null | head -c 200 || true)
+          repo="${GITHUB_REPOSITORY#*/}"; base="https://${GITHUB_REPOSITORY_OWNER}.github.io"
+          [ "${repo,,}" = "${GITHUB_REPOSITORY_OWNER,,}.github.io" ] || base="$base/$repo"  # a user site is served from the root
+          live=$(curl -fsSL --max-time 20 "$base/tip.txt?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" 2>/dev/null | head -c 200 || true)
           if [ "${{ github.event_name }}" != "workflow_run" ] || [ "$live" != "${{ steps.tip.outputs.key }}" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
