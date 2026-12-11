@@ -1108,3 +1108,50 @@ def test_main_posts_once_even_when_the_state_commit_is_lost(monkeypatch, tmp_pat
     env["state_path"].write_text(original, encoding="utf-8")  # the job failed before committing state
     _run_main(args)
     assert len(posted) == 1
+
+
+def test_identical_text_events_with_different_comment_ids_get_different_keys():
+    # A comment replaced by an identical one: same counts, same preview, different upstream identity.
+    digest = {"changes": [{"number": 1, "type": "comments", "from": 2, "to": 2, "user": "u", "preview": "same"}]}
+    one = {"1": {"updated_at": "2026-12-07T00:00:00Z", "last_comment_id": 11}}
+    two = {"1": {"updated_at": "2026-12-07T00:05:00Z", "last_comment_id": 12}}
+    assert bw.digest_dedupe_sha(digest, one) != bw.digest_dedupe_sha(digest, two)
+    assert bw.digest_dedupe_sha(digest, one) == bw.digest_dedupe_sha(digest, dict(one))  # a replay is still a duplicate
+
+
+def test_stale_state_cannot_veto_a_post_when_a_newer_marker_exists(monkeypatch, tmp_path):
+    # Post B succeeded but its state commit failed, so state still says A. When A recurs, B is the newest post: announce A.
+    env = _setup_offline_main(monkeypatch, tmp_path)
+    fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
+    event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+    posted = []
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
+    monkeypatch.setattr(bw, "last_posted_key", lambda n: None)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")]
+    original = json.loads(env["state_path"].read_text())
+    _run_main(args)
+    key_a = bw._MARKER_RE.search(posted[0]).group(1)
+    stale = {**original, "last_posted_digest_sha": key_a}  # committed state still remembers A
+    env["state_path"].write_text(json.dumps(stale), encoding="utf-8")
+    monkeypatch.setattr(bw, "last_posted_key", lambda n: "b" * 64)  # but the newest comment on the issue is B
+    _run_main(args)
+    assert len(posted) == 2
+
+
+def test_directory_index_lists_markdown_only_reports(tmp_path):
+    rs = _load_render_site()
+    ledger = tmp_path / "ledger"
+    (ledger / "bot" / "reports").mkdir(parents=True)
+    (ledger / "bot" / "reports" / "2026-12-10.md").write_text("# report", encoding="utf-8")
+    (ledger / "bot" / "reports" / "data.json").write_text("{}", encoding="utf-8")
+    out = tmp_path / "site"
+    sys.argv, old = ["render_site.py", "--ledger", str(ledger), "--out", str(out)], sys.argv
+    try:
+        assert rs.main() == 0
+    finally:
+        sys.argv = old
+    listing = (out / "bot" / "reports" / "index.html").read_text(encoding="utf-8")
+    assert 'href="2026-12-10.html"' in listing and 'href="data.json.html"' in listing
+    assert 'href="reports/index.html"' in (out / "bot" / "index.html").read_text(encoding="utf-8")

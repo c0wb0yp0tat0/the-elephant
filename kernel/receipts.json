@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-11T00:22:59Z",
+  "generated_at": "2026-12-11T00:26:21Z",
   "files": {
     ".github/workflows/backlog-watch.yml": "3b966edb16714867ef23a6dd2bc997541a59b32791bb3050e33975814147a8b9",
     ".github/workflows/pin-check.yml": "edde405dbe471cb79d8c0768d3697c82bcdf01ed6640cac42b542a83c30a7ca4",
@@ -10,12 +10,12 @@
     "LICENSE": "5ad725ef75c1c555a9679e08054ead2162bcf94316a95792f9a06df8a89f1a23",
     "README.md": "c134d7733825e158949934b2b6a506987275363c3ab98ba951b0c7c877bf7bc1",
     "bot/README.md": "8ac439c6f0c9a0aaf898731e778ab29924fbeb399ac0a417959353ceddafebde",
-    "bot/backlog_watch.py": "0e8c79244a6ac7adf1f56831da2015782f3d5ac798ac2d1ccc24c9559fdd0570",
+    "bot/backlog_watch.py": "c2ffd7f2ed7694c595750af2b78439fe7807df6a00f6957971ca7dc138962c49",
     "bot/batch_prep.py": "58caca45067bbd08f4ff01f7e2ef27eaf4b31a8fc3931dfc7a77600ea4f645a2",
     "bot/decisions.py": "0246d70b1866ce32e018bcc41be6abaecfd62821ca2bec9d7e96c2fde8ce4b63",
     "bot/gate_post.py": "16b000f3ac58b77cef5f4ba1addad5a260aabf3949438c89fafaa768acb41018",
     "bot/record_digest.py": "0cc402671db1d6a735212552582875e2287a52c0e50d7d49e77f8fb19e092c0e",
-    "bot/test_bot_gate.py": "d09dcf41067ae14e56c7171989bb769551ac1e2f7d2578a4dcfe7e42ee987c0c",
+    "bot/test_bot_gate.py": "72f62f6d31f51e4c77c702da8d187c8aafce99da17d0d18d85cb3094df91963c",
     "conversions/54572-fuzzy-guard/__init__.py": "d82f9062592a47f73b34ad89981d2b313d4730adfa3304dbd9ae7e97f07ab2b7",
     "conversions/54572-fuzzy-guard/fuzzy_guard_core.py": "4820dbcf87ea1923105987c5b91202fe89df8c2d29208d9c99d79b04ec5f2fe0",
     "conversions/54572-fuzzy-guard/hermes_adapter.py": "165055501e2f69354dcf5769fe0de8d9f5ab1982cc3c299672aa7ba641ca7999",
@@ -35,6 +35,6 @@
     "proto/fams/retrieval.py": "fb4c984f7a688af03705883fbb9f1a9601c9986b57eac7297b925a46dc309a05",
     "proto/test_proto.py": "3c70d206f320767a6a4f9b1a97a8a3098d0e953fd03f412de42f02a52c26e1dd",
     "pytest.ini": "ca4b82760538130959a0fbe25c21fc5d28cd46fb7a63b1209def6d19e2b40a62",
-    "render_site.py": "ebb0040313cba55a38baba220c7549d25f980ae52e8b3d3436e387088792cc90"
+    "render_site.py": "663b6af6732a72a66294069473517af2a382cd096e95bef035c1ec34f9e75e33"
   }
 }

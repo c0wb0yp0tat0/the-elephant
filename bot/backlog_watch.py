@@ -323,13 +323,15 @@ def create_issue(body: str) -> int:
     return json.loads(out.stdout)["number"]
 
 
-def digest_dedupe_sha(digest: dict) -> str:
+def digest_dedupe_sha(digest: dict, items: dict | None = None) -> str:
     """Hash of what actually changed. Timestamps and receipts (pytest elapsed time etc.) vary per run and must not defeat dedupe."""
     stable = {
         "baseline": bool(digest.get("baseline")),
         "changes": digest.get("changes", []),
         # Baselines carry no changes; item count and instrument exit codes (never their elapsed-time text) tell them apart.
         "item_count": digest.get("item_count") if digest.get("baseline") else None,
+        # Distinct upstream events can render identical text (a comment replaced by an identical one); ids tell them apart.
+        "item_marks": {str(c.get("number")): [(items or {}).get(str(c.get("number")), {}).get("updated_at"), (items or {}).get(str(c.get("number")), {}).get("last_comment_id")] for c in digest.get("changes", []) if items},
         "receipt_exits": {k: (v or {}).get("exit") for k, v in sorted((digest.get("receipts") or {}).items())},
     }
     return hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()
@@ -824,7 +826,7 @@ def main(argv: list[str] | None = None) -> int:
         write_text(args.out / "latest.md", body)
         report_path = write_report(digest, body)  # Leg A: report lands in the repo
         if not args.no_issue:
-            key = digest_dedupe_sha(digest)
+            key = digest_dedupe_sha(digest, current_items)
             marked = f"{body}\n\n{digest_marker(key)}\n"
             if state.get("issue_number") is None:
                 state["issue_number"] = find_watch_issue()
@@ -832,7 +834,8 @@ def main(argv: list[str] | None = None) -> int:
                     state["issue_number"] = create_issue(marked)
                     state["last_posted_digest_sha"] = key
             # A reused issue still goes through the compare below: its newest marker may be an older digest.
-            if state.get("last_posted_digest_sha") == key or already_posted(state["issue_number"], key):
+            # The posted marker is authoritative; state may be a failed commit behind and must not veto a post.
+            if already_posted(state["issue_number"], key):
                 state["last_posted_digest_sha"] = key
                 print("[issue] digest already posted; skipping duplicate comment")
             else:

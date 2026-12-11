@@ -165,7 +165,8 @@ def render_dir_indexes(ledger: Path, out: Path) -> int:
         rel_dir = directory.relative_to(ledger)
         target_dir = out / rel_dir
         items = []
-        for child in sorted(directory.iterdir()):
+        # List what was actually rendered: markdown and text sources only exist as .html in the output.
+        for child in sorted(target_dir.iterdir()) if target_dir.is_dir() else []:
             if child.name == "index.html" or child.name.startswith("."):
                 continue
             if child.is_dir():
@@ -174,8 +175,6 @@ def render_dir_indexes(ledger: Path, out: Path) -> int:
             elif child.suffix == ".html":
                 label = child.stem
                 items.append(f'<li><a href="{child.name}">{label}</a><span class="kind">page</span></li>')
-            elif child.suffix == ".png":
-                items.append(f'<li><a href="{child.name}">{child.name}</a><span class="kind">image</span></li>')
         body = f"<h1>{html.escape(rel_dir.as_posix())}/</h1><ul class=\"dirlist\">" + "".join(items) + "</ul>"
         target_dir.mkdir(parents=True, exist_ok=True)
         (target_dir / "index.html").write_text(page(rel_dir.as_posix(), body, rel_dir / "index.html"), encoding="utf-8")
