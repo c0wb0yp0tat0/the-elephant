@@ -101,16 +101,18 @@ jobs:
           key: backlog-watch-state-${{ github.run_id }}
           restore-keys: |
             backlog-watch-state-
-      - name: Restore batch-state from the ops-state ledger
+      - name: Restore state and batch-state from the ops-state ledger
+        # The ledger only advances on a successful commit, so it is the authoritative state; the cache above is a fallback.
         run: |
           python3 - <<'PY'
           import pathlib
-          src = pathlib.Path("_ops_state/bot/batch-state.json")
-          dst = pathlib.Path("bot/batch-state.json")
-          if src.exists():
-              dst.write_bytes(src.read_bytes())
-          elif not dst.exists():
-              dst.write_text("{}\n", encoding="utf-8")
+          for name in ("state.json", "batch-state.json"):
+              src = pathlib.Path("_ops_state/bot") / name
+              dst = pathlib.Path("bot") / name
+              if src.exists():
+                  dst.write_bytes(src.read_bytes())
+              elif name == "batch-state.json" and not dst.exists():
+                  dst.write_text("{}\n", encoding="utf-8")
           PY
       - name: Download verify receipts
         uses: actions/download-artifact@v4

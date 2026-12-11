@@ -948,3 +948,45 @@ def test_render_site_neutralizes_upstream_controlled_fields(tmp_path):
         assert needle not in page, needle
     assert not re.search(r"<[^>]*onerror", page)  # escaped inert text is fine; a live attribute is not
     assert 'href="https://github.com/nousresearch/hermes-agent/issues/1"' in page
+
+
+def test_digest_dedupe_sha_ignores_timestamp_but_not_content():
+    # The old key hashed generated_at, so an unchanged backlog re-posted every 30 minutes (Issue #1 overlap ~1.0).
+    base = {"generated_at": "2026-12-10T00:00:00Z", "item_count": 3, "changes": [{"number": 1, "type": "state"}], "receipts": {}}
+    later = {**base, "generated_at": "2026-12-10T00:30:00Z", "sha256": "volatile"}
+    assert bw.digest_dedupe_sha(base) == bw.digest_dedupe_sha(later)
+    assert bw.digest_dedupe_sha(base) != bw.digest_dedupe_sha({**base, "changes": []})
+
+
+def test_watch_job_restores_state_from_ledger_before_running(tmp_path, monkeypatch):
+    # The cache saves only on job success, and the job used to fail at commit, so state never advanced.
+    # Execute the real workflow step rather than grepping for it.
+    import yaml  # CI installs pyyaml; no silent skip
+    wf = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    steps = wf["jobs"]["watch"]["steps"]
+    names = [s.get("name", "") for s in steps]
+    idx = next(i for i, n in enumerate(names) if n.startswith("Restore state and batch-state"))
+    assert idx > next(i for i, n in enumerate(names) if n == "Restore watch state")
+    assert idx < next(i for i, n in enumerate(names) if n.startswith("Watch backlog"))
+    script = steps[idx]["run"].split("<<'PY'\n", 1)[1].rsplit("PY", 1)[0]
+    (tmp_path / "_ops_state" / "bot").mkdir(parents=True)
+    (tmp_path / "bot").mkdir()
+    (tmp_path / "_ops_state" / "bot" / "state.json").write_text('{"issue_number": 1}', encoding="utf-8")
+    (tmp_path / "bot" / "state.json").write_text('{"stale": true}', encoding="utf-8")  # as restored from cache
+    monkeypatch.chdir(tmp_path)
+    exec(compile(script, "restore-step", "exec"), {})
+    assert json.loads((tmp_path / "bot" / "state.json").read_text()) == {"issue_number": 1}
+    assert (tmp_path / "bot" / "batch-state.json").read_text().strip() == "{}"
+
+
+def test_site_workflow_chains_on_successful_watch_without_touching_watch_gate():
+    import yaml  # CI installs pyyaml; no silent skip
+
+    wf_dir = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+    site = yaml.safe_load((wf_dir / "site.yml").read_text(encoding="utf-8"))
+    triggers = site.get("on", site.get(True))  # PyYAML parses a bare `on` key as boolean True
+    assert triggers["workflow_run"] == {"workflows": ["backlog-watch"], "types": ["completed"]}
+    assert "conclusion == 'success'" in site["jobs"]["build"]["if"]
+    assert site["permissions"] == {"contents": "read", "pages": "write", "id-token": "write"}
+    watch = yaml.safe_load((wf_dir / "backlog-watch.yml").read_text(encoding="utf-8"))
+    assert watch["name"] == "backlog-watch"

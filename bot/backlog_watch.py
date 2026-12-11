@@ -323,6 +323,12 @@ def create_issue(body: str) -> int:
     return json.loads(out.stdout)["number"]
 
 
+def digest_dedupe_sha(digest: dict) -> str:
+    """Content hash without volatile fields, so an unchanged backlog never re-posts under a new timestamp."""
+    stable = {k: v for k, v in digest.items() if k not in ("generated_at", "sha256")}
+    return hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()
+
+
 def comment_issue(number: int, body: str) -> None:
     out = subprocess.run(
         ["gh", "api", f"repos/c0wb0yp0tat0/the-elephant/issues/{number}/comments", "-X", "POST", "-f", f"body={body}"],
@@ -773,10 +779,10 @@ def main(argv: list[str] | None = None) -> int:
         if not args.no_issue:
             if state.get("issue_number") is None:
                 state["issue_number"] = create_issue(body)
-                state["last_posted_digest_sha"] = digest_sha
-            elif state.get("last_posted_digest_sha") != digest_sha:
+                state["last_posted_digest_sha"] = digest_dedupe_sha(digest)
+            elif state.get("last_posted_digest_sha") != digest_dedupe_sha(digest):
                 comment_issue(state["issue_number"], body)
-                state["last_posted_digest_sha"] = digest_sha
+                state["last_posted_digest_sha"] = digest_dedupe_sha(digest)
             else:
                 print("[issue] digest already posted; skipping duplicate comment")
         print(body)

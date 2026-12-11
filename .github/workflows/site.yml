@@ -3,6 +3,10 @@ on:
   push:
     branches: [main, ops-state]
   workflow_dispatch:
+  # Ledger commits are pushed with GITHUB_TOKEN and so never fire the push trigger; chain on the watcher instead.
+  workflow_run:
+    workflows: [backlog-watch]
+    types: [completed]
 permissions:
   contents: read
   pages: write
@@ -12,6 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment: github-pages
     steps:
