@@ -12,6 +12,40 @@ permissions:
   pages: write
   id-token: write
 jobs:
+  candidate-seat:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'audit/pages-probe-iter29'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c2da16c19390af9ed0fcb89e2d75a5b0f1bc9771
+      - uses: actions/checkout@v4
+        with:
+          repository: kvnloo/hermes-memory-chain
+          ref: 54225890294f35b7a5c9e13372a192929689a9de
+          path: hermes-memory-chain
+      - uses: actions/checkout@v4
+        with:
+          repository: NousResearch/hermes-agent
+          ref: a97930ecec60363a236a436391b7092df86aee40
+          path: hermes-agent
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run real host and pin checks
+        env:
+          KVNLOO_PLUGIN_CORE: ${{ github.workspace }}/hermes-memory-chain/memory-chain
+          HERMES_AGENT_ROOT: ${{ github.workspace }}/hermes-agent
+        run: |
+          python3 -m pip install -q -r requirements.txt
+          python3 -m pytest proto conversions/54572-fuzzy-guard bot -q --no-header -p no:cacheprovider
+          python3 - <<'PY'
+          import subprocess, yaml
+          script = yaml.safe_load(open(".github/workflows/pin-check.yml"))["jobs"]["pins"]["steps"][1]["run"]
+          subprocess.run(["bash", "-e", "-c", script], check=True)
+          PY
   probe-root:
     if: github.event_name == 'workflow_dispatch' && github.ref_name == 'audit/pages-probe-iter29'
     runs-on: ubuntu-latest
