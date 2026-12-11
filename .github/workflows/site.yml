@@ -14,9 +14,6 @@ permissions:
 jobs:
   build:
     if: (github.event_name != 'workflow_run' && (github.ref_name == github.event.repository.default_branch || github.ref_name == 'ops-state')) || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == github.event.repository.default_branch)
-    # workflow_run gets read-only cache access by default; the deploy record below must be writable from it.
-    # Safe here: the job runs no untrusted code and the cache holds one tip string that can only suppress a redeploy.
-    cache-mode: write
     # Job-level, so a workflow_run that the `if` skips never enters the group and cannot replace a pending deploy.
     concurrency:
       group: pages
@@ -36,24 +33,18 @@ jobs:
       - name: Deployed-tip key
         id: tip
         run: echo "key=site-${{ github.sha }}-$(git -C _ops_state rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: Restore the last deployed tip
-        id: deployed
-        uses: actions/cache/restore@v4
-        with:
-          path: .deployed
-          key: site-lookup-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: site-deployed-
       - name: Decide whether to deploy
         id: gate
-        # Compare with the NEWEST recorded deploy, not with history (A, B, A must redeploy A).
-        # Only the 30-minute workflow_run poll may skip: caches are branch-scoped, so a main push and an ops-state push
-        # cannot see each other's record. Pushes and manual runs always deploy.
+        # The live site is the authoritative record: it publishes tip.txt, so a failed deploy, a rollback or a
+        # rerun can never leave the gate believing something else is live. Only the 30-minute workflow_run poll may
+        # skip; pushes and manual runs always deploy. Any fetch failure deploys.
         run: |
-          if [ "${{ github.event_name }}" != "workflow_run" ] || [ ! -f .deployed/tip ] || [ "$(cat .deployed/tip)" != "${{ steps.tip.outputs.key }}" ]; then
+          live=$(curl -fsSL --max-time 20 "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/tip.txt?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" 2>/dev/null | head -c 200 || true)
+          if [ "${{ github.event_name }}" != "workflow_run" ] || [ "$live" != "${{ steps.tip.outputs.key }}" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "Tip already deployed; skipping."
+            echo "Tip already live; skipping."
           fi
       - uses: actions/setup-python@v5
         if: steps.gate.outputs.deploy == 'true'
@@ -64,6 +55,7 @@ jobs:
         run: |
           pip install -q markdown bleach
           python3 render_site.py --ledger _ops_state --out _site
+          printf '%s' "${{ steps.tip.outputs.key }}" > _site/tip.txt
       - uses: actions/configure-pages@v5
         if: steps.gate.outputs.deploy == 'true'
       - uses: actions/upload-pages-artifact@v3
@@ -74,11 +66,3 @@ jobs:
         id: deployment
         if: steps.gate.outputs.deploy == 'true'
         uses: actions/deploy-pages@v4
-      - name: Record deployed tip (only after a successful deploy)
-        if: steps.gate.outputs.deploy == 'true'
-        run: mkdir -p .deployed && echo "${{ steps.tip.outputs.key }}" > .deployed/tip
-      - uses: actions/cache/save@v4
-        if: steps.gate.outputs.deploy == 'true'
-        with:
-          path: .deployed
-          key: site-deployed-${{ github.run_id }}-${{ github.run_attempt }}

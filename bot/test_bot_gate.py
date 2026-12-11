@@ -1098,7 +1098,7 @@ def test_site_workflow_chains_on_successful_watch_without_touching_watch_gate():
     # Job-level concurrency: a workflow_run skipped by `if` must not enter the group and replace a pending deploy.
     assert "concurrency" not in site
     assert site["jobs"]["build"]["concurrency"] == {"group": "pages", "cancel-in-progress": False}
-    # A feature-branch dispatch would deploy a renderer the main-scoped record cannot see, then be skipped past forever.
+    # Only the default branch or ops-state may deploy; a feature-branch dispatch must not replace the live site.
     assert "github.ref_name == 'ops-state'" in site["jobs"]["build"]["if"]
     assert site["permissions"] == {"contents": "read", "pages": "write", "id-token": "write"}
     watch = yaml.safe_load((wf_dir / "backlog-watch.yml").read_text(encoding="utf-8"))
@@ -1594,36 +1594,25 @@ def test_links_to_unpublished_targets_are_neutralized_in_every_quote_shape(tmp_p
     assert 'href="other.html#frag"' in hub and 'href="https://example.com/x"' in hub
 
 
-def test_site_workflow_skips_unchanged_tips_and_records_deploys_only_after_success():
+def test_site_workflow_skips_only_when_the_live_site_already_publishes_the_tip():
     import yaml
 
     site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
     steps = site["jobs"]["build"]["steps"]
     uses = [s.get("uses", "") for s in steps]
     names = [s.get("name", "") for s in steps]
-    restore = next(i for i, u in enumerate(uses) if u.startswith("actions/cache/restore"))
-    save = next(i for i, u in enumerate(uses) if u.startswith("actions/cache/save"))
-    deploy = next(i for i, u in enumerate(uses) if u.startswith("actions/deploy-pages"))
+    gate_i = next(i for i, s in enumerate(steps) if s.get("id") == "gate")
     render = next(i for i, n in enumerate(names) if n.startswith("Render site"))
-    assert restore < render < deploy < save  # saving before the deploy would latch a failed deploy as "deployed"
-    assert "success()" not in str(steps[save].get("if", ""))  # default success(): never runs after a failed deploy
-    for i in (render, deploy, save, *[i for i, u in enumerate(uses) if u.startswith(("actions/configure-pages", "actions/upload-pages-artifact"))]):
+    deploy = next(i for i, u in enumerate(uses) if u.startswith("actions/deploy-pages"))
+    assert gate_i < render < deploy
+    for i in (render, deploy, *[i for i, u in enumerate(uses) if u.startswith(("actions/configure-pages", "actions/upload-pages-artifact"))]):
         assert "steps.gate.outputs.deploy == 'true'" in steps[i]["if"], steps[i]
-    gate = next(s for s in steps if s.get("id") == "gate")
-    assert 'github.event_name }}" != "workflow_run"' in gate["run"]  # pushes and manual runs always redeploy
-    # Caches are branch-scoped: a push-triggered deploy (main or ops-state) can't see the other branch's record,
-    # so only the workflow_run poll may be skipped; every push deploys.
-    # The lookup key must not prefix-match any saved key, or a rerun restores its own older record over a newer one.
-    assert not steps[save]["with"]["key"].startswith(steps[restore]["with"]["key"])
-    assert steps[restore]["with"]["restore-keys"] == "site-deployed-" and steps[save]["with"]["key"].startswith("site-deployed-")
-    # An immutable per-tip key records history (deploy A, B, then A again would skip and leave B live);
-    # the newest save is restored by prefix and its recorded tip compared with the current one.
-    assert "restore-keys" in steps[restore]["with"]
-    assert "${{ steps.tip.outputs.key }}" not in steps[restore]["with"]["key"]
-    assert "run_id" in steps[save]["with"]["key"]
-    assert ".deployed/tip" in gate["run"]
-    # workflow_run (the 30-minute chain) gets read-only cache access by default, so its save would silently never record.
-    assert site["jobs"]["build"]["cache-mode"] == "write"
+    # A cache is branch-scoped, rerun-ambiguous and silently unsaved on failure; the live site cannot lie about itself.
+    assert not any(u.startswith("actions/cache") for u in uses) and "cache-mode" not in site["jobs"]["build"]
+    gate = steps[gate_i]["run"]
+    assert 'github.event_name }}" != "workflow_run"' in gate  # pushes and manual runs always redeploy
+    assert "tip.txt" in gate and "|| true" in gate and '!= "${{ steps.tip.outputs.key }}"' in gate  # fetch failure => deploy
+    assert "tip.txt" in steps[render]["run"] and "steps.tip.outputs.key" in steps[render]["run"]  # published with the site
 
 
 def test_dependency_contract_is_declared_in_requirements_txt_and_used_by_ci():
