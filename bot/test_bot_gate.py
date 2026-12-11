@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import backlog_watch as bw  # noqa: E402
 import batch_prep as bp  # noqa: E402
 import decisions  # noqa: E402
+import gate_post  # noqa: E402
 import operations  # noqa: E402
 
 
@@ -31,6 +32,42 @@ def _run_main(args):
 
 def _cmts(*pairs):
     return [{"id": cid, "user": {"login": user}, "body": body} for cid, user, body in pairs]
+
+
+def test_publisher_does_not_record_or_post_when_checkers_are_missing(monkeypatch, tmp_path):
+    draft = tmp_path / "draft.md"
+    draft.write_text("A short draft.\n", encoding="utf-8")
+    monkeypatch.setattr(gate_post, "_resolve_checkers", lambda: {})
+    calls = []
+    monkeypatch.setattr(gate_post, "kernel_record", lambda *args: calls.append("record"))
+    monkeypatch.setattr(gate_post.subprocess, "run", lambda *args, **kwargs: calls.append("post"))
+    monkeypatch.setattr(sys, "argv", ["gate_post", str(draft), "--repo", "sample/project", "--issue", "1", "--post"])
+    with pytest.raises(RuntimeError, match="missing"):
+        gate_post.main()
+    assert calls == []
+
+
+def test_publisher_rejects_failed_checker_output(monkeypatch, tmp_path):
+    bad = tmp_path / "bad.py"
+    bad.write_text('import sys\nprint("measurement unavailable")\nsys.exit(1)\n', encoding="utf-8")
+    monkeypatch.setattr(gate_post, "_resolve_checkers", lambda: {name: bad for name in gate_post.CHECKERS})
+    draft = tmp_path / "draft.md"
+    draft.write_text("A short draft.\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="invalid measurement"):
+        gate_post.measure(draft)
+
+
+def test_publisher_accepts_honest_partial_measurements(monkeypatch, tmp_path):
+    checkers = {}
+    for name in gate_post.CHECKERS:
+        path = tmp_path / name
+        header = "LP-loop check — 3/14 edges FIRED" if name == "lp-loop-check.py" else "40/8 composition — 2/40 mechanisms fired"
+        path.write_text(f"import sys\nprint({header!r})\nprint('Verdict: partial')\nsys.exit(1)\n", encoding="utf-8")
+        checkers[name] = path
+    monkeypatch.setattr(gate_post, "_resolve_checkers", lambda: checkers)
+    draft = tmp_path / "draft.md"
+    draft.write_text("A short draft.\n", encoding="utf-8")
+    assert all(value["exit"] == 1 for value in gate_post.measure(draft).values())
 
 
 def _setup_offline_main(

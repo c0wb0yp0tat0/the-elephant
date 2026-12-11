@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -56,8 +57,18 @@ def _resolve_checkers() -> dict:
 def measure(comment_path: Path) -> dict:
     env = dict(os.environ, ELEPHANT_REPLY=str(comment_path), ELEPHANT_PROCESS_MAP=str(MAP))
     out = {}
-    for name, script in _resolve_checkers().items():
+    checkers = _resolve_checkers()
+    missing = set(CHECKERS) - set(checkers)
+    if missing:
+        raise RuntimeError(f"missing measurement checkers: {', '.join(sorted(missing))}")
+    for name in CHECKERS:
+        script = checkers[name]
         r = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, env=env, timeout=120)
+        expected = 14 if name == "lp-loop-check.py" else 40
+        match = re.search(r"^(?:40/8 composition[^\n]*?|LP-loop check) — (\d+)/(\d+) ", r.stdout, re.M)
+        if (r.returncode not in (0, 1) or not match or int(match[2]) != expected
+                or int(match[1]) > expected or (r.returncode == 0) != (int(match[1]) == expected)):
+            raise RuntimeError(f"{name}: invalid measurement (exit {r.returncode}): {(r.stderr or r.stdout).strip()[:300]}")
         line = (r.stdout or r.stderr).strip().splitlines()
         out[name] = {"exit": r.returncode, "signal": line[-1] if line else ""}
     return out
