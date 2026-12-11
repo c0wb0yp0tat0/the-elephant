@@ -206,7 +206,9 @@ class _DeadLinkFilter(HTMLParser):
         if resolved.startswith(".."):
             return True
         candidate = self.out / resolved
-        return not (candidate / "index.html" if target.endswith("/") else candidate).is_file()
+        if target.endswith("/") or candidate.is_dir():
+            return not (candidate / "index.html").is_file()  # Pages serves a directory's index for a slash-less link too
+        return not candidate.is_file()
 
     def handle_starttag(self, tag, attrs):
         if tag == "a" and self.dead_depth == 0:

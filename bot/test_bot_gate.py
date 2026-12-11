@@ -1614,6 +1614,8 @@ def test_site_workflow_skips_unchanged_tips_and_records_deploys_only_after_succe
     assert "${{ steps.tip.outputs.key }}" not in steps[restore]["with"]["key"]
     assert "run_id" in steps[save]["with"]["key"]
     assert ".deployed/tip" in gate["run"]
+    # workflow_run (the 30-minute chain) gets read-only cache access by default, so its save would silently never record.
+    assert site["jobs"]["build"]["cache-mode"] == "write"
 
 
 def test_dependency_contract_is_declared_in_requirements_txt_and_used_by_ci():
@@ -1668,3 +1670,9 @@ def test_dead_link_filter_keeps_cdata_and_comments_verbatim(tmp_path, monkeypatc
     out = _render(tmp_path, monkeypatch, {"index.html": "<svg><![CDATA[hello world]]></svg><!-- note --><a href='gone.html'>x</a>"})
     hub = (out / "index.html").read_text(encoding="utf-8")
     assert "<![CDATA[hello world]]>" in hub and "<!-- note -->" in hub and 'href="gone.html"' not in hub and "href='gone.html'" not in hub
+
+
+def test_links_to_a_published_directory_survive_without_a_trailing_slash(tmp_path, monkeypatch):
+    out = _render(tmp_path, monkeypatch, {"index.html": "<a href='bot'>b</a> <a href='bot/'>b2</a> <a href='nope'>n</a>", "bot/x.md": "# x\n"})
+    hub = (out / "index.html").read_text(encoding="utf-8")
+    assert "href='bot'" in hub and "href='bot/'" in hub and "href='nope'" not in hub

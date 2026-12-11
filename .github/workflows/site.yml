@@ -14,6 +14,9 @@ permissions:
 jobs:
   build:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == github.event.repository.default_branch)
+    # workflow_run gets read-only cache access by default; the deploy record below must be writable from it.
+    # Safe here: the job runs no untrusted code and the cache holds one tip string that can only suppress a redeploy.
+    cache-mode: write
     # Job-level, so a workflow_run that the `if` skips never enters the group and cannot replace a pending deploy.
     concurrency:
       group: pages
