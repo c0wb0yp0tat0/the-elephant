@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 49a28e193928e443640de29cc6e25344e9769a8c
+          ref: a8278fc97bc6170788fb69bd79448acff9a95413
       - uses: actions/checkout@v4
         with:
           repository: kvnloo/hermes-memory-chain
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: c0wb0yp0tat0/enforcement-evidence
-          ref: bb547b2ca4955bb559c157e98c9ac496015ec742
+          ref: a41dc9f3710225a878921ce941fa2ddd544e3eeb
           path: enforcement-evidence
       - uses: actions/setup-python@v5
         with:
