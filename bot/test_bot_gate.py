@@ -923,6 +923,7 @@ def test_render_site_renders_ledger_whose_root_is_named_ops_state(tmp_path, monk
     (ledger / "bot" / "state.json").write_text("{}", encoding="utf-8")
     (ledger / "_ops_state").mkdir()
     (ledger / "_ops_state" / "nested.txt").write_text("self-nesting stays skipped", encoding="utf-8")
+    (ledger / "index.html").write_text("<h1>hub</h1>", encoding="utf-8")
     out = tmp_path / "_site"
     monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(ledger), "--out", str(out)])
     assert rs.main() == 0
@@ -945,12 +946,28 @@ def test_render_site_fails_when_nothing_renders(tmp_path, monkeypatch, capsys):
     assert "rendered 0 documents" in capsys.readouterr().out
 
 
+def test_render_site_fails_without_root_hub_or_sources(tmp_path, monkeypatch):
+    # The URL root is the hub: documents without it still 404 at "/", and bare directory indexes are not content.
+    rs = _load_render_site()
+    out = tmp_path / "_site"
+    no_hub = tmp_path / "nohub"
+    no_hub.mkdir()
+    (no_hub / "note.md").write_text("# Note\n", encoding="utf-8")
+    only_dirs = tmp_path / "onlydirs"
+    (only_dirs / "empty" / "deeper").mkdir(parents=True)
+    for ledger in (no_hub, only_dirs):
+        monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(ledger), "--out", str(out)])
+        assert rs.main() != 0, ledger.name
+
+
 def test_site_workflow_stops_before_tip_when_render_fails():
     # The tip is written only after the renderer succeeds, and the step must run under errexit.
     step = (Path(__file__).resolve().parent.parent / ".github/workflows/site.yml").read_text(encoding="utf-8")
     run = step[step.index("render_site.py --ledger _ops_state"):]
     assert run.index("render_site.py") < run.index("_site/tip.txt")
-    assert "set +e" not in step and "|| true" not in run.split("configure-pages")[0]
+    render_step = run.split("configure-pages")[0]
+    assert "set +e" not in step and "|| true" not in render_step
+    assert "shell:" not in render_step  # the default `bash -e` shell is what makes a failing renderer fail the step
 
 
 def test_render_site_neutralizes_upstream_controlled_fields(tmp_path):
@@ -1190,6 +1207,7 @@ def test_directory_index_lists_markdown_only_reports(tmp_path):
     (ledger / "bot" / "reports").mkdir(parents=True)
     (ledger / "bot" / "reports" / "2026-12-10.md").write_text("# report", encoding="utf-8")
     (ledger / "bot" / "reports" / "data.json").write_text("{}", encoding="utf-8")
+    (ledger / "index.html").write_text("<h1>hub</h1>", encoding="utf-8")
     out = tmp_path / "site"
     sys.argv, old = ["render_site.py", "--ledger", str(ledger), "--out", str(out)], sys.argv
     try:
@@ -1282,6 +1300,7 @@ def test_render_site_prefers_fresh_render_over_stale_static_twin(tmp_path, monke
     led.mkdir()
     (led / "latest.json").write_text('{"fresh": 1}', encoding="utf-8")
     (led / "latest.json.html").write_text("<p>STALE</p>", encoding="utf-8")
+    (led / "index.html").write_text("<h1>hub</h1>", encoding="utf-8")
     monkeypatch.setattr("sys.argv", ["render_site.py", "--ledger", str(led), "--out", str(out)])
     assert rs.main() == 0
     assert "STALE" not in (out / "latest.json.html").read_text(encoding="utf-8")
@@ -1608,6 +1627,7 @@ def test_no_change_poll_leaves_state_json_byte_identical(monkeypatch, tmp_path):
 def _render(tmp_path, monkeypatch, files: dict[str, str]):
     rs = _load_render_site()
     ledger = tmp_path / "ledger"
+    files = {"index.html": "<h1>hub</h1>", **files}  # the root hub is required to publish
     for name, text in files.items():
         (ledger / name).parent.mkdir(parents=True, exist_ok=True)
         (ledger / name).write_text(text, encoding="utf-8")
@@ -1634,7 +1654,7 @@ def test_directory_index_escapes_filenames_as_text(tmp_path, monkeypatch):
 
     links = _Links()
     links.feed(listing)
-    assert sorted(h for h in links.hrefs if h and h.endswith(".html")) == sorted(["a%26b%3Ci%3Ex.html", "q%22%27z.html"])  # whole decoded targets, no attribute break-out
+    assert sorted(h for h in links.hrefs if h and h.endswith(".html") and h != "../index.html") == sorted(["a%26b%3Ci%3Ex.html", "q%22%27z.html"])  # whole decoded targets, no attribute break-out
 
 
 def test_links_to_dot_dot_prefixed_files_are_kept_but_escapes_are_neutralized(tmp_path, monkeypatch):

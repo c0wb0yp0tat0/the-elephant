@@ -302,11 +302,12 @@ def main() -> int:
             # orphan (any case, any suffix chain) is a stale or unreviewed page. Directory indexes are generated.
             copy_static_html(path, rel, out)
             count += 1
+    sources = count  # directory indexes are generated, so they never prove there is content
     count += render_dir_indexes(ledger, out)
     neutralize_dead_links(out)
     print(f"rendered {count} documents into {out} (ledger: {ledger})")
-    if count == 0:
-        print("error: nothing rendered; refusing to publish an empty site", file=sys.stderr)
+    if sources == 0 or not (out / HUB).is_file():
+        print(f"error: nothing publishable ({sources} source documents, root {HUB} missing={not (out / HUB).is_file()}); refusing to deploy a 404", file=sys.stderr)
         return 3
     return 0
 
