@@ -4,7 +4,7 @@
   "files": {
     ".github/workflows/backlog-watch.yml": "bda9be771bc40e6f03b5bcbb1038254cf58285de17df3ccb90f4e5e499b11f73",
     ".github/workflows/pin-check.yml": "edde405dbe471cb79d8c0768d3697c82bcdf01ed6640cac42b542a83c30a7ca4",
-    ".github/workflows/site.yml": "971883b0e741f4ed07c37da7d0feb15cb848e557917e9b0be0c6463ebfb5b41d",
+    ".github/workflows/site.yml": "fd9c2327cd49450e81e669430cbefb3c718010db78d9d686eeea71d84c6f2c5c",
     ".github/workflows/tests.yml": "6ea6fa12054e5a512573271741105453f0aa0967552836f8f30f4aa67131ef6f",
     ".gitignore": "1f315584d99257ccd4dd41c6194cef1a52e7e72cbbe50341a27fd99f02812345",
     "LICENSE": "5ad725ef75c1c555a9679e08054ead2162bcf94316a95792f9a06df8a89f1a23",
@@ -15,7 +15,7 @@
     "bot/decisions.py": "0246d70b1866ce32e018bcc41be6abaecfd62821ca2bec9d7e96c2fde8ce4b63",
     "bot/gate_post.py": "16b000f3ac58b77cef5f4ba1addad5a260aabf3949438c89fafaa768acb41018",
     "bot/record_digest.py": "0cc402671db1d6a735212552582875e2287a52c0e50d7d49e77f8fb19e092c0e",
-    "bot/test_bot_gate.py": "f7ccb2fae7bc4d7af820a3b2018ad21d7cea9aad3caa29212e2716971987efca",
+    "bot/test_bot_gate.py": "26182a658c05f6e778d8b387d67d8764bd774b77c06994f230251807478bc797",
     "conversions/54572-fuzzy-guard/__init__.py": "d82f9062592a47f73b34ad89981d2b313d4730adfa3304dbd9ae7e97f07ab2b7",
     "conversions/54572-fuzzy-guard/fuzzy_guard_core.py": "4820dbcf87ea1923105987c5b91202fe89df8c2d29208d9c99d79b04ec5f2fe0",
     "conversions/54572-fuzzy-guard/hermes_adapter.py": "165055501e2f69354dcf5769fe0de8d9f5ab1982cc3c299672aa7ba641ca7999",
@@ -35,7 +35,7 @@
     "proto/fams/retrieval.py": "fb4c984f7a688af03705883fbb9f1a9601c9986b57eac7297b925a46dc309a05",
     "proto/test_proto.py": "3c70d206f320767a6a4f9b1a97a8a3098d0e953fd03f412de42f02a52c26e1dd",
     "pytest.ini": "ca4b82760538130959a0fbe25c21fc5d28cd46fb7a63b1209def6d19e2b40a62",
-    "render_site.py": "9c1816c0c098a674f570f448cbe8fe551716184643244add879a8c1a87c1fceb",
+    "render_site.py": "f4438aff2575ccd36a1f4272a508d0b6b0bd5f82a2bd10d4c7257f6b1c3eee31",
     "requirements.txt": "df6d6ecd481bc79f8f93c780706200fe39f6a21b74d871bc006a0258d5d74ab3"
   }
 }
