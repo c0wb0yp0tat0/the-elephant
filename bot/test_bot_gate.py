@@ -152,6 +152,43 @@ def test_packet_crash_after_post_does_not_duplicate(monkeypatch, tmp_path):
     assert bst["processed"]["54572"]["packet_comment_ids"] == [911]
 
 
+def test_packet_cold_retry_reconciles_each_command_without_receipt(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 approve\n/packet 72269 hold"))}
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments,
+                              batch_state={"batches": {"9": {"packets": [54572, 72269]}}, "processed": {}})
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+
+    def post_then_crash(num, body):
+        env["posted_private"].append((num, body))
+        raise RuntimeError("cold runner crash")
+
+    monkeypatch.setattr(bw, "comment_issue", post_then_crash)
+    with pytest.raises(RuntimeError, match="cold runner"):
+        _run_main(args)
+    comments[9].append({"id": 1000, "user": {"login": "github-actions[bot]"}, "body": env["posted_private"][0][1]})
+    for path in env["receipts_dir"].glob("packet-confirmation-*.json"):
+        path.unlink()
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: env["posted_private"].append((num, body)))
+    assert _run_main(args) == 0
+    assert len(env["posted_private"]) == 2
+    assert "/packet 72269 hold" in env["posted_private"][1][1]
+    assert len(list(env["receipts_dir"].glob("packet-confirmation-*.json"))) == 2
+    processed = json.loads(env["batch_state_path"].read_text())["processed"]
+    assert processed["54572"]["status"] == "approved" and processed["72269"]["status"] == "hold"
+
+
+def test_packet_confirmation_rejects_another_authors_copy(monkeypatch):
+    packet = {"number": 54572, "action": "approve", "comment_id": 911}
+    body = bw.packet_confirmation_body(packet, "approved")
+    monkeypatch.setattr(bw, "_comments_all", lambda *args: [{"user": {"login": "unrelated"}, "body": body}])
+    assert not bw.packet_confirmation_exists(9, body)
+    monkeypatch.setattr(bw, "_comments_all", lambda *args: [{"user": {"login": "github-actions[bot]"}, "body": body}])
+    assert bw.packet_confirmation_exists(9, body)
+    newer = bw.packet_confirmation_body({**packet, "comment_id": 912}, "approved")
+    assert not bw.packet_confirmation_exists(9, newer)
+
+
 def test_packet_older_verb_does_not_replay_over_newer(monkeypatch, tmp_path):
     """Append-only consumed ids: a cache miss must not re-emit /approve over /hold."""
     comments = {9: _cmts(
@@ -420,7 +457,7 @@ def test_packet_decision_writes_canonical_status(monkeypatch, tmp_path):
     assert bst["processed"]["54572"]["packet_comment_id"] == 99
     assert bst["processed"]["54572"]["packet_comment_ids"] == [99]
     assert env["posted_private"] == [
-        (9, "✅ `/packet 54572 approve` — recorded (status: **approved**).")
+        (9, "✅ `/packet 54572 approve` — recorded (status: **approved**).\n\n<!-- packet-confirmation:99:54572:approve -->")
     ]
 
 
@@ -510,7 +547,7 @@ def test_main_approve_skips_leg_b_under_repo_only_env_and_runs_packet_and_saves_
     assert 301 in saved.get("consumed_packet_ids", [])
     bst = json.loads(env["batch_state_path"].read_text(encoding="utf-8"))
     assert bst["processed"]["54572"]["status"] == "stack"
-    assert env["posted_private"] == [(9, "✅ `/packet 54572 stack` — recorded (status: **stack**).")]
+    assert env["posted_private"] == [(9, "✅ `/packet 54572 stack` — recorded (status: **stack**).\n\n<!-- packet-confirmation:301:54572:stack -->")]
 
 
 def test_main_approve_403_credential_error_cleans_wal_runs_packet_and_saves_state(
@@ -556,7 +593,7 @@ def test_main_approve_403_credential_error_cleans_wal_runs_packet_and_saves_stat
     assert saved.get("consumed_packet_ids") == [302]
     bst = json.loads(env["batch_state_path"].read_text(encoding="utf-8"))
     assert bst["processed"]["54572"]["status"] == "hold"
-    assert env["posted_private"] == [(9, "✅ `/packet 54572 hold` — recorded (status: **hold**).")]
+    assert env["posted_private"] == [(9, "✅ `/packet 54572 hold` — recorded (status: **hold**).\n\n<!-- packet-confirmation:302:54572:hold -->")]
 
 
 def test_write_ahead_written_before_post_and_updated_on_success(monkeypatch, tmp_path):
@@ -726,7 +763,7 @@ def test_packets_flag_runs_only_repo_local_gate_with_zero_upstream_path(monkeypa
     bst = json.loads(env["batch_state_path"].read_text(encoding="utf-8"))
     assert bst["processed"]["54572"]["status"] == "approved"
     assert bst["processed"]["54572"]["packet_comment_ids"] == [902]
-    assert env["posted_private"] == [(9, "✅ `/packet 54572 approve` — recorded (status: **approved**).")]
+    assert env["posted_private"] == [(9, "✅ `/packet 54572 approve` — recorded (status: **approved**).\n\n<!-- packet-confirmation:902:54572:approve -->")]
 
 
 def test_deleted_state_json_packets_replay_emits_zero_duplicate_comments(monkeypatch, tmp_path):

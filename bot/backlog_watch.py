@@ -799,15 +799,16 @@ def parse_packet_comments(comments: list[dict], owner: str = OWNER) -> list[dict
 
 
 def packet_confirmation_body(packet: dict, canonical_status: str) -> str:
-    return f"✅ `/packet {packet['number']} {packet['action']}` — recorded (status: **{canonical_status}**)."
+    return (f"✅ `/packet {packet['number']} {packet['action']}` — recorded (status: **{canonical_status}**)."
+            f"\n\n<!-- packet-confirmation:{packet['comment_id']}:{packet['number']}:{packet['action']} -->")
 
 
-def packet_receipt_path(batch_issue: int, comment_id: int) -> Path:
-    return ROOT / "bot" / "receipts" / f"packet-confirmation-{batch_issue}-{comment_id}.json"
+def packet_receipt_path(batch_issue: int, comment_id: int, number: int, action: str) -> Path:
+    return ROOT / "bot" / "receipts" / f"packet-confirmation-{batch_issue}-{comment_id}-{number}-{action}.json"
 
 
 def packet_confirmation_exists(batch_issue: int, body: str) -> bool:
-    return any((c.get("body") or "") == body for c in _comments_all(PRIVATE_REPO, batch_issue))
+    return any(_is_watch_author(c) and (c.get("body") or "") == body for c in _comments_all(PRIVATE_REPO, batch_issue))
 
 
 def scan_packets(batch_state_path: Path, consumed: set[int] | None = None) -> list[dict]:
@@ -1171,14 +1172,14 @@ def main(argv: list[str] | None = None) -> int:
             proc["packet_comment_id"] = p["comment_id"]
             proc["packet_comment_ids"] = sorted(prev_ids)
             body = packet_confirmation_body(p, canonical_status)
-            receipt = packet_receipt_path(p["batch_issue"], p["comment_id"])
+            receipt = packet_receipt_path(p["batch_issue"], p["comment_id"], p["number"], p["action"])
             pending = False
             if receipt.exists():
                 try:
                     pending = json.loads(receipt.read_text(encoding="utf-8")).get("status") == "pending"
                 except (OSError, json.JSONDecodeError):
                     pending = False
-            if pending and packet_confirmation_exists(p["batch_issue"], body):
+            if packet_confirmation_exists(p["batch_issue"], body):
                 # Crash-after-post: the confirmation is already visible upstream.
                 # Promote without re-posting, then persist the durable ids.
                 write_json(receipt, {"status": "posted", "batch_issue": p["batch_issue"],

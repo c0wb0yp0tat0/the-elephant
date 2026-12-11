@@ -41,7 +41,10 @@ python3 bot/backlog_watch.py --approve
 - On a batch issue (created by `batch_prep.py`, recorded in `bot/batch-state.json`
   `batches`): `/packet <issue> approve|stack|hold` — the decision lands in
   `batch-state.json` `processed` with the deciding comment id, and the batch issue gets a
-  confirmation comment. `/packet` commands on unrecorded issues are ignored.
+  confirmation comment. Each confirmation includes a hidden command-identity marker, so a
+  retry can recognize it even if the runner died before its receipt was committed. Older
+  unmarked confirmations cannot be distinguished reliably from a later identical decision.
+  `/packet` commands on unrecorded issues are ignored.
 
 ## State and outputs
 
