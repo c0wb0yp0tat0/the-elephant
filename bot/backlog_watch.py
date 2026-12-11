@@ -432,11 +432,17 @@ def _newest_bot_post(issue_number: int) -> str:
     issue = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}"]).stdout)
     total = int(issue["comments"])
     last_page = max(1, -(-total // 100))
-    for page in range(last_page, 0, -1):  # unbounded on purpose: a truncated scan would fall back to an older marker
+
+    def fetch(page: int) -> list:
         batch = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}/comments?per_page=100&page={page}"]).stdout)
         if not isinstance(batch, list):
             raise RuntimeError(f"comments API returned a non-list payload (page {page}): {str(batch)[:120]}")
-        for comment in reversed(batch):
+        return batch
+
+    while fetch(last_page + 1):  # the count can be stale: read on until an empty page
+        last_page += 1
+    for page in range(last_page, 0, -1):  # unbounded on purpose: a truncated scan would fall back to an older marker
+        for comment in reversed(fetch(page)):
             if _is_bot(comment) and _trailer(comment.get("body")):
                 return comment["body"]
     return issue.get("body") or "" if _is_watch_author(issue) else ""  # no comment yet: the issue body is the newest post

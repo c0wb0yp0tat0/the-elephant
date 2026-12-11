@@ -1388,6 +1388,21 @@ def test_newest_bot_post_rejects_non_list_comment_payload(monkeypatch):
         bw._newest_bot_post(9)
 
 
+def test_newest_bot_post_reads_past_a_stale_comment_count(monkeypatch):
+    # The count said 100 (one full page) but a watcher post landed after it was read: page 2 holds the newest marker.
+    old, new = "a" * 64, "b" * 64
+    pages = {1: [{"user": {"login": "github-actions[bot]", "type": "Bot"}, "body": f"x\n<!-- backlog-watch:{old} -->"}] * 100,
+             2: [{"user": {"login": "github-actions[bot]", "type": "Bot"}, "body": f"y\n<!-- backlog-watch:{new} -->"}]}
+
+    def fake_run(cmd, timeout=90):
+        url = cmd[-1]
+        if url.endswith("/issues/9"):
+            return subprocess.CompletedProcess(cmd, 0, json.dumps({"comments": 100}), "")
+        return subprocess.CompletedProcess(cmd, 0, json.dumps(pages.get(int(url.rsplit("page=", 1)[1]), [])), "")
+    monkeypatch.setattr(bw, "_run", fake_run)
+    assert bw.last_posted_key(9) == new
+
+
 # ---- item 2: _commit_ops_state durability ------------------------------------------------------
 
 def _git(cwd, *args):
