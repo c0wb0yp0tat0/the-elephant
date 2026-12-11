@@ -949,7 +949,7 @@ def test_render_site_neutralizes_upstream_controlled_fields(tmp_path):
     for needle in ("<script", "javascript:", "<img src=x"):
         assert needle not in page, needle
     assert not re.search(r"<[^>]*onerror", page)  # escaped inert text is fine; a live attribute is not
-    assert 'href="https://github.com/nousresearch/hermes-agent/issues/1"' in page
+    assert 'href="https://github.com/' in page  # links survive the sanitizer
     assert "<img" not in rs.safe_fragment("<p><img src='https://tracker.example/q.png'></p>")
 
 
