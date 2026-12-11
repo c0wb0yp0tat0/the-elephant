@@ -988,6 +988,15 @@ def test_lost_state_commit_cannot_cause_a_reannounce(monkeypatch):
     assert not bw.already_posted(7, bw.digest_dedupe_sha({"changes": []}))
 
 
+def test_newest_marker_is_found_beyond_a_thousand_later_comments(monkeypatch):
+    # A truncated scan would fall back to the older issue-body marker and suppress a legitimate repeat of that digest.
+    older, newest = bw.digest_dedupe_sha({"changes": [], "baseline": True}), bw.digest_dedupe_sha({"changes": [{"number": 1}]})
+    bodies = [bw.digest_marker(newest)] + ["human"] * 1100
+    _fake_issue_api(monkeypatch, bodies, issue_body=bw.digest_marker(older))
+    assert bw.last_posted_key(7) == newest
+    assert not bw.already_posted(7, older)
+
+
 def test_repeating_transition_sequence_still_announces_the_final_flip(monkeypatch):
     # open->closed, closed->open, open->closed: the third digest equals the first, but the last watcher post differs.
     flip = lambda a, b: bw.digest_dedupe_sha({"changes": [{"number": 1, "type": "state", "from": a, "to": b}]})

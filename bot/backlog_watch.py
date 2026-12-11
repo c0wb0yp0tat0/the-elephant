@@ -350,7 +350,7 @@ def last_posted_key(issue_number: int) -> str | None:
     issue = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}"]).stdout)
     total = int(issue["comments"])
     last_page = max(1, -(-total // 100))
-    for page in range(last_page, max(0, last_page - 10), -1):
+    for page in range(last_page, 0, -1):  # unbounded on purpose: a truncated scan would fall back to an older marker
         batch = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}/comments?per_page=100&page={page}"]).stdout)
         for comment in reversed(batch):
             found = _MARKER_RE.search(comment.get("body") or "")
