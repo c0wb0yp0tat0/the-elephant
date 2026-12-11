@@ -20,6 +20,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -75,10 +76,13 @@ def measure(comment_path: Path, ops_ref: str, process_map: Path) -> tuple[dict, 
 def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict, provenance: dict) -> None:
     db = ROOT / "bot" / "ledger.db"
     short = sha[:12]
-    # Record ids are scoped by target thread: the same body posted to two
-    # issues is two post events (two artifacts/claims/decisions), while the
-    # body-level duplicate protection still works via per-thread ids.
-    scope = f"i{url.rstrip('/').split('/')[-1]}" if "issues/" in url else "x"
+    issue = url.rstrip("/").split("/")[-1] if "issues/" in url else "x"
+    legacy_id = f"comment-{short}-i{issue}" if issue != "x" else f"comment-{short}-x"
+    if db.exists():
+        with sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True) as conn:
+            if conn.execute("SELECT 1 FROM artifacts WHERE artifact_id = ?", (legacy_id,)).fetchone():
+                raise RuntimeError(f"ambiguous legacy publication record {legacy_id}; reconcile before retry")
+    scope = f"i{issue}-{hashlib.sha256(url.encode('utf-8')).hexdigest()[:16]}"
     payload = json.dumps({"expression": "sha256 of the comment body", "result": sha,
                           "verified": True, "backend": "sha256sum",
                           "inputs": {"measurement": json.dumps(measurements, sort_keys=True),
@@ -100,10 +104,11 @@ def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict, pr
     run("--action", "record-decision", "--decision-id", f"d-{short}-{scope}",
         "--title", f"Post comment {short}", "--rationale", "Measured by 40/8 trio and recorded in the kernel before posting.",
         "--status", "active", "--verdict", "positive")
-    run("--action", "export-ceg", "--output", str(ROOT / "bot" / "receipts" / f"comment-{short}-ceg.json"))
-    run("--action", "validate-ceg", "--output", str(ROOT / "bot" / "receipts" / f"comment-{short}-validation.json"))
-    run("--action", "export-decisions", "--output", str(ROOT / "bot" / "receipts" / f"comment-{short}-decisions.json"))
-    run("--action", "validate-decisions", "--output", str(ROOT / "bot" / "receipts" / f"comment-{short}-decisions-validation.json"))
+    prefix = f"comment-{short}-{scope}"
+    run("--action", "export-ceg", "--output", str(ROOT / "bot" / "receipts" / f"{prefix}-ceg.json"))
+    run("--action", "validate-ceg", "--output", str(ROOT / "bot" / "receipts" / f"{prefix}-validation.json"))
+    run("--action", "export-decisions", "--output", str(ROOT / "bot" / "receipts" / f"{prefix}-decisions.json"))
+    run("--action", "validate-decisions", "--output", str(ROOT / "bot" / "receipts" / f"{prefix}-decisions-validation.json"))
     print(f"[kernel] recorded {short} in {db.name}")
 
 

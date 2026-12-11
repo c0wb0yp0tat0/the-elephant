@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -157,6 +158,31 @@ def test_publisher_freezes_source_bytes_for_measurement_and_record(monkeypatch, 
     assert gate_post.main() == 0
     assert seen["measured"] == seen["recorded"] == b"original\n"
     assert seen["sha"] == hashlib.sha256(b"original\n").hexdigest()
+
+
+def test_publisher_ledger_ids_include_repository_and_reject_legacy_collision(monkeypatch, tmp_path):
+    root = tmp_path / "engine"
+    (root / "bot").mkdir(parents=True)
+    monkeypatch.setattr(gate_post, "ROOT", root)
+    artifacts, exports = [], []
+    def fake_run(command, **kwargs):
+        if "--artifact-id" in command and "--action" in command and command[command.index("--action") + 1] == "register-artifact":
+            artifacts.append(command[command.index("--artifact-id") + 1])
+        if "--output" in command:
+            exports.append(command[command.index("--output") + 1])
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+    monkeypatch.setattr(gate_post.subprocess, "run", fake_run)
+    sha = hashlib.sha256(b"same").hexdigest()
+    gate_post.kernel_record(tmp_path / "draft", sha, "https://github.com/a/one/issues/7", {}, {})
+    gate_post.kernel_record(tmp_path / "draft", sha, "https://github.com/b/two/issues/7", {}, {})
+    assert artifacts[0] != artifacts[1]
+    assert len(set(exports)) == 8
+    with sqlite3.connect(root / "bot" / "ledger.db") as db:
+        db.execute("CREATE TABLE artifacts (artifact_id TEXT PRIMARY KEY)")
+        db.execute("INSERT INTO artifacts VALUES (?)", (f"comment-{sha[:12]}-i7",))
+    with pytest.raises(RuntimeError, match="legacy"):
+        gate_post.kernel_record(tmp_path / "draft", sha, "https://github.com/a/one/issues/7", {}, {})
+    assert len(artifacts) == 2
 
 
 def test_pin_generator_preserves_existing_history(tmp_path):
