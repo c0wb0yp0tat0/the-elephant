@@ -974,6 +974,16 @@ def test_render_site_fails_without_root_hub_or_sources(tmp_path, monkeypatch):
     assert rs.main() != 0
 
 
+def test_render_site_accepts_ledger_with_only_a_hand_written_hub(tmp_path, monkeypatch):
+    rs = _load_render_site()
+    ledger = tmp_path / "hubonly"
+    ledger.mkdir()
+    (ledger / "index.html").write_text("<h1>hub</h1>", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(ledger), "--out", str(tmp_path / "_site")])
+    assert rs.main() == 0
+    assert (tmp_path / "_site" / "index.html").read_text(encoding="utf-8") == "<h1>hub</h1>"
+
+
 def test_site_workflow_stops_before_tip_when_render_fails(tmp_path):
     # The tip is written only after the renderer succeeds, and nothing may override the default errexit shell.
     import yaml
@@ -999,7 +1009,7 @@ def test_site_workflow_stops_before_tip_when_render_fails(tmp_path):
         bash = shutil.which("bash")
         if bash is None or sys.platform == "win32":
             pytest.skip("needs a POSIX bash")
-        for name, body in (("python3", f'echo ran > "{work}/renderer-ran"; exit 3'), ("pip", "exit 0")):
+        for name, body in (("python3", f'case "$*" in *render_site.py*) echo ran > "{work}/renderer-ran"; exit 3;; esac; exit 0'), ("pip", "exit 0")):
             (stubs / name).write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
             (stubs / name).chmod(0o755)
         script = re.sub(r"\$\{\{[^}]*\}\}", "key", run)
