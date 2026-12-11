@@ -1248,7 +1248,7 @@ def test_backlog_watch_workflow_hardening():
 
     # 4. Read-only verify job: contents: read, pinned WasmEdge + sha256sum -c, inline pytest, --verify-only, upload-artifact.
     assert re.search(r"contents:\s*read", verify_block)
-    assert "write" not in verify_block
+    assert not re.search(r"^\s+\w+:\s*write\s*$", verify_block, re.M)
     assert "https://github.com/WasmEdge/WasmEdge/releases/download/" in verify_block
     assert re.search(r'WASMEDGE_SHA256:\s*"[0-9a-f]{64}"', verify_block)
     assert "sha256sum -c" in verify_block
@@ -2547,6 +2547,67 @@ def test_tip_decision_is_made_under_the_deploy_lock():
     release = next(i for i, step in enumerate(deploy["steps"]) if step.get("uses", "").startswith("actions/deploy-pages"))
     assert gate < release
     assert deploy["concurrency"]["group"] == "pages-deploy"
+
+
+def test_ci_surfaces_failed_and_missing_instruments_without_blocking(tmp_path):
+    import yaml
+
+    workflow = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    step = next(s for s in workflow["jobs"]["verify"]["steps"] if s.get("name") == "Summarize verification instruments")
+    upload = next(s for s in workflow["jobs"]["verify"]["steps"] if s.get("name") == "Upload verify receipts")
+    assert step["if"] == upload["if"] == "always()"
+    receipts = tmp_path / "receipts.json"
+    summary = tmp_path / "summary"
+    env = {**os.environ, "RECEIPTS_FILE": str(receipts), "GITHUB_STEP_SUMMARY": str(summary)}
+
+    def run(values):
+        receipts.write_text(json.dumps(values), encoding="utf-8")
+        summary.write_text("", encoding="utf-8")
+        result = subprocess.run(["bash", "-e", "-c", step["run"]], env=env, capture_output=True, text=True)
+        assert result.returncode == 0
+        return result.stdout, summary.read_text(encoding="utf-8")
+
+    green = {name: {"exit": 0} for name in ("proto", "read-restore", "wasi-case-table")}
+    output, text = run(green)
+    assert "::warning" not in output
+    assert all(name in text for name in green)
+    output, text = run({"proto": {"exit": 1}, "read-restore": {"exit": 0}})
+    assert "::warning" in output and "proto" in output and "wasi-case-table" in output
+    assert "proto" in text and "wasi-case-table" in text
+    output, _ = run({**green, "proto": {"exit": False}})
+    assert "::warning" in output and "proto" in output
+    receipts.unlink()
+    result = subprocess.run(["bash", "-e", "-c", step["run"]], env=env, capture_output=True, text=True)
+    assert result.returncode != 0 and "::error::" in result.stdout
+    assert all(name in result.stdout for name in green)
+    receipts.write_text("{", encoding="utf-8")
+    result = subprocess.run(["bash", "-e", "-c", step["run"]], env=env, capture_output=True, text=True)
+    assert result.returncode != 0 and "::error::" in result.stdout
+
+
+@pytest.mark.parametrize("heading", ["Expected behavior", "Actual behavior"])
+def test_batch_expected_or_actual_behavior_alone_is_not_reproduction(heading):
+    from bot import batch_prep
+
+    issue = {"number": 1, "title": "queue update", "kind": "issue", "labels": [],
+             "author": "contributor", "body": f"## {heading}\nA queue result."}
+    packet = batch_prep.assess(issue)
+    assert not packet["has_repro"] and not packet["plugin_ready"]
+    assert packet["recommendation"] == "human read required"
+    issue["body"] = "## Steps to reproduce\nOpen a document."
+    assert batch_prep.assess(issue)["has_repro"]
+
+
+def test_batch_reads_comments_beyond_thousand(monkeypatch):
+    from types import SimpleNamespace
+
+    def fetch(args):
+        page = int(args[-1].rsplit("=", 1)[1])
+        return SimpleNamespace(stdout=json.dumps([{"id": n} for n in range((page - 1) * 100, min(page * 100, 1027))]))
+
+    monkeypatch.setattr(bp, "_run", fetch)
+    comments = bp._comments_all("owner/repo", 1)
+    assert len(comments) == 1027 and comments[-1]["id"] == 1026
 
 
 def test_freshness_is_checked_after_live_tip_probe(tmp_path):

@@ -76,7 +76,41 @@ jobs:
           mkdir -p /tmp/verify-bundle/logs
           cp /tmp/verify-receipts.json /tmp/verify-bundle/verify-receipts.json
           cp bot/receipts/*.log /tmp/verify-bundle/logs/ 2>/dev/null || true
+      - name: Summarize verification instruments
+        if: always()
+        env:
+          RECEIPTS_FILE: /tmp/verify-receipts.json
+        run: |
+          python3 - "$RECEIPTS_FILE" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          try:
+              receipts = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+              if not isinstance(receipts, dict):
+                  raise ValueError("receipt root must be an object")
+              error = None
+          except (OSError, ValueError) as exc:
+              receipts = {}
+              error = str(exc)
+              print(f"::error::Cannot read verification receipts: {error}")
+          lines = ["## Verification instruments", ""]
+          for name in ("proto", "read-restore", "wasi-case-table"):
+              receipt = receipts.get(name)
+              status = receipt.get("exit") if isinstance(receipt, dict) else None
+              valid_exit = type(status) is int
+              result = "passed" if valid_exit and status == 0 else (
+                  f"failed (exit {status})" if valid_exit else "unavailable or invalid"
+              )
+              lines.append(f"- {name}: {result}")
+              if not valid_exit or status != 0:
+                  print(f"::warning::Verification instrument {name} {result}; inspect the verify-receipts artifact.")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+          if error is not None:
+              sys.exit(1)
+          PY
       - name: Upload verify receipts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: verify-receipts

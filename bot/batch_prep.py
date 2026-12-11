@@ -28,8 +28,10 @@ import subprocess
 import sys
 
 try:
+    from . import operations
     from .decisions import PacketStatus, is_decided
 except ImportError:
+    import operations
     from decisions import PacketStatus, is_decided
 
 UPSTREAM = "NousResearch/hermes-agent"
@@ -70,15 +72,7 @@ def now_utc() -> str:
 
 def _comments_all(repo: str, number: int) -> list[dict]:
     """All comments for an issue — paginated (per_page=100) until exhausted."""
-    items, page = [], 1
-    while True:
-        out = _run(["gh", "api", f"repos/{repo}/issues/{number}/comments?per_page=100&page={page}"])
-        batch = json.loads(out.stdout)
-        items.extend(batch)
-        if len(batch) < 100 or page >= 10:
-            break
-        page += 1
-    return items
+    return operations.comments(_run, repo, number)
 
 
 def _label_names(issue: dict) -> set:
@@ -118,7 +112,7 @@ def fetch_issue(number: int) -> dict:
 
 
 _REPRO_SECTION = re.compile(
-    r"#{1,4}\s*(steps? to reproduce|reproduction|repro\b|expected behavior|actual behavior)", re.I)
+    r"#{1,4}\s*(steps? to reproduce|reproduction|repro\b)", re.I)
 _PR_CLOSE = re.compile(r"(close[sd]?|fixe[sd]?)\s+#\d+|/pull/", re.I)
 
 
@@ -128,8 +122,8 @@ def assess(issue: dict) -> dict:
     Facts first, heuristics last, and the recommendation is a gate for the
     human, never a verdict. An open PR means the fix already exists as code:
     it gets a merge/reject review recommendation, never a conversion. Repro is
-    a real section header in the body, not a word grep. Labels contribute only
-    priority and type signals.
+    a section-header heuristic, not evidence that a reproduction was verified.
+    Labels contribute only priority and type signals.
     """
     labels = set(issue["labels"])
     shape = None
