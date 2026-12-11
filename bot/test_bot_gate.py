@@ -1530,11 +1530,12 @@ def test_watch_workflow_runs_the_watcher_with_durable_ops_state():
 
 def test_no_change_poll_leaves_state_json_byte_identical(monkeypatch, tmp_path):
     env = _setup_offline_main(monkeypatch, tmp_path, state_data={"last_digest": "a" * 64, "etag": '"etag-1"'})
+    monkeypatch.setattr(bw, "snapshot_issue", lambda n: json.loads(env["state_path"].read_text(encoding="utf-8"))["items"][str(n)])
+    args = ["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--no-issue"]
+    assert bw.main(args) == 0  # first poll normalises the fixture to a stable state
     before = env["state_path"].read_bytes()
-    monkeypatch.setattr(bw, "snapshot_issue", lambda n: json.loads(before)["items"][str(n)])
-    rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--no-issue"])
-    assert rc == 0
-    assert json.loads(env["state_path"].read_text(encoding="utf-8"))["last_digest"] == "a" * 64
+    assert bw.main(args) == 0
+    assert env["state_path"].read_bytes() == before
 
 
 # ---- item 4: render_site tightening ------------------------------------------------------------
@@ -1607,7 +1608,12 @@ def test_site_workflow_skips_unchanged_tips_and_records_deploys_only_after_succe
     for i in (render, deploy, save, *[i for i, u in enumerate(uses) if u.startswith(("actions/configure-pages", "actions/upload-pages-artifact"))]):
         assert "steps.gate.outputs.deploy == 'true'" in steps[i]["if"], steps[i]
     gate = next(s for s in steps if s.get("id") == "gate")
-    assert "workflow_dispatch" in gate["run"]  # a manual run always redeploys
+    assert 'github.event_name }}" != "workflow_run"' in gate["run"]  # pushes and manual runs always redeploy
+    # Caches are branch-scoped: a push-triggered deploy (main or ops-state) can't see the other branch's record,
+    # so only the workflow_run poll may be skipped; every push deploys.
+    # The lookup key must not prefix-match any saved key, or a rerun restores its own older record over a newer one.
+    assert not steps[save]["with"]["key"].startswith(steps[restore]["with"]["key"])
+    assert steps[restore]["with"]["restore-keys"] == "site-deployed-" and steps[save]["with"]["key"].startswith("site-deployed-")
     # An immutable per-tip key records history (deploy A, B, then A again would skip and leave B live);
     # the newest save is restored by prefix and its recorded tip compared with the current one.
     assert "restore-keys" in steps[restore]["with"]

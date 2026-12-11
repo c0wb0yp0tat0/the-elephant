@@ -41,14 +41,15 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .deployed
-          key: site-deployed-${{ github.run_id }}
+          key: site-lookup-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: site-deployed-
       - name: Decide whether to deploy
         id: gate
         # Compare with the NEWEST recorded deploy, not with history (A, B, A must redeploy A).
-        # A 30-minute watcher poll with no ledger change must not redeploy; a manual run always does.
+        # Only the 30-minute workflow_run poll may skip: caches are branch-scoped, so a main push and an ops-state push
+        # cannot see each other's record. Pushes and manual runs always deploy.
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ ! -f .deployed/tip ] || [ "$(cat .deployed/tip)" != "${{ steps.tip.outputs.key }}" ]; then
+          if [ "${{ github.event_name }}" != "workflow_run" ] || [ ! -f .deployed/tip ] || [ "$(cat .deployed/tip)" != "${{ steps.tip.outputs.key }}" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=false" >> "$GITHUB_OUTPUT"
