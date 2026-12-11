@@ -1376,6 +1376,14 @@ def test_find_watch_issue_accepts_owner_but_never_a_prefix_sibling(monkeypatch):
     assert bw.find_watch_issue() == 4
     serve([mk(5, owner), mk(6, "github-actions[bot]", "Bot")])  # the guardrail: a bot's issue wins even when the owner's comes first
     assert bw.find_watch_issue() == 6
+    # The real #1 (opened by the owner before the trailer format existed) carries no marker at all.
+    bare = lambda n, login, typ="User", title="Backlog watch — human review": {"number": n, "title": title, "body": "# Backlog watch\n\n@owner", "user": {"login": login, "type": typ}}
+    serve([bare(1, owner)])
+    assert bw.find_watch_issue() == 1
+    serve([bare(2, owner + "-sibling"), bare(3, "github-actions[bot]", "Bot")])  # a bot's issue still needs its trailer
+    assert bw.find_watch_issue() is None
+    serve([bare(4, owner, title="Something else"), bare(5, owner), mk(6, "github-actions[bot]", "Bot")])
+    assert bw.find_watch_issue() == 6
 
 
 def test_newest_bot_post_rejects_non_list_comment_payload(monkeypatch):

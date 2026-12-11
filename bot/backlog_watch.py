@@ -500,8 +500,8 @@ def already_posted(issue_number: int, key: str) -> bool:
 def find_watch_issue() -> int | None:
     """Reconcile before creating: a created issue whose state commit was lost must be reused, not duplicated.
 
-    A bot-authored issue always wins. An owner-authored one (cold recovery of the first watch issue) is only a
-    fallback, so it can never shadow the bot's issue, and a lookalike from any other login never matches.
+    A bot-authored issue (with its trailer) always wins. An owner-authored one (cold recovery of the first watch issue,
+    which has no trailer) is only a fallback, so it can never shadow the bot's issue, and a lookalike from any other login never matches.
     """
     owner = _WATCH_REPO.split("/", 1)[0]
     owner_match = None
@@ -509,11 +509,11 @@ def find_watch_issue() -> int | None:
         out = _run(["gh", "api", f"repos/{_WATCH_REPO}/issues?state=all&per_page=100&sort=created&direction=asc&page={page}"])
         batch = json.loads(out.stdout)
         for item in batch:
-            if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and _trailer(item.get("body")):
+            if item.get("title") == "Backlog watch — human review" and "pull_request" not in item:
                 login = str((item.get("user") or {}).get("login", ""))
-                if login == _WATCHER_LOGIN:
+                if login == _WATCHER_LOGIN and _trailer(item.get("body")):
                     return item["number"]
-                if owner_match is None and login == owner:
+                if owner_match is None and login == owner:  # the owner-opened #1 predates the trailer, so only its title identifies it
                     owner_match = item["number"]
         if len(batch) < 100:
             return owner_match
