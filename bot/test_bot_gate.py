@@ -898,3 +898,53 @@ def test_packet_failed_confirmation_is_retried(monkeypatch, tmp_path):
     bst = json.loads(env["batch_state_path"].read_text())
     assert bst["processed"]["54572"]["packet_comment_id"] == 910
     assert bst["processed"]["54572"]["packet_comment_ids"] == [910]
+
+
+def _load_render_site():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("render_site", Path(__file__).resolve().parent.parent / "render_site.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_render_site_renders_ledger_whose_root_is_named_ops_state(tmp_path, monkeypatch):
+    # CI renders `--ledger _ops_state`; judging absolute path parts skipped every document (live Pages 404).
+    rs = _load_render_site()
+    ledger = tmp_path / "_ops_state"
+    (ledger / "bot" / "receipts").mkdir(parents=True)
+    (ledger / "note.md").write_text("# Note\n\nkept [rel](other.md)", encoding="utf-8")
+    (ledger / "bot" / "receipts" / "r.json").write_text("{}", encoding="utf-8")
+    (ledger / "bot" / "state.json").write_text("{}", encoding="utf-8")
+    (ledger / "_ops_state").mkdir()
+    (ledger / "_ops_state" / "nested.txt").write_text("self-nesting stays skipped", encoding="utf-8")
+    out = tmp_path / "_site"
+    monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(ledger), "--out", str(out)])
+    assert rs.main() == 0
+    assert 'href="other.html"' in (out / "note.html").read_text(encoding="utf-8")
+    assert (out / "bot" / "receipts" / "r.json.html").is_file()
+    assert (out / "bot" / "receipts" / "index.html").is_file()
+    assert not (out / "bot" / "state.json.html").exists()
+    assert not (out / "_ops_state").exists()
+
+
+def test_render_site_neutralizes_upstream_controlled_fields(tmp_path):
+    # Titles, labels and states come from upstream; the digest only escapes some of them, and markdown link
+    # syntax survives escaping. Once the 404 is fixed these pages are public, so the renderer must allowlist.
+    rs = _load_render_site()
+    digest = {"generated_at": "2026-12-10T00:00:00Z", "item_count": 1, "changes": [
+        {"number": 1, "type": "new", "title": "<img src=x onerror=alert(1)> [x](javascript:alert(3))"},
+        {"number": 2, "type": "labels", "from": ["a"], "to": ["<img src=x onerror=alert(4)>"]},
+        {"number": 3, "type": "state", "from": "open", "to": "<script>alert(5)</script>"},
+    ]}
+    src = tmp_path / "ledger"
+    src.mkdir()
+    (src / "digest.md").write_text(bw.render_markdown(digest), encoding="utf-8")
+    out = tmp_path / "site"
+    rs.render_markdown(src / "digest.md", Path("digest.md"), out)
+    page = (out / "digest.html").read_text(encoding="utf-8").lower()
+    for needle in ("<script", "javascript:", "<img src=x"):
+        assert needle not in page, needle
+    assert not re.search(r"<[^>]*onerror", page)  # escaped inert text is fine; a live attribute is not
+    assert 'href="https://github.com/nousresearch/hermes-agent/issues/1"' in page

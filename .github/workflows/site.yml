@@ -29,7 +29,7 @@ jobs:
           python-version: '3.12'
       - name: Render site (engine renderer, ops-state content, _site only)
         run: |
-          pip install -q markdown
+          pip install -q markdown bleach
           python3 render_site.py --ledger _ops_state --out _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
