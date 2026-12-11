@@ -19,6 +19,7 @@ from pathlib import Path
 import posixpath
 import re
 import shutil
+import sys
 import urllib.parse
 from html.parser import HTMLParser
 
@@ -304,6 +305,9 @@ def main() -> int:
     count += render_dir_indexes(ledger, out)
     neutralize_dead_links(out)
     print(f"rendered {count} documents into {out} (ledger: {ledger})")
+    if count == 0:
+        print("error: nothing rendered; refusing to publish an empty site", file=sys.stderr)
+        return 3
     return 0
 
 

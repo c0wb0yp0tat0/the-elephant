@@ -933,6 +933,26 @@ def test_render_site_renders_ledger_whose_root_is_named_ops_state(tmp_path, monk
     assert not (out / "_ops_state").exists()
 
 
+def test_render_site_fails_when_nothing_renders(tmp_path, monkeypatch, capsys):
+    # A 0-document render used to exit 0, so an empty artifact deployed and the live URL served 404.
+    rs = _load_render_site()
+    ledger = tmp_path / "ledger"
+    (ledger / "_ops_state").mkdir(parents=True)  # only skipped content: nothing to publish
+    (ledger / "_ops_state" / "x.md").write_text("# skipped\n", encoding="utf-8")
+    out = tmp_path / "_site"
+    monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(ledger), "--out", str(out)])
+    assert rs.main() != 0
+    assert "rendered 0 documents" in capsys.readouterr().out
+
+
+def test_site_workflow_stops_before_tip_when_render_fails():
+    # The tip is written only after the renderer succeeds, and the step must run under errexit.
+    step = (Path(__file__).resolve().parent.parent / ".github/workflows/site.yml").read_text(encoding="utf-8")
+    run = step[step.index("render_site.py --ledger _ops_state"):]
+    assert run.index("render_site.py") < run.index("_site/tip.txt")
+    assert "set +e" not in step and "|| true" not in run.split("configure-pages")[0]
+
+
 def test_render_site_neutralizes_upstream_controlled_fields(tmp_path):
     # Titles, labels and states come from upstream; the digest only escapes some of them, and markdown link
     # syntax survives escaping. Once the 404 is fixed these pages are public, so the renderer must allowlist.
