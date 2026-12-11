@@ -961,7 +961,7 @@ def test_render_site_fails_without_root_hub_or_sources(tmp_path, monkeypatch):
     (out / "index.html").write_text("<h1>stale</h1>", encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(no_hub), "--out", str(out)])
     assert rs.main() != 0
-    # Isolate the source-count condition: a root index exists in the output, but no source document rendered.
+    # A generated root index in the output must not stand in for the hand-written hub.
     only_dirs = tmp_path / "onlydirs"
     (only_dirs / "empty").mkdir(parents=True)
 
@@ -982,6 +982,28 @@ def test_render_site_accepts_ledger_with_only_a_hand_written_hub(tmp_path, monke
     monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(ledger), "--out", str(tmp_path / "_site")])
     assert rs.main() == 0
     assert (tmp_path / "_site" / "index.html").read_text(encoding="utf-8") == "<h1>hub</h1>"
+
+
+def test_authored_index_pages_are_never_overwritten_or_substituted(tmp_path, monkeypatch):
+    # index.md renders to index.html: it must neither replace the hand-written hub, stand in for a missing hub,
+    # nor be overwritten by the generated directory listing.
+    rs = _load_render_site()
+    both = tmp_path / "both"
+    (both / "reports").mkdir(parents=True)
+    (both / "index.html").write_text("<h1>HAND HUB</h1>", encoding="utf-8")
+    (both / "index.md").write_text("# md index\n", encoding="utf-8")
+    (both / "reports" / "index.md").write_text("# authored landing\n", encoding="utf-8")
+    (both / "reports" / "a.md").write_text("# a\n", encoding="utf-8")
+    out = tmp_path / "_site"
+    monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(both), "--out", str(out)])
+    assert rs.main() == 0
+    assert (out / "index.html").read_text(encoding="utf-8") == "<h1>HAND HUB</h1>"
+    assert "authored landing" in (out / "reports" / "index.html").read_text(encoding="utf-8")
+    md_only = tmp_path / "mdonly"
+    md_only.mkdir()
+    (md_only / "index.md").write_text("# not a hub\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(md_only), "--out", str(out)])
+    assert rs.main() != 0
 
 
 def test_site_workflow_stops_before_tip_when_render_fails(tmp_path):
@@ -1329,6 +1351,14 @@ def test_human_quoting_a_marker_cannot_suppress_a_watcher_post(monkeypatch):
     assert not bw.already_posted(7, older)
 
 
+def test_foreign_bot_quoting_a_marker_cannot_suppress_a_watcher_post(monkeypatch):
+    older, newest = bw.digest_dedupe_sha({"changes": [{"number": 1}]}), bw.digest_dedupe_sha({"changes": [{"number": 2}]})
+    foreign = {"body": f"mirror: {bw.digest_marker(older)}", "user": {"login": "other-app[bot]", "type": "Bot"}}
+    _fake_issue_api(monkeypatch, [bw.digest_marker(newest), foreign])
+    assert bw.last_posted_key(7) == newest
+    assert not bw.already_posted(7, older)
+
+
 def test_event_is_kept_next_to_a_snapshot_change_and_issue_order_is_deterministic(monkeypatch, tmp_path):
     env = _setup_offline_main(monkeypatch, tmp_path)
     base = json.loads(env["state_path"].read_text(encoding="utf-8"))["items"]["54572"]
@@ -1582,6 +1612,22 @@ def test_commit_ops_state_fails_closed(tmp_path, capsys):
     _git(root / "_ops_state", "remote", "set-url", "origin", str(tmp_path / "gone.git"))
     assert bw._commit_ops_state(root, retries=2, sleep=lambda s: None) is False  # push never lands
     assert "push" in capsys.readouterr().err
+
+
+def test_commit_ops_state_rejects_a_remote_tip_that_is_not_the_local_head(tmp_path, capsys):
+    # A push that is accepted but leaves the remote somewhere else is not durable; the hook moves the tip after every push.
+    origin, root = _ops_fixture(tmp_path)
+    hook = origin / "hooks" / "post-receive"
+    hook.write_text(
+        "#!/bin/sh\n"
+        "t=$(git rev-parse refs/heads/ops-state^{tree}); p=$(git rev-parse refs/heads/ops-state)\n"
+        "c=$(GIT_AUTHOR_NAME=x GIT_AUTHOR_EMAIL=x@x GIT_COMMITTER_NAME=x GIT_COMMITTER_EMAIL=x@x git commit-tree $t -p $p -m moved)\n"
+        "git update-ref refs/heads/ops-state $c\n",
+        encoding="utf-8",
+    )
+    hook.chmod(0o755)
+    assert bw._commit_ops_state(root, retries=1, sleep=lambda s: None) is False  # a later attempt would fast-forward onto the moved tip and converge
+    assert "push failed" in capsys.readouterr().err
 
 
 def _baseline_main(monkeypatch, tmp_path, committer, *, body=None):

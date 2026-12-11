@@ -179,6 +179,8 @@ def render_dir_indexes(ledger: Path, out: Path) -> int:
             elif child.suffix.lower() == ".html":
                 items.append(f'<li><a href="{url_quote(child.name)}">{html.escape(child.stem)}</a><span class="kind">page</span></li>')
         body = f"<h1>{html.escape(rel_dir.as_posix())}/</h1><ul class=\"dirlist\">" + "".join(items) + "</ul>"
+        if (target_dir / "index.html").exists():  # an authored index.md is the landing page: keep it
+            continue
         target_dir.mkdir(parents=True, exist_ok=True)
         (target_dir / "index.html").write_text(page(rel_dir.as_posix(), body, rel_dir / "index.html"), encoding="utf-8")
         count += 1
@@ -289,7 +291,8 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     count = 0
     files = [p for p in sorted(ledger.rglob("*")) if p.is_file() and not skipped(p.relative_to(ledger)) and p.relative_to(ledger).as_posix() not in SKIP_FILES]
-    for path in files:
+    hub_copied = False
+    for path in sorted(files, key=lambda p: p.relative_to(ledger).as_posix() == HUB):  # the hand-written hub is written last, so an index.md can never replace it
         rel = path.relative_to(ledger)
         if path.suffix == ".md":
             render_markdown(path, rel, out)
@@ -301,13 +304,13 @@ def main() -> int:
             # Standalone html is otherwise never published: a twin of a live source is re-rendered, and an
             # orphan (any case, any suffix chain) is a stale or unreviewed page. Directory indexes are generated.
             copy_static_html(path, rel, out)
+            hub_copied = True
             count += 1
-    sources = count  # directory indexes are generated, so they never prove there is content
     count += render_dir_indexes(ledger, out)
     neutralize_dead_links(out)
     print(f"rendered {count} documents into {out} (ledger: {ledger})")
-    if sources == 0 or not (out / HUB).is_file():
-        print(f"error: nothing publishable ({sources} source documents, root {HUB} missing={not (out / HUB).is_file()}); refusing to deploy a 404", file=sys.stderr)
+    if not hub_copied:  # only the hand-written hub proves the URL root exists; generated indexes and index.md never do
+        print(f"error: nothing publishable (hand-written root {HUB} missing; {count} documents rendered); refusing to deploy a 404", file=sys.stderr)
         return 3
     return 0
 

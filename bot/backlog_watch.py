@@ -412,13 +412,12 @@ _WATCH_REPO = "c0wb0yp0tat0/the-elephant"
 _MARKER_RE = re.compile(r"<!-- backlog-watch:([0-9a-f]{64}) -->")
 
 
-def _is_bot(item: dict) -> bool:
-    """Only watcher (bot) posts carry authority; a human quoting an old marker must not suppress a real transition."""
-    user = item.get("user") or {}
-    return user.get("type") == "Bot" or str(user.get("login", "")).endswith("[bot]")
-
-
 _WATCHER_LOGIN = "github-actions[bot]"  # GITHUB_TOKEN's identity: the only bot that opens the watch issue
+
+
+def _is_bot(item: dict) -> bool:
+    """Only the watcher's own posts carry authority; a human or another bot quoting an old marker must not suppress a real transition."""
+    return str((item.get("user") or {}).get("login", "")) == _WATCHER_LOGIN
 
 
 def _is_watch_author(item: dict) -> bool:
