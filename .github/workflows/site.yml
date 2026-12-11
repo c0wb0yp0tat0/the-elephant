@@ -12,6 +12,20 @@ permissions:
   pages: write
   id-token: write
 jobs:
+  probe-root:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'audit/pages-probe-iter29'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch public root without deploying
+        run: |
+          set -eu
+          url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          curl --fail --silent --show-error --location --max-time 30 "$url" -o "$RUNNER_TEMP/root.html" -w 'HTTP=%{http_code}\n'
+          grep -qi '<html' "$RUNNER_TEMP/root.html"
+          printf 'BYTES='; wc -c < "$RUNNER_TEMP/root.html"
+          printf 'SHA256='; sha256sum "$RUNNER_TEMP/root.html" | cut -d' ' -f1
   build:
     if: (github.event_name != 'workflow_run' && (github.ref_name == github.event.repository.default_branch || github.ref_name == 'ops-state')) || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == github.event.repository.default_branch)
     # Job-level, so a workflow_run that the `if` skips never enters the group and cannot replace a pending deploy.
