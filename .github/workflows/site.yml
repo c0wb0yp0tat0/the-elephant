@@ -31,6 +31,11 @@ jobs:
           repository: NousResearch/hermes-agent
           ref: a97930ecec60363a236a436391b7092df86aee40
           path: hermes-agent
+      - uses: actions/checkout@v4
+        with:
+          repository: c0wb0yp0tat0/enforcement-evidence
+          ref: bb547b2ca4955bb559c157e98c9ac496015ec742
+          path: enforcement-evidence
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -41,10 +46,17 @@ jobs:
         run: |
           python3 -m pip install -q -r requirements.txt
           python3 -m pytest proto conversions/54572-fuzzy-guard bot -q --no-header -p no:cacheprovider
+          python3 -m unittest discover -s enforcement-evidence/kit/wasm -p test_xcheck.py -q
+          (cd enforcement-evidence/kit/wasm && python3 xcheck.py --cases --runtime ./wasirun-node)
           python3 - <<'PY'
           import subprocess, yaml
           script = yaml.safe_load(open(".github/workflows/pin-check.yml"))["jobs"]["pins"]["steps"][1]["run"]
           subprocess.run(["bash", "-e", "-c", script], check=True)
+          workflow = yaml.safe_load(open(".github/workflows/backlog-watch.yml"))
+          checkout = next(s for s in workflow["jobs"]["verify"]["steps"]
+                          if s.get("name") == "Instrument kit — enforcement-evidence (pinned ref)")
+          actual = subprocess.check_output(["git", "-C", "enforcement-evidence", "rev-parse", "HEAD"], text=True).strip()
+          assert checkout["with"]["ref"] == actual, "comparator checkout does not match watcher pin"
           PY
   probe-root:
     if: github.event_name == 'workflow_dispatch' && github.ref_name == 'audit/pages-probe-iter29'
