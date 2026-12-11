@@ -10,7 +10,7 @@
     ".gitignore": "1f315584d99257ccd4dd41c6194cef1a52e7e72cbbe50341a27fd99f02812345",
     "LICENSE": "5ad725ef75c1c555a9679e08054ead2162bcf94316a95792f9a06df8a89f1a23",
     "README.md": "c134d7733825e158949934b2b6a506987275363c3ab98ba951b0c7c877bf7bc1",
-    "bot/README.md": "6a0b112ea704ddf6e534e940a7652038e6f65cecd97a004667efc7ecde0f3bfa",
+    "bot/README.md": "b7a2a0552b7237359f8ff417e64febcb091e110b840ff7754c4f67f3b2882aef",
     "bot/backlog_watch.py": "954c54e8c3f3b25c99c4a126257dc9fa405faa4f508a62cc5bbf43534beb5f12",
     "bot/batch_prep.py": "ddcccd6273efc31ccd93ac9e84221f60ef63294a19ebb3b40404d3d60811b9f2",
     "bot/conftest.py": "6b849e3796ffdb3b1c24af1cdf2c05f303d84956f570ed3133efab9931f94c76",

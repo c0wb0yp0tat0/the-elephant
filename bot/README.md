@@ -59,3 +59,9 @@ python3 bot/backlog_watch.py --approve
 - Second run is silent.
 - A forced state change produces exactly one change report; `--replay-events FILE` replays a saved event list through the same path for deterministic tests.
 - Normal scheduled watching does not write upstream; `--approve` is a separate, owner-approved path.
+
+The separate `gate_post.py` publisher refuses missing or malformed measurements.
+Its checkout of the measurement scripts does not yet materialize their
+`map_40_8.py` dependency; use it only when the required scripts and dependencies
+are available together. A valid partial score is recorded as partial, not as
+a complete result.
