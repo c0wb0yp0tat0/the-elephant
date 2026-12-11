@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 import subprocess
 import sys
@@ -1635,6 +1636,54 @@ def test_site_workflow_skips_only_when_the_live_site_already_publishes_the_tip()
     assert ".github.io\" ]" in gate  # a user site (<owner>.github.io) is served from the root, not /<repo>
     assert "tip.txt" in gate and '&& live=$(' in gate and "|| true" not in gate and '!= "${{ steps.tip.outputs.key }}"' in gate  # fetch failure => deploy
     assert "tip.txt" in steps[render]["run"] and "steps.tip.outputs.key" in steps[render]["run"]  # published with the site
+
+
+def _site_gate(tmp_path, event, key, live, curl_rc=0):
+    import yaml
+
+    site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
+    run = next(s for s in site["jobs"]["build"]["steps"] if s.get("id") == "gate")["run"]
+    run = run.replace("${{ github.event_name }}", event).replace("${{ steps.tip.outputs.key }}", key)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    (bin_dir / "curl").write_text(
+        '#!/bin/bash\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; last="$1"; shift; done\n'
+        f'echo "$last" >> "{tmp_path}/urls"\nprintf %s {live!r} > "$out"\nexit {curl_rc}\n', encoding="utf-8")
+    (bin_dir / "curl").chmod(0o755)
+    gh_out = tmp_path / "out"
+    gh_out.write_text("", encoding="utf-8")
+    env = {"PATH": f"{bin_dir}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(gh_out), "RUNNER_TEMP": str(tmp_path), "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1",
+           "GITHUB_REPOSITORY": "alice/the-elephant", "GITHUB_REPOSITORY_OWNER": "alice"}
+    subprocess.run(["bash", "-e", "-c", run], env=env, check=True, capture_output=True)
+    return gh_out.read_text(encoding="utf-8").strip()
+
+
+def test_site_gate_skips_only_a_poll_whose_live_tip_matches(tmp_path):
+    key = "site-abc-def"
+    assert _site_gate(tmp_path, "workflow_run", key, key) == "deploy=false"
+    assert _site_gate(tmp_path, "workflow_run", key, "site-old-tip") == "deploy=true"
+    assert _site_gate(tmp_path, "push", key, key) == "deploy=true"  # pushes and manual runs always deploy
+    assert _site_gate(tmp_path, "workflow_dispatch", key, key) == "deploy=true"
+    assert _site_gate(tmp_path, "workflow_run", key, key, curl_rc=18) == "deploy=true"  # truncated fetch is a failed fetch
+    assert "https://alice.github.io/the-elephant/tip.txt" in (tmp_path / "urls").read_text(encoding="utf-8")
+
+
+def test_site_job_guard_admits_only_trusted_triggers():
+    import yaml
+
+    site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
+    expr = site["jobs"]["build"]["if"]
+
+    def allowed(event, ref="main", conclusion="success", head="main"):
+        ctx = {"github.event_name": event, "github.ref_name": ref, "github.event.repository.default_branch": "main",
+               "github.event.workflow_run.conclusion": conclusion if event == "workflow_run" else "",  # empty outside workflow_run
+               "github.event.workflow_run.head_branch": head if event == "workflow_run" else ""}
+        py = re.sub(r"github(?:\.\w+)+", lambda m: f"ctx[{m.group(0)!r}]", expr).replace("&&", " and ").replace("||", " or ")
+        return eval(py, {"ctx": ctx})  # noqa: S307 - evaluating our own workflow expression in a test
+
+    assert allowed("push") and allowed("workflow_dispatch") and allowed("push", ref="ops-state")
+    assert not allowed("workflow_dispatch", ref="feature/x") and not allowed("push", ref="feature/x")
+    assert allowed("workflow_run") and not allowed("workflow_run", conclusion="failure") and not allowed("workflow_run", head="feature/x")
 
 
 def test_dependency_contract_is_declared_in_requirements_txt_and_used_by_ci():
