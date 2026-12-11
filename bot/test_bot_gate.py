@@ -2158,3 +2158,49 @@ def test_freshness_lookup_failure_never_authorizes_a_stale_deployment(tmp_path):
     result = subprocess.run(["bash", "-e", "-c", fresh["run"]], env=env, capture_output=True, text=True)
     assert result.returncode != 0
     assert "fresh=true" not in out.read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def reload_bw(monkeypatch):
+    import importlib
+
+    def load(repo):
+        for name in ("GITHUB_REPOSITORY", "ELEPHANT_REPOSITORY"):
+            monkeypatch.delenv(name, raising=False)
+        if repo:
+            monkeypatch.setenv("GITHUB_REPOSITORY", repo)
+        return importlib.reload(bw)
+
+    yield load
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
+    importlib.reload(bw)
+
+
+def test_repo_and_owner_follow_the_running_repository_and_default_to_the_maintainer(reload_bw, monkeypatch):
+    mod = reload_bw(None)
+    assert (mod.PRIVATE_REPO, mod.OWNER) == ("c0wb0yp0tat0/the-elephant", "c0wb0yp0tat0")
+
+    mod = reload_bw("someone/the-elephant")
+    assert (mod.PRIVATE_REPO, mod.OWNER, mod._WATCH_REPO) == ("someone/the-elephant",) * 1 + ("someone", "someone/the-elephant")
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append((cmd, kw.get("input")))
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"number": 5}', stderr="")
+
+    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    assert mod.create_issue("b") == 5
+    mod.comment_issue(5, "c")
+    assert calls[0][0][2] == "repos/someone/the-elephant/issues" and json.loads(calls[0][1])["assignees"] == ["someone"]
+    assert calls[1][0][2] == "repos/someone/the-elephant/issues/5/comments"
+    assert all("c0wb0yp0tat0" not in " ".join(c[0]) + (c[1] or "") for c in calls)
+
+
+def test_packet_and_approval_scans_read_the_running_repository(reload_bw, monkeypatch, tmp_path):
+    mod = reload_bw("someone/the-elephant")
+    seen = []
+    monkeypatch.setattr(mod, "_comments_all", lambda repo, number: seen.append(repo) or [])
+    mod.scan_packets(tmp_path / "batch-state.json")
+    mod.parse_packet_comments([{"id": 1, "user": {"login": "c0wb0yp0tat0"}, "body": "x"}])
+    assert set(seen) <= {"someone/the-elephant"}
+    assert mod.parse_packet_comments.__defaults__ == ("someone",)

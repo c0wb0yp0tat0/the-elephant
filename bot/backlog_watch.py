@@ -45,7 +45,10 @@ except ImportError:
     )
 
 UPSTREAM = "NousResearch/hermes-agent"
-PRIVATE_REPO = "c0wb0yp0tat0/the-elephant"
+# The repository this bot runs for: Actions supplies it, so a fork's run addresses the fork. The default is the
+# maintainer's repository, never a collaborator's.
+PRIVATE_REPO = os.environ.get("GITHUB_REPOSITORY") or os.environ.get("ELEPHANT_REPOSITORY") or "c0wb0yp0tat0/the-elephant"
+OWNER = PRIVATE_REPO.partition("/")[0]
 TRACKED = [143379, 141876, 54572, 72269, 116673, 118, 115, 116, 139606, 121543]
 SEARCHES = [
     "repo:NousResearch/hermes-agent is:open label:tool/memory",
@@ -285,7 +288,7 @@ def render_markdown(digest: dict) -> str:
         "",
         "*Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*",
         "",
-        "@c0wb0yp0tat0",
+        f"@{OWNER}",
     ]
     return "\n".join(lines)
 
@@ -378,8 +381,8 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
 
 def create_issue(body: str) -> int:
     out = subprocess.run(
-        ["gh", "api", "repos/c0wb0yp0tat0/the-elephant/issues", "-X", "POST", "--input", "-"],
-        input=json.dumps({"title": "Backlog watch — human review", "body": body, "assignees": ["c0wb0yp0tat0"]}),  # stdin: one argv entry is capped at 128 KiB
+        ["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST", "--input", "-"],
+        input=json.dumps({"title": "Backlog watch — human review", "body": body, "assignees": [OWNER]}),  # stdin: one argv entry is capped at 128 KiB
         capture_output=True, text=True, timeout=90,
     )
     if out.returncode != 0:
@@ -417,7 +420,7 @@ def digest_marker(key: str) -> str:
     return f"<!-- backlog-watch:{key} -->"
 
 
-_WATCH_REPO = "c0wb0yp0tat0/the-elephant"
+_WATCH_REPO = PRIVATE_REPO
 _MARKER_RE = re.compile(r"<!-- backlog-watch:([0-9a-f]{64}) -->")
 
 
@@ -530,7 +533,7 @@ def find_watch_issue() -> int | None:
 
 def comment_issue(number: int, body: str) -> None:
     out = subprocess.run(
-        ["gh", "api", f"repos/c0wb0yp0tat0/the-elephant/issues/{number}/comments", "-X", "POST", "--input", "-"],
+        ["gh", "api", f"repos/{PRIVATE_REPO}/issues/{number}/comments", "-X", "POST", "--input", "-"],
         input=json.dumps({"body": body}),
         capture_output=True, text=True, timeout=90,
     )
@@ -742,11 +745,11 @@ def scan_approvals(
     effective_consumed = set(consumed or ())
     if receipts_dir is not None:
         effective_consumed |= load_committed_approval_ids(receipts_dir)
-    comments = _comments_all("c0wb0yp0tat0/the-elephant", issue_number)
+    comments = _comments_all(PRIVATE_REPO, issue_number)
     approvals = []
     for c in comments:
         user = (c.get("user") or {}).get("login", "")
-        if user != "c0wb0yp0tat0":
+        if user != OWNER:
             continue
         if effective_consumed and c.get("id") in effective_consumed:
             continue
@@ -766,7 +769,7 @@ def scan_approvals(
     return approvals
 
 
-def parse_packet_comments(comments: list[dict], owner: str = "c0wb0yp0tat0") -> list[dict]:
+def parse_packet_comments(comments: list[dict], owner: str = OWNER) -> list[dict]:
     """Pull strict `/packet <issue> approve|stack|hold` commands from owner comments."""
     packets = []
     for c in comments:
@@ -802,7 +805,7 @@ def scan_packets(batch_state_path: Path, consumed: set[int] | None = None) -> li
     effective_consumed = set(consumed or ()) | load_committed_packet_ids(batch_state_path)
     packets = []
     for issue_no in (st.get("batches") or {}):
-        comments = _comments_all("c0wb0yp0tat0/the-elephant", int(issue_no))
+        comments = _comments_all(PRIVATE_REPO, int(issue_no))
         for p in parse_packet_comments(comments):
             if p["comment_id"] in effective_consumed:
                 continue
@@ -1120,7 +1123,7 @@ def main(argv: list[str] | None = None) -> int:
             canonical_status = PACKET_ACTION_TO_STATUS[p["action"]].value
             proc["status"] = canonical_status
             proc["decided_at"] = now
-            proc["decided_by"] = "c0wb0yp0tat0"
+            proc["decided_by"] = OWNER
             prev_ids: set[int] = set()
             existing_cid = proc.get("packet_comment_id")
             if isinstance(existing_cid, int) and not isinstance(existing_cid, bool):
