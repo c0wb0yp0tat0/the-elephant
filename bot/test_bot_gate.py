@@ -943,7 +943,7 @@ def test_render_site_fails_when_nothing_renders(tmp_path, monkeypatch, capsys):
     (ledger / "_ops_state" / "x.md").write_text("# skipped\n", encoding="utf-8")
     out = tmp_path / "_site"
     monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(ledger), "--out", str(out)])
-    assert rs.main() != 0
+    assert rs.main() == 3
     assert "rendered 0 documents" in capsys.readouterr().out
 
 
@@ -955,12 +955,12 @@ def test_render_site_fails_without_root_hub_or_sources(tmp_path, monkeypatch):
     no_hub.mkdir()
     (no_hub / "note.md").write_text("# Note\n", encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(no_hub), "--out", str(out)])
-    assert rs.main() != 0
+    assert rs.main() == 3
     # A stale hub left in the output dir must not satisfy the gate.
     (out).mkdir(exist_ok=True)
     (out / "index.html").write_text("<h1>stale</h1>", encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(no_hub), "--out", str(out)])
-    assert rs.main() != 0
+    assert rs.main() == 3
     # A generated root index in the output must not stand in for the hand-written hub.
     only_dirs = tmp_path / "onlydirs"
     (only_dirs / "empty").mkdir(parents=True)
@@ -971,7 +971,7 @@ def test_render_site_fails_without_root_hub_or_sources(tmp_path, monkeypatch):
 
     monkeypatch.setattr(rs, "render_dir_indexes", fake_indexes)
     monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(only_dirs), "--out", str(out)])
-    assert rs.main() != 0
+    assert rs.main() == 3
 
 
 def test_render_site_accepts_ledger_with_only_a_hand_written_hub(tmp_path, monkeypatch):
@@ -1003,7 +1003,7 @@ def test_authored_index_pages_are_never_overwritten_or_substituted(tmp_path, mon
     md_only.mkdir()
     (md_only / "index.md").write_text("# not a hub\n", encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(md_only), "--out", str(out)])
-    assert rs.main() != 0
+    assert rs.main() == 3
 
 
 def test_site_workflow_stops_before_tip_when_render_fails(tmp_path):
@@ -1650,8 +1650,7 @@ def test_commit_ops_state_reports_add_and_commit_failures_and_backs_off_between_
 
 
 def test_no_issue_flag_never_touches_the_watch_issue(monkeypatch, tmp_path):
-    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"items": {}, "issue_number": None, "baseline_at": None})
-    monkeypatch.setattr(bw, "snapshot", lambda nums: {})
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"issue_number": None, "baseline_at": "2026-01-01"})  # the harness seeds items, so this is the live path
     monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e1"', [{"id": "9", "type": "WatchEvent"}]))
 
     def boom(*a, **k):
@@ -1659,7 +1658,7 @@ def test_no_issue_flag_never_touches_the_watch_issue(monkeypatch, tmp_path):
 
     for name in ("find_watch_issue", "create_issue", "posted_event_ids", "posted_change_fingerprints", "comment_issue"):
         monkeypatch.setattr(bw, name, boom)
-    assert bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue"]) == 0
+    assert bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--no-issue"]) == 0  # the live (non-baseline) path reconciles the issue unless told not to
 
 
 def test_pull_request_with_the_watch_title_is_never_the_watch_issue(monkeypatch):
@@ -1680,6 +1679,17 @@ def test_render_links_keep_live_anchors_and_neutralize_escapes_to_existing_outsi
     assert '<a href="live.html">LIVE</a>' in page  # the live anchor keeps its own closing tag
     assert '<a href="../../outside.html">' not in page and "ESC" in page
     assert '<a href="?q=1">Q</a>' in page  # a query-only target is this page, not a dead file
+
+
+def test_render_nested_anchor_and_directory_named_like_a_page(tmp_path):
+    rs = _load_render_site()
+    out = tmp_path / "site"
+    (out / "d" / "folder.html").mkdir(parents=True)  # a directory with a page-like name must be skipped, not read
+    (out / "live.html").write_text("ok", encoding="utf-8")
+    (out / "p.html").write_text('<a href="gone.html">A<a href="gone2.html">B</a>C</a>', encoding="utf-8")
+    rs.neutralize_dead_links(out)
+    page = (out / "p.html").read_text(encoding="utf-8")
+    assert page.count('class="dead-link"') == 1 and page.count("</span>") == 1  # an anchor inside a dead one must not open a second span
 
 
 def _baseline_main(monkeypatch, tmp_path, committer, *, body=None):
