@@ -23,6 +23,7 @@ conversions/54572-fuzzy-guard/test_hermes_host.py
 .gitignore
 # itself and this file. Everything else (prose, snapshots, ledgers, site
 kernel/engine-manifest.txt
+kernel/historical.sh
 kernel/receipts.json
 kernel/run.sh
 LICENSE

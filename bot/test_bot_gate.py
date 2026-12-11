@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 import re
@@ -34,40 +35,157 @@ def _cmts(*pairs):
     return [{"id": cid, "user": {"login": user}, "body": body} for cid, user, body in pairs]
 
 
+def _publisher_repo(tmp_path):
+    repo = tmp_path / "engine"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    kernel = repo / "kernel"
+    kernel.mkdir()
+    (kernel / "map_40_8.py").write_text("VALUE = 1\n")
+    (kernel / "check-40-8-map.py").write_text("from map_40_8 import VALUE\nassert VALUE == 1\n")
+    for name in gate_post.CHECKERS:
+        header = "LP-loop check — 3/14 edges FIRED" if name == "lp-loop-check.py" else "40/8 composition — 2/40 mechanisms fired"
+        (kernel / name).write_text(f"import sys\nfrom map_40_8 import VALUE\nprint({header!r})\nsys.exit(1)\n")
+    subprocess.run(["git", "-C", str(repo), "add", "kernel"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "checkers"], check=True)
+    return repo
+
+
 def test_publisher_does_not_record_or_post_when_checkers_are_missing(monkeypatch, tmp_path):
     draft = tmp_path / "draft.md"
     draft.write_text("A short draft.\n", encoding="utf-8")
-    monkeypatch.setattr(gate_post, "_resolve_checkers", lambda: {})
+    repo = _publisher_repo(tmp_path)
+    subprocess.run(["git", "-C", str(repo), "rm", "-q", "kernel/map_40_8.py"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "missing map"], check=True)
+    monkeypatch.setattr(gate_post, "ROOT", repo)
     calls = []
     monkeypatch.setattr(gate_post, "kernel_record", lambda *args: calls.append("record"))
-    monkeypatch.setattr(gate_post.subprocess, "run", lambda *args, **kwargs: calls.append("post"))
-    monkeypatch.setattr(sys, "argv", ["gate_post", str(draft), "--repo", "sample/project", "--issue", "1", "--post"])
-    with pytest.raises(RuntimeError, match="missing"):
+    real_run = subprocess.run
+    def safe_run(command, *args, **kwargs):
+        assert command[0] != "gh", "test must never call GitHub"
+        return real_run(command, *args, **kwargs)
+    monkeypatch.setattr(gate_post.subprocess, "run", safe_run)
+    monkeypatch.setattr(sys, "argv", ["gate_post", str(draft), "--repo", "sample/project", "--issue", "1",
+                                     "--ops-ref", "HEAD", "--process-map", str(draft), "--post"])
+    with pytest.raises((RuntimeError, subprocess.CalledProcessError)):
         gate_post.main()
     assert calls == []
 
 
 def test_publisher_rejects_failed_checker_output(monkeypatch, tmp_path):
-    bad = tmp_path / "bad.py"
-    bad.write_text('import sys\nprint("measurement unavailable")\nsys.exit(1)\n', encoding="utf-8")
-    monkeypatch.setattr(gate_post, "_resolve_checkers", lambda: {name: bad for name in gate_post.CHECKERS})
+    repo = _publisher_repo(tmp_path)
+    (repo / "kernel" / gate_post.CHECKERS[0]).write_text('import sys\nprint("measurement unavailable")\nsys.exit(1)\n')
+    subprocess.run(["git", "-C", str(repo), "add", "kernel"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "bad output"], check=True)
+    monkeypatch.setattr(gate_post, "ROOT", repo)
     draft = tmp_path / "draft.md"
     draft.write_text("A short draft.\n", encoding="utf-8")
     with pytest.raises(RuntimeError, match="invalid measurement"):
-        gate_post.measure(draft)
+        gate_post.measure(draft, "HEAD", draft)
 
 
 def test_publisher_accepts_honest_partial_measurements(monkeypatch, tmp_path):
-    checkers = {}
-    for name in gate_post.CHECKERS:
-        path = tmp_path / name
-        header = "LP-loop check — 3/14 edges FIRED" if name == "lp-loop-check.py" else "40/8 composition — 2/40 mechanisms fired"
-        path.write_text(f"import sys\nprint({header!r})\nprint('Verdict: partial')\nsys.exit(1)\n", encoding="utf-8")
-        checkers[name] = path
-    monkeypatch.setattr(gate_post, "_resolve_checkers", lambda: checkers)
+    repo = _publisher_repo(tmp_path)
+    monkeypatch.setattr(gate_post, "ROOT", repo)
     draft = tmp_path / "draft.md"
     draft.write_text("A short draft.\n", encoding="utf-8")
-    assert all(value["exit"] == 1 for value in gate_post.measure(draft).values())
+    measurements, provenance = gate_post.measure(draft, "HEAD", draft)
+    assert all(value["exit"] == 1 for value in measurements.values())
+    assert provenance["ops_commit"] == subprocess.check_output(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    assert set(provenance["inputs"]) == set(gate_post.CHECKERS) | {
+        "map_40_8.py", "check-40-8-map.py", "process-map.md"}
+
+
+def test_publisher_rejects_drifted_map(monkeypatch, tmp_path):
+    repo = _publisher_repo(tmp_path)
+    (repo / "kernel" / "map_40_8.py").write_text("VALUE = 2\n")
+    subprocess.run(["git", "-C", str(repo), "add", "kernel"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "map drift"], check=True)
+    monkeypatch.setattr(gate_post, "ROOT", repo)
+    draft = tmp_path / "draft.md"
+    draft.write_text("draft")
+    with pytest.raises(RuntimeError, match="map"):
+        gate_post.measure(draft, "HEAD", draft)
+
+
+def test_publisher_uses_one_commit_when_ref_moves(monkeypatch, tmp_path):
+    repo = _publisher_repo(tmp_path)
+    old = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    subprocess.run(["git", "-C", str(repo), "branch", "moving", old], check=True)
+    (repo / "kernel" / "map_40_8.py").write_text("VALUE = 2\n")
+    subprocess.run(["git", "-C", str(repo), "add", "kernel"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "next"], check=True)
+    monkeypatch.setattr(gate_post, "ROOT", repo)
+    real_run = subprocess.run
+    reads = []
+    def move_ref(command, *args, **kwargs):
+        if command[:4] == ["git", "-C", str(repo), "show"]:
+            reads.append(command[-1])
+            if len(reads) == 1:
+                real_run(["git", "-C", str(repo), "branch", "-f", "moving", "HEAD"], check=True)
+        return real_run(command, *args, **kwargs)
+    monkeypatch.setattr(gate_post.subprocess, "run", move_ref)
+    draft = tmp_path / "draft.md"
+    draft.write_text("draft")
+    results, provenance = gate_post.measure(draft, "moving", draft)
+    assert provenance["ops_commit"] == old
+    assert all(item.startswith(old + ":kernel/") for item in reads)
+    assert len(reads) == len(gate_post.CHECKERS) + len(gate_post.DEPENDENCIES)
+    assert all(value["exit"] == 1 for value in results.values())
+
+
+def test_publisher_freezes_source_bytes_for_measurement_and_record(monkeypatch, tmp_path):
+    draft = tmp_path / "draft.md"
+    draft.write_text("original\n")
+    seen = {}
+    def measure(snapshot, ref, process_map):
+        draft.write_text("changed\n")
+        seen["measured"] = snapshot.read_bytes()
+        return {}, {"ops_commit": "test", "inputs": {}}
+    def record(snapshot, sha, url, measurements, provenance):
+        seen["recorded"] = snapshot.read_bytes()
+        seen["sha"] = sha
+    monkeypatch.setattr(gate_post, "measure", measure)
+    monkeypatch.setattr(gate_post, "kernel_record", record)
+    monkeypatch.setattr(sys, "argv", ["gate_post", str(draft), "--repo", "sample/project", "--issue", "1"])
+    assert gate_post.main() == 0
+    assert seen["measured"] == seen["recorded"] == b"original\n"
+    assert seen["sha"] == hashlib.sha256(b"original\n").hexdigest()
+
+
+def test_pin_generator_preserves_existing_history(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    kernel = tmp_path / "kernel"
+    kernel.mkdir()
+    shutil.copyfile(root / "kernel" / "run.sh", kernel / "run.sh")
+    (kernel / "engine-manifest.txt").write_text(
+        "kernel/run.sh\nkernel/engine-manifest.txt\nkernel/receipts.json\n")
+    sentinels = [kernel / "elephant-ledger.db", kernel / "elephant-ceg.json",
+                 kernel / "elephant-decisions.json"]
+    for path in sentinels:
+        path.write_bytes(b"existing history")
+    subprocess.run(["sh", str(kernel / "run.sh")], check=True, capture_output=True)
+    assert all(path.read_bytes() == b"existing history" for path in sentinels)
+    receipts = json.loads((kernel / "receipts.json").read_text())
+    assert receipts["files"] == {"kernel/run.sh": hashlib.sha256((kernel / "run.sh").read_bytes()).hexdigest()}
+
+
+def test_historical_rebuild_refuses_existing_output(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "kernel" / "historical.sh"
+    existing = tmp_path / "existing"
+    existing.mkdir()
+    sentinel = existing / "elephant-ledger.db"
+    sentinel.write_bytes(b"preserve")
+    result = subprocess.run(["sh", str(script), str(existing)], capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "must not already exist" in result.stderr
+    assert sentinel.read_bytes() == b"preserve"
 
 
 def _setup_offline_main(
@@ -156,7 +274,7 @@ def test_packet_scan_consumed_ids_filtered(monkeypatch, tmp_path):
     st.write_text(json.dumps({"batches": {"9": {"packets": [54572]}}}), encoding="utf-8")
     monkeypatch.setattr(bw, "_comments_all", lambda repo, number: _cmts((77, "c0wb0yp0tat0", "/packet 54572 approve")))
     assert bw.scan_packets(st, set()) == [
-        {"number": 54572, "action": "approve", "comment_id": 77, "batch_issue": 9}
+        {"number": 54572, "action": "approve", "comment_id": 77, "batch_issue": 9, "command_index": 0}
     ]
     assert bw.scan_packets(st, {77}) == []
 
@@ -213,6 +331,89 @@ def test_packet_cold_retry_reconciles_each_command_without_receipt(monkeypatch, 
     assert len(list(env["receipts_dir"].glob("packet-confirmation-*.json"))) == 2
     processed = json.loads(env["batch_state_path"].read_text())["processed"]
     assert processed["54572"]["status"] == "approved" and processed["72269"]["status"] == "hold"
+
+
+def test_packet_partial_batch_state_does_not_hide_unfinished_command(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 approve\n/packet 72269 hold"))}
+    batch = {"batches": {"9": {"packets": [54572, 72269]}},
+             "processed": {"54572": {"status": "approved", "packet_comment_id": 911,
+                                      "packet_comment_ids": [911]}}}
+    first = bw.packet_confirmation_body({"number": 54572, "action": "approve", "comment_id": 911}, "approved")
+    comments[9].append({"id": 1000, "user": {"login": "github-actions[bot]"}, "body": first})
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments, batch_state=batch)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    assert _run_main(args) == 0
+    processed = json.loads(env["batch_state_path"].read_text())["processed"]
+    assert processed["54572"]["status"] == "approved"
+    assert processed["72269"]["status"] == "hold"
+    assert len(env["posted_private"]) == 1 and "/packet 72269 hold" in env["posted_private"][0][1]
+
+
+def test_packet_repeated_target_commands_recover_independently(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 hold\n/packet 54572 approve"))}
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments,
+                              batch_state={"batches": {"9": {"packets": [54572]}}, "processed": {}})
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    def post(number, body):
+        env["posted_private"].append((number, body))
+        if len(env["posted_private"]) == 2:
+            raise RuntimeError("interrupted")
+    monkeypatch.setattr(bw, "comment_issue", post)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        _run_main(args)
+    comments[9].extend({"id": 1000 + i, "user": {"login": "github-actions[bot]"}, "body": body}
+                       for i, (_, body) in enumerate(env["posted_private"]))
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: env["posted_private"].append((num, body)))
+    assert _run_main(args) == 0
+    row = json.loads(env["batch_state_path"].read_text())["processed"]["54572"]
+    assert row["status"] == "approved"
+    assert row["packet_command_ids"] == ["9:911:0:54572", "9:911:1:54572"]
+    assert len(env["posted_private"]) == 2
+    assert _run_main(args) == 0
+    assert len(env["posted_private"]) == 2
+
+
+def test_packet_ambiguous_legacy_commands_fail_without_posting(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 hold\n/packet 54572 approve"))}
+    batch = {"batches": {"9": {"packets": [54572]}},
+             "processed": {"54572": {"status": "hold", "packet_comment_id": 911, "packet_comment_ids": [911]}}}
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments, batch_state=batch)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    with pytest.raises(RuntimeError, match="ambiguous legacy"):
+        _run_main(args)
+    assert env["posted_private"] == []
+
+
+def test_packet_old_marked_confirmation_is_recovered_when_unique(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 approve"))}
+    old = bw.packet_confirmation_body({"number": 54572, "action": "approve", "comment_id": 911}, "approved")
+    comments[9].append({"id": 1000, "user": {"login": "github-actions[bot]"}, "body": old})
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments,
+                              batch_state={"batches": {"9": {"packets": [54572]}}, "processed": {}})
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    assert _run_main(args) == 0
+    assert env["posted_private"] == []
+    row = json.loads(env["batch_state_path"].read_text())["processed"]["54572"]
+    assert row["packet_command_ids"] == ["9:911:0:54572"]
+
+
+def test_packet_late_recovery_preserves_newer_status(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 hold\n/packet 72269 stack"),
+                         (912, "c0wb0yp0tat0", "/packet 72269 approve"))}
+    batch = {"batches": {"9": {"packets": [54572, 72269]}},
+             "processed": {"54572": {"status": "hold", "packet_comment_id": 911, "packet_comment_ids": [911]},
+                           "72269": {"status": "approved", "packet_comment_id": 912, "packet_comment_ids": [912]}}}
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments, batch_state=batch)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    assert _run_main(args) == 0
+    row = json.loads(env["batch_state_path"].read_text())["processed"]["72269"]
+    assert row["status"] == "approved" and row["packet_comment_id"] == 912
+    assert "9:911:1:72269" in row["packet_command_ids"]
 
 
 def test_packet_confirmation_rejects_another_authors_copy(monkeypatch):
@@ -494,7 +695,7 @@ def test_packet_decision_writes_canonical_status(monkeypatch, tmp_path):
     assert bst["processed"]["54572"]["packet_comment_id"] == 99
     assert bst["processed"]["54572"]["packet_comment_ids"] == [99]
     assert env["posted_private"] == [
-        (9, "✅ `/packet 54572 approve` — recorded (status: **approved**).\n\n<!-- packet-confirmation:99:54572:approve -->")
+        (9, "✅ `/packet 54572 approve` — recorded (status: **approved**).\n\n<!-- packet-confirmation:99:54572:approve:0 -->")
     ]
 
 
@@ -584,7 +785,7 @@ def test_main_approve_skips_leg_b_under_repo_only_env_and_runs_packet_and_saves_
     assert 301 in saved.get("consumed_packet_ids", [])
     bst = json.loads(env["batch_state_path"].read_text(encoding="utf-8"))
     assert bst["processed"]["54572"]["status"] == "stack"
-    assert env["posted_private"] == [(9, "✅ `/packet 54572 stack` — recorded (status: **stack**).\n\n<!-- packet-confirmation:301:54572:stack -->")]
+    assert env["posted_private"] == [(9, "✅ `/packet 54572 stack` — recorded (status: **stack**).\n\n<!-- packet-confirmation:301:54572:stack:0 -->")]
 
 
 def test_main_approve_403_credential_error_cleans_wal_runs_packet_and_saves_state(
@@ -630,7 +831,7 @@ def test_main_approve_403_credential_error_cleans_wal_runs_packet_and_saves_stat
     assert saved.get("consumed_packet_ids") == [302]
     bst = json.loads(env["batch_state_path"].read_text(encoding="utf-8"))
     assert bst["processed"]["54572"]["status"] == "hold"
-    assert env["posted_private"] == [(9, "✅ `/packet 54572 hold` — recorded (status: **hold**).\n\n<!-- packet-confirmation:302:54572:hold -->")]
+    assert env["posted_private"] == [(9, "✅ `/packet 54572 hold` — recorded (status: **hold**).\n\n<!-- packet-confirmation:302:54572:hold:0 -->")]
 
 
 def test_write_ahead_written_before_post_and_updated_on_success(monkeypatch, tmp_path):
@@ -800,7 +1001,7 @@ def test_packets_flag_runs_only_repo_local_gate_with_zero_upstream_path(monkeypa
     bst = json.loads(env["batch_state_path"].read_text(encoding="utf-8"))
     assert bst["processed"]["54572"]["status"] == "approved"
     assert bst["processed"]["54572"]["packet_comment_ids"] == [902]
-    assert env["posted_private"] == [(9, "✅ `/packet 54572 approve` — recorded (status: **approved**).\n\n<!-- packet-confirmation:902:54572:approve -->")]
+    assert env["posted_private"] == [(9, "✅ `/packet 54572 approve` — recorded (status: **approved**).\n\n<!-- packet-confirmation:902:54572:approve:0 -->")]
 
 
 def test_deleted_state_json_packets_replay_emits_zero_duplicate_comments(monkeypatch, tmp_path):

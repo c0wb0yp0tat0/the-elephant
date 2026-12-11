@@ -799,16 +799,35 @@ def parse_packet_comments(comments: list[dict], owner: str = OWNER) -> list[dict
 
 
 def packet_confirmation_body(packet: dict, canonical_status: str) -> str:
+    suffix = f":{packet['command_index']}" if "command_index" in packet else ""
     return (f"✅ `/packet {packet['number']} {packet['action']}` — recorded (status: **{canonical_status}**)."
-            f"\n\n<!-- packet-confirmation:{packet['comment_id']}:{packet['number']}:{packet['action']} -->")
+            f"\n\n<!-- packet-confirmation:{packet['comment_id']}:{packet['number']}:{packet['action']}{suffix} -->")
 
 
-def packet_receipt_path(batch_issue: int, comment_id: int, number: int, action: str) -> Path:
-    return ROOT / "bot" / "receipts" / f"packet-confirmation-{batch_issue}-{comment_id}-{number}-{action}.json"
+def packet_identity(packet: dict) -> str:
+    return f"{packet['batch_issue']}:{packet['comment_id']}:{packet['command_index']}:{packet['number']}"
 
 
-def packet_confirmation_exists(batch_issue: int, body: str) -> bool:
-    return any(_is_watch_author(c) and (c.get("body") or "") == body for c in _comments_all(PRIVATE_REPO, batch_issue))
+def packet_receipt_path(batch_issue: int, comment_id: int, number: int, action: str, index: int) -> Path:
+    return ROOT / "bot" / "receipts" / f"packet-confirmation-{batch_issue}-{comment_id}-{number}-{action}-{index}.json"
+
+
+def packet_confirmation_exists(batch_issue: int, body: str, packet: dict | None = None) -> bool:
+    comments = _comments_all(PRIVATE_REPO, batch_issue)
+    if any(_is_watch_author(c) and (c.get("body") or "") == body for c in comments):
+        return True
+    if packet is None:
+        return False
+    old_packet = {k: v for k, v in packet.items() if k != "command_index"}
+    old_body = packet_confirmation_body(old_packet, PACKET_ACTION_TO_STATUS[packet["action"]].value)
+    if not any(_is_watch_author(c) and (c.get("body") or "") == old_body for c in comments):
+        return False
+    source = next((c for c in comments if c.get("id") == packet["comment_id"]), None)
+    matching = [p for p in parse_packet_comments([source] if source else [])
+                if p["number"] == packet["number"] and p["action"] == packet["action"]]
+    if len(matching) != 1:
+        raise RuntimeError(f"ambiguous legacy packet confirmation for comment {packet['comment_id']}")
+    return True
 
 
 def scan_packets(batch_state_path: Path, consumed: set[int] | None = None) -> list[dict]:
@@ -816,16 +835,29 @@ def scan_packets(batch_state_path: Path, consumed: set[int] | None = None) -> li
     if not batch_state_path.exists():
         return []
     st = json.loads(batch_state_path.read_text(encoding="utf-8"))
-    effective_consumed = set(consumed or ()) | load_committed_packet_ids(batch_state_path)
     packets = []
     for issue_no in (st.get("batches") or {}):
         comments = _comments_all(PRIVATE_REPO, int(issue_no))
-        for p in parse_packet_comments(comments):
-            if p["comment_id"] in effective_consumed:
-                continue
-            p["batch_issue"] = int(issue_no)
-            packets.append(p)
-    return packets
+        for comment in comments:
+            commands = parse_packet_comments([comment])
+            for index, p in enumerate(commands):
+                p.update(batch_issue=int(issue_no), command_index=index)
+                row = (st.get("processed") or {}).get(str(p["number"]), {})
+                if packet_identity(p) in row.get("packet_command_ids", []):
+                    continue
+                legacy = row.get("legacy_packet_comment_ids")
+                if legacy is None:
+                    legacy = list(row.get("packet_comment_ids", []))
+                    if row.get("packet_comment_id") is not None:
+                        legacy.append(row["packet_comment_id"])
+                if p["comment_id"] in legacy:
+                    if sum(cmd["number"] == p["number"] for cmd in commands) != 1:
+                        raise RuntimeError(f"ambiguous legacy packet commands for comment {p['comment_id']}")
+                    continue
+                if len(commands) == 1 and p["comment_id"] in (consumed or ()):
+                    continue
+                packets.append(p)
+    return sorted(packets, key=lambda p: (p["comment_id"], p["command_index"], p["batch_issue"]))
 
 
 def post_upstream_comment(number: int, body: str) -> dict:
@@ -1155,9 +1187,6 @@ def main(argv: list[str] | None = None) -> int:
             key = str(p["number"])
             proc = bst.setdefault("processed", {}).setdefault(key, {})
             canonical_status = PACKET_ACTION_TO_STATUS[p["action"]].value
-            proc["status"] = canonical_status
-            proc["decided_at"] = now
-            proc["decided_by"] = OWNER
             prev_ids: set[int] = set()
             existing_cid = proc.get("packet_comment_id")
             if isinstance(existing_cid, int) and not isinstance(existing_cid, bool):
@@ -1167,41 +1196,25 @@ def main(argv: list[str] | None = None) -> int:
                 prev_ids.update(
                     item for item in existing_cids if isinstance(item, int) and not isinstance(item, bool)
                 )
-            if isinstance(p["comment_id"], int) and not isinstance(p["comment_id"], bool):
-                prev_ids.add(p["comment_id"])
-            proc["packet_comment_id"] = p["comment_id"]
-            proc["packet_comment_ids"] = sorted(prev_ids)
             body = packet_confirmation_body(p, canonical_status)
-            receipt = packet_receipt_path(p["batch_issue"], p["comment_id"], p["number"], p["action"])
-            pending = False
-            if receipt.exists():
-                try:
-                    pending = json.loads(receipt.read_text(encoding="utf-8")).get("status") == "pending"
-                except (OSError, json.JSONDecodeError):
-                    pending = False
-            if packet_confirmation_exists(p["batch_issue"], body):
-                # Crash-after-post: the confirmation is already visible upstream.
-                # Promote without re-posting, then persist the durable ids.
-                write_json(receipt, {"status": "posted", "batch_issue": p["batch_issue"],
-                                     "packet_comment_id": p["comment_id"],
-                                     "body_sha256": hashlib.sha256(body.encode()).hexdigest()})
-                write_json(batch_state_path, bst)
-                print(f"[packet #{p['number']}] {p['action']} ({canonical_status}) recorded (comment {p['comment_id']})")
-                consumed_packets.add(p["comment_id"])
-                continue
-            # Fresh or reconciliation-retry: the confirmation is not visible
-            # upstream yet, so a pending receipt means the post never landed —
-            # retry it. Durable ids are persisted only after the confirmation
-            # posts or is observed (write-after-confirm, F4).
-            if not pending:
-                write_json(receipt, {"status": "pending", "batch_issue": p["batch_issue"],
-                                     "packet_comment_id": p["comment_id"],
-                                     "body_sha256": hashlib.sha256(body.encode()).hexdigest()})
-            comment_issue(p["batch_issue"], body)
+            receipt = packet_receipt_path(p["batch_issue"], p["comment_id"], p["number"], p["action"],
+                                          p["command_index"])
+            receipt_data = {"batch_issue": p["batch_issue"], "packet_comment_id": p["comment_id"],
+                            "command_id": packet_identity(p),
+                            "body_sha256": hashlib.sha256(body.encode()).hexdigest()}
+            if not packet_confirmation_exists(p["batch_issue"], body, p):
+                write_json(receipt, dict(receipt_data, status="pending"))
+                comment_issue(p["batch_issue"], body)
+            write_json(receipt, dict(receipt_data, status="posted"))
+            proc.setdefault("legacy_packet_comment_ids", sorted(prev_ids) if "packet_command_ids" not in proc else [])
+            proc["packet_command_ids"] = sorted(set(proc.get("packet_command_ids", [])) | {packet_identity(p)})
+            previous = (proc.get("packet_comment_id", -1), proc.get("packet_command_index", -1))
+            if (p["comment_id"], p["command_index"]) >= previous:
+                proc.update(status=canonical_status, decided_at=now, decided_by=OWNER,
+                            packet_comment_id=p["comment_id"], packet_command_index=p["command_index"])
+            prev_ids.add(p["comment_id"])
+            proc["packet_comment_ids"] = sorted(prev_ids)
             write_json(batch_state_path, bst)
-            write_json(receipt, {"status": "posted", "batch_issue": p["batch_issue"],
-                                 "packet_comment_id": p["comment_id"],
-                                 "body_sha256": hashlib.sha256(body.encode()).hexdigest()})
             print(f"[packet #{p['number']}] {p['action']} ({canonical_status}) recorded (comment {p['comment_id']})")
             consumed_packets.add(p["comment_id"])
         state["consumed_packet_ids"] = sorted(consumed_packets)

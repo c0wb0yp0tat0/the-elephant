@@ -22,7 +22,10 @@ currently powering a human-gated backlog-triage loop for `NousResearch/hermes-ag
 - `bot/` — the triage loop: `backlog_watch.py` (ETag polling, human-gate digest),
   `batch_prep.py` (packet generation), `record_digest.py` (kernel receipts),
   `gate_post.py` (pre-post 40/8 + kernel gate for hand comments).
-- `kernel/run.sh` — byte-pin manifest generator (L1–L3 code manifests only) + ARK validation.
+- `sh kernel/run.sh` — byte-pin manifest generator; it does not rebuild or delete ledgers.
+- `sh kernel/historical.sh NEW_OUTPUT_DIR` — legacy historical reconstruction in a new,
+  isolated directory. It uses the legacy local inputs, not an immutable ops-state
+  snapshot; its output requires independent verification and can be incomplete.
 
 ## Gates
 

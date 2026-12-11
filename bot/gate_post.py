@@ -22,6 +22,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 ARK = os.environ.get("ARK", "academic-research-kernel")
@@ -29,52 +30,49 @@ MAP = os.environ.get(
     "ELEPHANT_PROCESS_MAP",
     str(ROOT.parent.parent / "drop" / "rfc143379-20261125-reply-stage" / "PROCESS-MAP-20261206.md"),
 )
-# The 40/8 checkers live on ops-state (the razor moved them off main);
-# materialize them per-run from the ops-state ref, falling back to the local
-# checkout when the ref is unavailable (offline rig).
 CHECKERS = ["40-8-reply-check.py", "40-8-reply-strict.py", "lp-loop-check.py"]
-MEASURE_DIR = Path(os.environ.get("ELEPHANT_MEASURE_DIR", str(Path("/tmp/neg-check/measures"))))
+DEPENDENCIES = ["map_40_8.py", "check-40-8-map.py"]
 
 
-def _resolve_checkers() -> dict:
-    available = {}
-    MEASURE_DIR.mkdir(parents=True, exist_ok=True)
-    for name in CHECKERS:
-        local = ROOT / "kernel" / name
-        if local.exists():
-            available[name] = local
-            continue
-        out = subprocess.run(
-            ["git", "-C", str(ROOT), "show", f"origin/ops-state:kernel/{name}"],
-            capture_output=True, text=True, timeout=60)
-        if out.returncode == 0:
-            target = MEASURE_DIR / name
-            target.write_text(out.stdout, encoding="utf-8")
-            available[name] = target
-    return available
+def measure(comment_path: Path, ops_ref: str, process_map: Path) -> tuple[dict, dict]:
+    commit = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "--verify", "--end-of-options", f"{ops_ref}^{{commit}}"],
+        capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+    inputs = {}
+    with tempfile.TemporaryDirectory(prefix="elephant-measure-") as temp:
+        directory = Path(temp)
+        for name in [*DEPENDENCIES, *CHECKERS]:
+            result = subprocess.run(
+                ["git", "-C", str(ROOT), "show", f"{commit}:kernel/{name}"],
+                capture_output=True, check=True, timeout=60)
+            (directory / name).write_bytes(result.stdout)
+            inputs[name] = hashlib.sha256(result.stdout).hexdigest()
+        map_bytes = process_map.read_bytes()
+        map_path = directory / "process-map.md"
+        map_path.write_bytes(map_bytes)
+        inputs["process-map.md"] = hashlib.sha256(map_bytes).hexdigest()
+        env = dict(os.environ, ELEPHANT_REPLY=str(comment_path), ELEPHANT_PROCESS_MAP=str(map_path))
+        validator = subprocess.run([sys.executable, str(directory / "check-40-8-map.py")],
+                                   capture_output=True, text=True, env=env, timeout=120)
+        if validator.returncode != 0:
+            raise RuntimeError(f"map validation failed: {(validator.stderr or validator.stdout).strip()[:300]}")
+        out = {}
+        for name in CHECKERS:
+            r = subprocess.run([sys.executable, str(directory / name)], capture_output=True, env=env, timeout=120)
+            stdout = r.stdout.decode("utf-8")
+            stderr = r.stderr.decode("utf-8")
+            expected = 14 if name == "lp-loop-check.py" else 40
+            match = re.search(r"^(?:40/8 composition[^\n]*?|LP-loop check) — (\d+)/(\d+) ", stdout, re.M)
+            if (r.returncode not in (0, 1) or not match or int(match[2]) != expected
+                    or int(match[1]) > expected or (r.returncode == 0) != (int(match[1]) == expected)):
+                raise RuntimeError(f"{name}: invalid measurement (exit {r.returncode}): {(stderr or stdout).strip()[:300]}")
+            lines = (stdout or stderr).strip().splitlines()
+            out[name] = {"exit": r.returncode, "signal": lines[-1] if lines else "",
+                         "stdout_sha256": hashlib.sha256(r.stdout).hexdigest()}
+    return out, {"ops_commit": commit, "inputs": inputs}
 
 
-def measure(comment_path: Path) -> dict:
-    env = dict(os.environ, ELEPHANT_REPLY=str(comment_path), ELEPHANT_PROCESS_MAP=str(MAP))
-    out = {}
-    checkers = _resolve_checkers()
-    missing = set(CHECKERS) - set(checkers)
-    if missing:
-        raise RuntimeError(f"missing measurement checkers: {', '.join(sorted(missing))}")
-    for name in CHECKERS:
-        script = checkers[name]
-        r = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, env=env, timeout=120)
-        expected = 14 if name == "lp-loop-check.py" else 40
-        match = re.search(r"^(?:40/8 composition[^\n]*?|LP-loop check) — (\d+)/(\d+) ", r.stdout, re.M)
-        if (r.returncode not in (0, 1) or not match or int(match[2]) != expected
-                or int(match[1]) > expected or (r.returncode == 0) != (int(match[1]) == expected)):
-            raise RuntimeError(f"{name}: invalid measurement (exit {r.returncode}): {(r.stderr or r.stdout).strip()[:300]}")
-        line = (r.stdout or r.stderr).strip().splitlines()
-        out[name] = {"exit": r.returncode, "signal": line[-1] if line else ""}
-    return out
-
-
-def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict) -> None:
+def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict, provenance: dict) -> None:
     db = ROOT / "bot" / "ledger.db"
     short = sha[:12]
     # Record ids are scoped by target thread: the same body posted to two
@@ -83,7 +81,8 @@ def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict) ->
     scope = f"i{url.rstrip('/').split('/')[-1]}" if "issues/" in url else "x"
     payload = json.dumps({"expression": "sha256 of the comment body", "result": sha,
                           "verified": True, "backend": "sha256sum",
-                          "inputs": {k: f"{v['exit']}: {v['signal']}" for k, v in measurements.items()}})
+                          "inputs": {"measurement": json.dumps(measurements, sort_keys=True),
+                                     "provenance": json.dumps(provenance, sort_keys=True)}})
     def run(*a):
         subprocess.run([ARK, "ledger", "--db", str(db), *a], check=True, capture_output=True, text=True, timeout=180)
     try:
@@ -114,18 +113,23 @@ def main() -> int:
     ap.add_argument("--repo", required=True)
     ap.add_argument("--issue", required=True)
     ap.add_argument("--post", action="store_true", help="post after measure + record (default: measure only)")
+    ap.add_argument("--ops-ref", default="origin/ops-state")
+    ap.add_argument("--process-map", type=Path, default=Path(MAP))
     args = ap.parse_args()
 
-    body = args.comment.read_text(encoding="utf-8")
-    sha = hashlib.sha256(body.encode()).hexdigest()
+    body_bytes = args.comment.read_bytes()
+    body = body_bytes.decode("utf-8")
+    sha = hashlib.sha256(body_bytes).hexdigest()
     url = f"https://github.com/{args.repo}/issues/{args.issue}"
 
-    measurements = measure(args.comment)
-    print("=== 40/8 measurement (as-is, not chanced) ===")
-    for name, m in measurements.items():
-        print(f"{name:12s} exit={m['exit']} :: {m['signal']}")
-
-    kernel_record(args.comment, sha, url, measurements)
+    with tempfile.TemporaryDirectory(prefix="elephant-comment-") as temp:
+        snapshot = Path(temp) / "comment.md"
+        snapshot.write_bytes(body_bytes)
+        measurements, provenance = measure(snapshot, args.ops_ref, args.process_map)
+        print("=== 40/8 measurement (as-is, not chanced) ===")
+        for name, m in measurements.items():
+            print(f"{name:12s} exit={m['exit']} :: {m['signal']}")
+        kernel_record(snapshot, sha, url, measurements, provenance)
     if args.post:
         out = subprocess.run(
             ["gh", "api", f"repos/{args.repo}/issues/{args.issue}/comments", "-X", "POST",
