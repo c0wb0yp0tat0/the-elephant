@@ -324,6 +324,16 @@ def create_issue(body: str) -> int:
     return json.loads(out.stdout)["number"]
 
 
+_GITHUB_BODY_LIMIT = 60000  # the API rejects bodies over 65,536 characters, which would fail every retry
+
+
+def fit_for_github(body: str, report_path: Path) -> str:
+    if len(body) <= _GITHUB_BODY_LIMIT:
+        return body
+    note = f"\n\n_Truncated to fit GitHub's comment limit; the full digest is in `{report_path.name}` under bot/reports._"
+    return body[:_GITHUB_BODY_LIMIT - len(note)] + note
+
+
 def digest_dedupe_sha(digest: dict, items: dict | None = None) -> str:
     """Hash of what actually changed. Timestamps and receipts (pytest elapsed time etc.) vary per run and must not defeat dedupe."""
     stable = {
@@ -879,6 +889,7 @@ def main(argv: list[str] | None = None) -> int:
             fresh_ids = {str(c["event_id"]) for c in changes if c.get("event_id") is not None}
             event_ids = sorted(announced | fresh_ids, key=lambda i: (len(i), i))[-200:]  # cumulative, so replay order cannot resurrect an old event
             fingerprints = sorted(change_fingerprint(c) for c in changes if c.get("type") != "activity")
+            body = fit_for_github(body, report_path)
             marked = f"{body}\n\n{digest_marker(key)}\n" + (f"<!-- backlog-watch-changes:{','.join(fingerprints)} -->\n" if fingerprints else "") + (f"{events_marker(event_ids)}\n" if event_ids else "")
             if state.get("issue_number") is None:
                 state["issue_number"] = find_watch_issue()

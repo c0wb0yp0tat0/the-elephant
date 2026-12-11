@@ -1311,3 +1311,9 @@ def test_lost_state_with_no_issue_number_reconciles_before_filtering_announced_e
     _run_main(["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")])
     latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
     assert [c["event_id"] for c in latest["changes"]] == ["e2"]
+
+
+def test_oversized_digest_is_truncated_below_the_github_comment_limit():
+    body = bw.fit_for_github("&lt;" * 40000, Path("watch-1.md"))
+    assert len(body) <= 60000 and "watch-1.md" in body
+    assert bw.fit_for_github("short", Path("w.md")) == "short"
