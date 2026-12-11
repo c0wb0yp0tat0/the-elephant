@@ -2529,6 +2529,167 @@ def test_a_directory_named_index_html_fails_the_render_instead_of_dropping_the_l
         rs.render_dir_indexes(ledger, out)
 
 
+def test_commit_ops_state_aborts_rebase_and_restores_clean_head_on_conflict(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(other)], check=True)
+    receipt_rel = "bot/receipts/upstream-write-54572-approval-42.json"
+    (other / receipt_rel).parent.mkdir(parents=True, exist_ok=True)
+    (other / receipt_rel).write_text('{"approval_comment_id": 42, "status": "posted"}\n', encoding="utf-8")
+    _git(other, "add", receipt_rel)
+    _git(other, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "remote posted")
+    _git(other, "push", "-q", "origin", "ops-state")
+
+    local_receipt = root / receipt_rel
+    local_receipt.parent.mkdir(parents=True, exist_ok=True)
+    local_receipt.write_text('{"approval_comment_id": 42, "status": "pending"}\n', encoding="utf-8")
+    ops = root / "_ops_state"
+    orig_head = _git(ops, "rev-parse", "HEAD").strip()
+
+    assert bw._commit_ops_state(root, approval_receipt=local_receipt, retries=2, sleep=lambda _: None) is False
+    assert not (ops / ".git" / "rebase-merge").exists()
+    assert not (ops / ".git" / "rebase-apply").exists()
+    assert _git(ops, "status", "--porcelain", "--untracked-files=all") == ""
+    assert _git(ops, "rev-parse", "HEAD").strip() == orig_head
+
+    # Also verify TimeoutExpired during pull/push rolls back the local approval commit cleanly.
+    real_run = subprocess.run
+    def timeout_on_pull(cmd, **kw):
+        if "pull" in cmd:
+            raise subprocess.TimeoutExpired(cmd, 120)
+        return real_run(cmd, **kw)
+    local_receipt2 = root / "bot/receipts/upstream-write-54572-approval-43.json"
+    local_receipt2.write_text('{"approval_comment_id": 43, "status": "pending"}\n', encoding="utf-8")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(subprocess, "run", timeout_on_pull)
+        assert bw._commit_ops_state(root, approval_receipt=local_receipt2, retries=1, sleep=lambda _: None) is False
+    assert _git(ops, "status", "--porcelain", "--untracked-files=all") == ""
+    assert _git(ops, "rev-parse", "HEAD").strip() == orig_head
+
+
+def test_workflow_sync_reconciles_remote_receipts_and_commit_retries_rebase_failure(tmp_path):
+    import yaml
+
+    origin, root = _ops_fixture(tmp_path)
+    receipt_rel = "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(root / receipt_rel, {"approval_comment_id": 10, "status": "pending"})
+    assert bw._commit_ops_state(root)
+
+    bw.write_json(root / receipt_rel, {"approval_comment_id": 10, "status": "denied"})
+    workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/backlog-watch.yml").read_text())
+    steps = workflow["jobs"]["watch"]["steps"]
+    sync_script = next(s["run"] for s in steps if s.get("name", "").startswith("Sync ledger artifacts"))
+    commit_script = next(s["run"] for s in steps if s.get("name", "").startswith("Commit ledger to ops-state"))
+
+    env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1] / "bot"))
+    subprocess.run(["bash", "-e", "-c", sync_script], cwd=root, env=env, check=True)
+    synced = json.loads((root / "_ops_state" / receipt_rel).read_text(encoding="utf-8"))
+    assert synced["status"] == "pending", "workflow sync must not overwrite remote pending receipt with stale denial"
+
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(other)], check=True)
+    (other / "bot" / "state.json").write_text('{"conflict": "remote"}\n', encoding="utf-8")
+    _git(other, "add", "bot/state.json")
+    _git(other, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "remote conflict")
+    _git(other, "push", "-q", "origin", "ops-state")
+    (root / "_ops_state" / "bot" / "state.json").write_text('{"conflict": "local"}\n', encoding="utf-8")
+    fast_script = commit_script.replace("sleep $((attempt * 3))", "true")
+    proc = subprocess.run(["bash", "-c", fast_script], cwd=root, capture_output=True, text=True)
+    assert proc.returncode != 0
+    assert "retrying after rebase" in proc.stderr
+    assert "failed after 3" in proc.stderr
+    assert not (root / "_ops_state" / ".git" / "rebase-merge").exists()
+
+
+def test_find_watch_issue_rejects_malformed_and_repeated_pages(monkeypatch):
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, '{"message":"err"}', ""))
+    with pytest.raises(RuntimeError, match="expected a JSON list"):
+        bw.find_watch_issue()
+
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, '[{"number": true}]', ""))
+    with pytest.raises(RuntimeError, match="invalid issue number"):
+        bw.find_watch_issue()
+
+    page = [{"number": i, "title": "other", "user": {"login": "someone"}} for i in range(1, 101)]
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps(page), ""))
+    with pytest.raises(RuntimeError, match="repeated an earlier page"):
+        bw.find_watch_issue()
+
+
+def test_post_upstream_comment_uses_json_stdin(monkeypatch):
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen["cmd"] = cmd
+        seen["input"] = kw.get("input")
+        return subprocess.CompletedProcess(
+            cmd, 0, stdout=json.dumps({"id": 7, "html_url": "https://example.invalid/7", "created_at": "2026-12-06T00:00:00Z"}), stderr=""
+        )
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    res = bw.post_upstream_comment(54572, "hello body")
+    assert res["id"] == 7
+    assert "--input" in seen["cmd"] and "-" in seen["cmd"]
+    assert not any(str(arg).startswith("body=") for arg in seen["cmd"])
+    assert json.loads(seen["input"]) == {"body": "hello body"}
+
+
+def test_verify_uses_sys_executable_and_handles_timeout(monkeypatch, tmp_path):
+    monkeypatch.setattr(bw, "ROOT", tmp_path)
+    seen_cmds = []
+
+    def fake_run(cmd, **kw):
+        seen_cmds.append(cmd)
+        raise subprocess.TimeoutExpired(cmd, 300)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    receipts = bw.verify()
+    assert seen_cmds and seen_cmds[0][0] == sys.executable
+    assert receipts["proto"]["exit"] == -1
+    assert "timed out" in receipts["proto"]["signal"].lower()
+
+
+def test_batch_prep_table_columns_and_stdin_issue_creation(monkeypatch, tmp_path):
+    import batch_prep as bp
+
+    packets = [{
+        "number": 54572, "title": "fuzzy edit", "kind": "issue", "priority": "P1",
+        "author": "alice", "recommendation": "draft",
+    }]
+    body = bp.render_issue_body(packets, "2026-12-06T00:00:00Z", "bot/batches/b.md")
+    table_lines = [ln for ln in body.splitlines() if ln.startswith("|")]
+    assert len(table_lines) == 3
+    counts = [len([c for c in ln.strip("|").split("|")]) for ln in table_lines]
+    assert counts == [5, 5, 5], f"markdown table column mismatch: {counts}"
+
+    calls = []
+    monkeypatch.setattr(bp, "STATE_PATH", tmp_path / "batch-state.json")
+    monkeypatch.setattr(bp, "fetch_issue", lambda n: {"number": n, "title": "t", "state": "open", "body": "b", "user": {"login": "a"}, "labels": []})
+    monkeypatch.setattr(bp, "assess", lambda iss: {**packets[0], "number": iss["number"], "labels": [], "fix_shape": "s", "stack_heavy": False, "has_repro": False, "has_patch_hint": False})
+
+    def fake_run(cmd, **kw):
+        calls.append((cmd, kw.get("input")))
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps({"number": 99, "html_url": "https://example.invalid/99"}), stderr="")
+
+    monkeypatch.setattr(bp, "_run", fake_run)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess(a[0], 0, "", ""))
+    monkeypatch.setattr(sys, "argv", ["batch_prep.py", "--numbers", "54572", "--out", str(tmp_path / "batches")])
+    assert bp.main() == 0
+    post_cmd, post_stdin = calls[-1]
+    assert "--input" in post_cmd and "-" in post_cmd
+    assert not any(str(arg).startswith("body=") for arg in post_cmd)
+    payload = json.loads(post_stdin)
+    assert payload["assignees"] == [bp.OWNER] and "54572" in payload["body"]
+
+    # Also verify the default search path (without --numbers) consumes operations.search()'s list[int].
+    monkeypatch.setattr(bp.operations, "search", lambda run_fn, q: [99999])
+    monkeypatch.setattr(sys, "argv", ["batch_prep.py", "--no-issue", "--out", str(tmp_path / "batches2")])
+    assert bp.main() == 0
+    saved = json.loads((tmp_path / "batch-state.json").read_text(encoding="utf-8"))
+    assert "99999" in saved["processed"]
+
+
+
 def test_directory_named_like_a_page_is_skipped_not_read(tmp_path):
     rs = _load_render_site()
     out = tmp_path / "site"

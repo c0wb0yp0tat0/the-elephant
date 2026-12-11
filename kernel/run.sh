@@ -6,6 +6,7 @@ python3 - "$ROOT" <<'PY'
 import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -19,6 +20,9 @@ receipts = {
     "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "files": {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in files},
 }
-(root / "kernel" / "receipts.json").write_text(json.dumps(receipts, indent=2) + "\n", encoding="utf-8")
+target = root / "kernel" / "receipts.json"
+tmp = target.with_name(f".receipts.json.tmp.{os.getpid()}")
+tmp.write_text(json.dumps(receipts, indent=2) + "\n", encoding="utf-8")
+os.replace(tmp, target)
 print("RECEIPTS WRITTEN", len(receipts["files"]))
 PY

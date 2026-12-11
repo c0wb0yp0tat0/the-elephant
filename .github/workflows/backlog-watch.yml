@@ -178,7 +178,13 @@ jobs:
       - name: Sync ledger artifacts into the ops-state checkout
         run: |
           python3 - <<'PY'
-          import pathlib, shutil
+          import importlib.util, pathlib, shutil, sys
+          if pathlib.Path("bot/backlog_watch.py").exists():
+              sys.path.insert(0, "bot")
+          if pathlib.Path("_ops_state/.git").exists() and importlib.util.find_spec("backlog_watch") is not None:
+              import backlog_watch as bw
+              bw.load_committed_approval_ids(pathlib.Path("bot/receipts"), strict=True)
+              bw.remote_approval_ids(pathlib.Path("."))
           src = pathlib.Path("bot")
           dst = pathlib.Path("_ops_state/bot")
           dst.mkdir(parents=True, exist_ok=True)
@@ -201,9 +207,12 @@ jobs:
           fi
           git -C _ops_state commit -m "chore(bot): backlog watch digest"
           for attempt in 1 2 3; do
-            git -C _ops_state pull --rebase --autostash origin ops-state
-            if git -C _ops_state push origin HEAD:ops-state; then
-              exit 0
+            if git -C _ops_state pull --rebase --autostash origin ops-state; then
+              if git -C _ops_state push origin HEAD:ops-state; then
+                exit 0
+              fi
+            else
+              git -C _ops_state rebase --abort 2>/dev/null || true
             fi
             if [ "$attempt" -lt 3 ]; then
               echo "git push failed on attempt ${attempt}; retrying after rebase..." >&2

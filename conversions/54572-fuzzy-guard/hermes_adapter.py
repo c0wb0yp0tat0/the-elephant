@@ -121,7 +121,7 @@ def preflight_patch_call(
 
     resolved = os.path.expanduser(path)
     try:
-        with open(resolved, "r", encoding="utf-8") as fh:
+        with open(resolved, "r", encoding="utf-8", newline="") as fh:
             content = fh.read()
     except (OSError, UnicodeDecodeError) as exc:
         _log_passthrough_once(

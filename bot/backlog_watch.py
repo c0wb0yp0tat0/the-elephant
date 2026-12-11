@@ -232,8 +232,8 @@ def verify() -> dict:
     receipts = {}
     checks = [
         ("read-restore", ["sh", "RUN.sh"], Path(os.environ.get("ELEPHANT_READ_RESTORE_KIT", str(ROOT.parent / "read-restore-kit" / "plain" / "kit"))), "RECEIPT_SHA256"),
-        ("wasi-case-table", ["python3", "xcheck.py", "--cases"], Path(os.environ.get("ELEPHANT_ENFORCEMENT_KIT", str(ROOT.parent / "enforcement-evidence" / "kit" / "wasm"))), "RESULT"),
-        ("proto", ["python3", "-m", "pytest", "proto", "-q"], ROOT, "passed"),
+        ("wasi-case-table", [sys.executable, "xcheck.py", "--cases"], Path(os.environ.get("ELEPHANT_ENFORCEMENT_KIT", str(ROOT.parent / "enforcement-evidence" / "kit" / "wasm"))), "RESULT"),
+        ("proto", [sys.executable, "-m", "pytest", "proto", "-q"], ROOT, "passed"),
     ]
     log_dir = ROOT / "bot" / "receipts"
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -245,7 +245,13 @@ def verify() -> dict:
         if not present:
             receipts[name] = {"exit": None, "signal": "skipped (instrument not present on this host)"}
             continue
-        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300)
+        try:
+            out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300)
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            detail = f"timed out after {exc.timeout}s" if isinstance(exc, subprocess.TimeoutExpired) else str(exc)
+            (log_dir / f"{name}.log").write_text(f"{detail}\n", encoding="utf-8")
+            receipts[name] = {"exit": -1, "signal": detail}
+            continue
         (log_dir / f"{name}.log").write_text(out.stdout + out.stderr, encoding="utf-8")
         line = next((ln for ln in (out.stdout + out.stderr).splitlines() if needle in ln), "")
         receipts[name] = {"exit": out.returncode, "signal": line.strip()}
@@ -348,7 +354,35 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
     def git(*a: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", "-C", str(ops), *ident, *a], capture_output=True, text=True, timeout=120)
 
+    def abort_rebase_if_active() -> None:
+        for marker in ("rebase-merge", "rebase-apply"):
+            p = git("rev-parse", "--git-path", marker)
+            if p.returncode == 0:
+                marker_path = Path(p.stdout.strip())
+                if not marker_path.is_absolute():
+                    marker_path = ops / marker_path
+                if marker_path.exists():
+                    git("rebase", "--abort")
+                    return
+
+    orig_head = ""
+    relative: Path | None = None
+    approval_mutated = False
+
+    def rollback_approval() -> None:
+        if not approval_mutated:
+            return
+        try:
+            abort_rebase_if_active()
+            if orig_head:
+                git("reset", "--hard", orig_head)
+            if relative is not None:
+                git("clean", "-fd", "--", str(relative))
+        except (OSError, subprocess.SubprocessError):
+            pass
+
     try:
+        orig_head = git("rev-parse", "HEAD").stdout.strip()
         dst = ops / "bot"
         chosen = state_path if state_path is not None else root / "bot" / "state.json"
         if approval_receipt is not None:
@@ -361,6 +395,7 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
                 raise ValueError("invalid approval receipt path")
             target = ops / relative
             target.parent.mkdir(parents=True, exist_ok=True)
+            approval_mutated = True
             target.write_bytes(approval_receipt.read_bytes())
             to_add = str(relative)
         else:
@@ -376,16 +411,20 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
                     shutil.copytree(root / "bot" / sub, dst / sub, dirs_exist_ok=True)
             to_add = "bot/"
         if git("add", "--", to_add).returncode != 0:
+            rollback_approval()
             print("[ops-state] git add failed", file=sys.stderr)
             return False
         if git("diff", "--cached", "--quiet").returncode != 0:
             done = git("commit", "-m", "chore(bot): backlog watch digest")
             if done.returncode != 0:
+                rollback_approval()
                 print(f"[ops-state] commit failed: {done.stderr.strip()}", file=sys.stderr)
                 return False
         # Durable means HEAD is on the remote: push even when this run had nothing new to commit.
         for attempt in range(1, retries + 1):
             pulled = git("pull", "--rebase", "--autostash", "origin", "ops-state")
+            if pulled.returncode != 0:
+                abort_rebase_if_active()
             pushed = git("push", "origin", "HEAD:ops-state") if pulled.returncode == 0 else pulled
             if pushed.returncode == 0:
                 head = git("rev-parse", "HEAD").stdout.strip()
@@ -406,8 +445,11 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
                     return True
             if attempt < retries:
                 sleep(attempt * 3)
+        abort_rebase_if_active()
+        rollback_approval()
         print(f"[ops-state] push failed after {retries} attempts: {pushed.stderr.strip()[:200]}", file=sys.stderr)
     except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        rollback_approval()
         print(f"[ops-state] persist/push error: {exc}", file=sys.stderr)
     return False
 
@@ -554,9 +596,24 @@ def find_watch_issue() -> int | None:
     """
     owner = _WATCH_REPO.split("/", 1)[0]
     owner_match = None
+    seen_pages: set[tuple[int, ...]] = set()
     for page in itertools.count(1):  # unbounded on purpose: a newly created issue sits at the end of an ascending list
         out = _run(["gh", "api", f"repos/{_WATCH_REPO}/issues?state=all&per_page=100&sort=created&direction=asc&page={page}"])
         batch = json.loads(out.stdout)
+        if not isinstance(batch, list):
+            raise RuntimeError(f"watch issue list page {page} expected a JSON list")
+        page_numbers: list[int] = []
+        for item in batch:
+            if not isinstance(item, dict):
+                raise RuntimeError(f"watch issue list page {page} contained non-object entry")
+            number = item.get("number")
+            if isinstance(number, bool) or not isinstance(number, int) or number < 0:
+                raise RuntimeError(f"watch issue list page {page} contained invalid issue number: {number!r}")
+            page_numbers.append(number)
+        page_sig = tuple(page_numbers)
+        if page_sig and page_sig in seen_pages:
+            raise RuntimeError(f"watch issue list page {page} repeated an earlier page")
+        seen_pages.add(page_sig)
         for item in batch:
             if item.get("title") == "Backlog watch — human review" and "pull_request" not in item:
                 login = str((item.get("user") or {}).get("login", ""))
@@ -954,7 +1011,8 @@ def scan_packets(batch_state_path: Path, consumed: set[int] | None = None) -> li
 def post_upstream_comment(number: int, body: str) -> dict:
     """Leg B: write upstream. Called ONLY after the human gate approves."""
     out = subprocess.run(
-        ["gh", "api", f"repos/{UPSTREAM}/issues/{number}/comments", "-X", "POST", "-f", f"body={body}"],
+        ["gh", "api", f"repos/{UPSTREAM}/issues/{number}/comments", "-X", "POST", "--input", "-"],
+        input=json.dumps({"body": body}),
         capture_output=True, text=True, timeout=90,
     )
     if out.returncode != 0:

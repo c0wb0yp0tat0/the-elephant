@@ -26,8 +26,25 @@ resolve() {
 
 sha() {
   case "$1" in
-    ops-state:*) git -C "$ROOT" show "$1" | sha256sum | cut -d' ' -f1 ;;
-    *) sha256sum "$1" | cut -d' ' -f1 ;;
+    MISSING:*)
+      echo "missing historical source: $1" >&2
+      return 1
+      ;;
+    ops-state:*)
+      tmp_sha="$(mktemp)"
+      if ! git -C "$ROOT" show "$1" > "$tmp_sha"; then
+        rm -f "$tmp_sha"
+        echo "git show failed for $1" >&2
+        return 1
+      fi
+      digest="$(sha256sum "$tmp_sha")" || { rm -f "$tmp_sha"; return 1; }
+      rm -f "$tmp_sha"
+      printf '%s\n' "$digest" | cut -d' ' -f1
+      ;;
+    *)
+      digest="$(sha256sum "$1")" || return 1
+      printf '%s\n' "$digest" | cut -d' ' -f1
+      ;;
   esac
 }
 
@@ -52,17 +69,23 @@ $K --action register-artifact --artifact-id "ack-7443644943" --artifact-kind "ev
   --locator "https://github.com/NousResearch/hermes-agent/issues/143379#issuecomment-7443644943" \
   --payload-json "{\"schema_version\":\"1.0\",\"query\":\"What did we promise in reply?\",\"identifiers\":{\"doi\":null,\"arxiv_id\":null,\"openalex_id\":null,\"pmid\":null},\"sources\":[{\"source\":\"our acknowledgment comment 7443644943\",\"queried_at\":\"$NOW\",\"status\":\"ok\",\"coverage\":\"full body\"}],\"claims\":[{\"claim\":\"the measured answer comes back after family time\",\"evidence_type\":\"full_text\",\"source\":\"7443644943\",\"locator\":\"body\",\"support_status\":\"supported\"}],\"generated_at\":\"$NOW\"}"
 
+loc="$(resolve kernel/read-kit-receipt.json)"
+digest="$(sha "$loc")"
 $K --action register-artifact --artifact-id "read-kit-receipt" --artifact-kind "computation_artifact" \
-  --locator "$(resolve kernel/read-kit-receipt.json)" \
-  --payload-json "{\"expression\":\"sha256 of the read kit's four-variant envelope receipt\",\"result\":\"$(sha "$(resolve kernel/read-kit-receipt.json)")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"envelope\":\"GREEN-GREEN-GREEN-RED CONFIRMED\"}}"
+  --locator "$loc" \
+  --payload-json "{\"expression\":\"sha256 of the read kit's four-variant envelope receipt\",\"result\":\"$digest\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"envelope\":\"GREEN-GREEN-GREEN-RED CONFIRMED\"}}"
 
+loc="$(resolve kernel/evidence/section-2.md)"
+digest="$(sha "$loc")"
 $K --action register-artifact --artifact-id "section-2-source" --artifact-kind "computation_artifact" \
-  --locator "$(resolve kernel/evidence/section-2.md)" \
-  --payload-json "{\"expression\":\"sha256 of section 2 verbatim\",\"result\":\"$(sha "$(resolve kernel/evidence/section-2.md)")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"scope\":\"section 2 only\"}}"
+  --locator "$loc" \
+  --payload-json "{\"expression\":\"sha256 of section 2 verbatim\",\"result\":\"$digest\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"scope\":\"section 2 only\"}}"
 
+loc="$(resolve kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png)"
+digest="$(sha "$loc")"
 $K --action register-artifact --artifact-id "entropy-chart" --artifact-kind "computation_artifact" \
-  --locator "$(resolve kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png)" \
-  --payload-json "{\"expression\":\"sha256 of the captured growth/backlog/churn chart\",\"result\":\"$(sha "$(resolve kernel/evidence/hermes_upstream_entropy_and_backlog_20261205.png)")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"dimensions\":\"1720x2280\"}}"
+  --locator "$loc" \
+  --payload-json "{\"expression\":\"sha256 of the captured growth/backlog/churn chart\",\"result\":\"$digest\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{\"dimensions\":\"1720x2280\"}}"
 
 # --- byte-pinned strategy, stack, rig, and verification artifacts ---
 for spec in \
@@ -121,9 +144,10 @@ for spec in \
   ; do
   aid="${spec%%:*}"; file="${spec#*:}"
   loc="$(resolve "$file")"
+  digest="$(sha "$loc")"
   $K --action register-artifact --artifact-id "$aid" --artifact-kind "computation_artifact" \
     --locator "$loc" \
-    --payload-json "{\"expression\":\"sha256 of $file\",\"result\":\"$(sha "$loc")\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{}}"
+    --payload-json "{\"expression\":\"sha256 of $file\",\"result\":\"$digest\",\"verified\":true,\"backend\":\"sha256sum\",\"inputs\":{}}"
 done
 
 # --- claims ---

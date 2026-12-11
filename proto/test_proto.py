@@ -713,3 +713,26 @@ def test_line_location_retrieval_preserves_file_and_error_numbers():
     assert index.search("Errno 7 opening task.py:99 in load") == []
     index.add("production line 12 scheduled for service", "check schedule", "tester", "plant")
     assert index.search("production line 33 scheduled for service") == []
+
+
+def test_standalone_derived_registry_rejects_registration_after_sweep(tmp_path):
+    reg = DerivedRegistry()
+    reg.register("child", "summary", "src")
+    assert reg.sweep("src") == 1
+    assert reg.is_revoked("src") and reg.is_revoked("child")
+    with pytest.raises(RevokedWrite):
+        reg.register("late-direct", "embedding", "src")
+    with pytest.raises(RevokedWrite):
+        reg.register("late-nested", "profile", "child")
+    # Upgrading to a Tombstones authority must preserve prior standalone revocations (source and directly swept derived).
+    reg.register("direct-swept", "summary", "live-src")
+    reg.sweep("direct-swept")
+    assert next(r for r in reg.rows() if r["ref"] == "direct-swept")["revoked"] is True
+    tomb = Tombstones(tmp_path / "t.jsonl")
+    reg.revoke_with(tomb, "other-src", "retired", "user")
+    assert reg.is_revoked("src") and reg.is_revoked("child") and reg.is_revoked("direct-swept")
+    with pytest.raises(RevokedWrite):
+        reg.register("post-upgrade", "summary", "src")
+    with pytest.raises(RevokedWrite):
+        reg.register("post-upgrade-child", "embedding", "direct-swept")
+

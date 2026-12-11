@@ -55,8 +55,8 @@ AREA_SHAPES = {
 STACK_HEAVY_LABELS = {"type/security", "area/auth", "type/regression"}
 
 
-def _run(cmd: list[str], timeout: int = 90) -> subprocess.CompletedProcess:
-    out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+def _run(cmd: list[str], timeout: int = 90, input: str | None = None) -> subprocess.CompletedProcess:
+    out = subprocess.run(cmd, input=input, capture_output=True, text=True, timeout=timeout)
     if out.returncode != 0:
         raise RuntimeError(f"command failed: {' '.join(cmd)}: {out.stderr.strip()[:400]}")
     return out
@@ -221,8 +221,8 @@ def render_issue_body(packets: list[dict], generated_at: str, batch_rel: str) ->
         f"**{len(packets)} packet(s)** prepared for human review. Full packet details: "
         f"`{batch_rel}` (this repo).",
         "",
-        "| # | issue | author | recommendation |",
-        "|---|---|---|---|",
+        "| # | issue | type | author | recommendation |",
+        "|---|---|---|---|---|",
     ]
     for p in packets:
         title = p["title"]
@@ -287,9 +287,7 @@ def main() -> int:
             "repo:NousResearch/hermes-agent is:open label:tool/memory",
             "repo:NousResearch/hermes-agent is:open label:area/compression",
         ]:
-            out = _run(["gh", "api", "search/issues", "--method", "GET", "-f", f"q={q}",
-                        "-f", "per_page=100", "-f", "page=1", "--jq", ".items | map(.number)"])
-            search.update(json.loads(out.stdout or "[]"))
+            search.update(operations.search(_run, q))
         numbers = sorted(set(tracked) | search)
 
     packets = []
@@ -348,9 +346,11 @@ def main() -> int:
         reuse = find_reusable_batch(state, numbers)
         if reuse is None:
             issue_body = render_issue_body(packets, generated_at, f"bot/batches/batch-{stamp}.md")
-            out = _run(["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST",
-                        "-f", f"title=Conversion batch — {generated_at[:10]}", "-f", f"body={issue_body}",
-                        "-f", f"assignees[]={OWNER}"])
+            payload = {"title": f"Conversion batch — {generated_at[:10]}", "body": issue_body, "assignees": [OWNER]}
+            out = _run(
+                ["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST", "--input", "-"],
+                input=json.dumps(payload),
+            )
             issue = json.loads(out.stdout)
             reuse = issue["number"]
             print(f"[batch issue: {issue['html_url']}]")

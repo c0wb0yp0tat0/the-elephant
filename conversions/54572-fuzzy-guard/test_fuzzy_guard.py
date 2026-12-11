@@ -639,3 +639,34 @@ def test_preflight_10mb_file_timeout_safety(tmp_path):
     elapsed_miss = time.perf_counter() - t0
     assert isinstance(res_miss, dict) and res_miss.get("action") == "block"
     assert elapsed_miss < 2.0, f"10 MB worst-case non-match preflight took {elapsed_miss:.3f}s"
+
+
+def test_preflight_does_not_treat_lf_old_string_as_exact_match_on_crlf_file(tmp_path):
+    """CRLF files must be read without universal-newline translation so LF old_string cannot bypass preflight."""
+    crlf_file = tmp_path / "win.py"
+    crlf_file.write_bytes(b"def f():\r\n    x = 1\r\n    return x\r\n")
+    # If universal newlines were enabled, content.count("def f():\n    x = 1\n    return x\n") would be 1.
+    # With raw CRLF preserved, exact count is 0; structurally mismatched indentation is then blocked.
+    res = preflight_patch_call(
+        "patch",
+        {
+            "path": str(crlf_file),
+            "old_string": "def f():\n  x = 1\n    return x\n",
+            "new_string": "def f():\n    return 2\n",
+        },
+    )
+    assert isinstance(res, dict) and res.get("action") == "block"
+    # Even with matching indentation, LF-only old_string against CRLF content has count == 0,
+    # and if there is a second differently-indented collision, raw CRLF reading catches it instead of short-circuiting exact match.
+    crlf_collision = tmp_path / "win_collision.py"
+    crlf_collision.write_bytes(b"def f():\r\n    x = 1\r\n    return x\r\n\r\ndef g():\r\n    x = 1\r\nreturn x\r\n")
+    res_col = preflight_patch_call(
+        "patch",
+        {
+            "path": str(crlf_collision),
+            "old_string": "    x = 1\n    return x",
+            "new_string": "    return 2",
+        },
+    )
+    assert isinstance(res_col, dict) and res_col.get("action") == "block"
+
