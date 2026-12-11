@@ -953,21 +953,38 @@ def test_render_site_fails_without_root_hub_or_sources(tmp_path, monkeypatch):
     no_hub = tmp_path / "nohub"
     no_hub.mkdir()
     (no_hub / "note.md").write_text("# Note\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(no_hub), "--out", str(out)])
+    assert rs.main() != 0
+    # Isolate the source-count condition: a root index exists in the output, but no source document rendered.
     only_dirs = tmp_path / "onlydirs"
-    (only_dirs / "empty" / "deeper").mkdir(parents=True)
-    for ledger in (no_hub, only_dirs):
-        monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(ledger), "--out", str(out)])
-        assert rs.main() != 0, ledger.name
+    (only_dirs / "empty").mkdir(parents=True)
+
+    def fake_indexes(ledger, out_dir):
+        (out_dir / "index.html").write_text("<h1>generated</h1>", encoding="utf-8")
+        return 1
+
+    monkeypatch.setattr(rs, "render_dir_indexes", fake_indexes)
+    monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(only_dirs), "--out", str(out)])
+    assert rs.main() != 0
 
 
 def test_site_workflow_stops_before_tip_when_render_fails():
-    # The tip is written only after the renderer succeeds, and the step must run under errexit.
-    step = (Path(__file__).resolve().parent.parent / ".github/workflows/site.yml").read_text(encoding="utf-8")
-    run = step[step.index("render_site.py --ledger _ops_state"):]
-    assert run.index("render_site.py") < run.index("_site/tip.txt")
-    render_step = run.split("configure-pages")[0]
-    assert "set +e" not in step and "|| true" not in render_step
-    assert "shell:" not in render_step  # the default `bash -e` shell is what makes a failing renderer fail the step
+    # The tip is written only after the renderer succeeds, and nothing may override the default errexit shell.
+    import yaml
+
+    wf = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github/workflows/site.yml").read_text(encoding="utf-8"))
+    assert "shell" not in (wf.get("defaults") or {}).get("run", {})
+    for job in wf["jobs"].values():
+        assert "shell" not in (job.get("defaults") or {}).get("run", {})
+        steps = job["steps"]
+        idx = [i for i, st in enumerate(steps) if "render_site.py --ledger _ops_state" in st.get("run", "")]
+        assert len(idx) == 1
+        step = steps[idx[0]]
+        assert "shell" not in step  # the default `bash -e` shell is what makes a failing renderer fail the step
+        run = step["run"]
+        assert run.index("render_site.py") < run.index("_site/tip.txt")
+        assert "set +e" not in run and "|| true" not in run
+        assert "continue-on-error" not in step
 
 
 def test_render_site_neutralizes_upstream_controlled_fields(tmp_path):
