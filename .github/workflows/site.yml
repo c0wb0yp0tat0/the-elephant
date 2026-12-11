@@ -69,6 +69,9 @@ jobs:
   deploy:
     needs: build
     if: needs.build.outputs.deploy == 'true'
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
