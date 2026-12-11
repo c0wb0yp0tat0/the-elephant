@@ -327,11 +327,13 @@ def create_issue(body: str) -> int:
 _GITHUB_BODY_LIMIT = 60000  # the API rejects bodies over 65,536 characters, which would fail every retry
 
 
-def fit_for_github(body: str, report_path: Path) -> str:
-    if len(body) <= _GITHUB_BODY_LIMIT:
+def fit_for_github(body: str, report_path: Path, reserved: int = 0) -> str:
+    """`reserved` is the size of the markers appended afterwards, which must fit under the limit too."""
+    limit = _GITHUB_BODY_LIMIT - reserved
+    if len(body) <= limit:
         return body
     note = f"\n\n_Truncated to fit GitHub's comment limit; the full digest is in `{report_path.name}` under bot/reports._"
-    return body[:_GITHUB_BODY_LIMIT - len(note)] + note
+    return body[:limit - len(note)] + note
 
 
 def digest_dedupe_sha(digest: dict, items: dict | None = None) -> str:
@@ -380,8 +382,11 @@ def last_posted_key(issue_number: int) -> str | None:
     return found.group(1) if found else None
 
 
-def change_fingerprint(change: dict) -> str:
-    return hashlib.sha256(json.dumps({k: v for k, v in change.items() if k != "event_id"}, sort_keys=True).encode()).hexdigest()[:12]
+def change_fingerprint(change: dict, items: dict) -> str:
+    """Identity of one announced transition; the item's marks tell two identical-looking replacements apart."""
+    item = items.get(str(change.get("number")), {})
+    stable = {"change": {k: v for k, v in change.items() if k != "event_id"}, "marks": [item.get("updated_at"), item.get("last_comment_id")]}
+    return hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()[:12]
 
 
 _CHANGES_RE = re.compile(r"<!-- backlog-watch-changes:([^ >]*) -->")
@@ -849,7 +854,7 @@ def main(argv: list[str] | None = None) -> int:
         if changes and state.get("issue_number") is not None and not args.no_issue:
             already = posted_change_fingerprints(state["issue_number"])
             # A failed state commit leaves the old snapshot: an already-announced transition would diff again.
-            changes = [c for c in changes if c.get("type") == "activity" or change_fingerprint(c) not in already]
+            changes = [c for c in changes if c.get("type") == "activity" or change_fingerprint(c, current_items) not in already]
 
         # Search-scope items that left the rolling search are kept in state:
         # rolling search results must not create new/left_scope churn. Only
@@ -888,9 +893,9 @@ def main(argv: list[str] | None = None) -> int:
             key = digest_dedupe_sha(digest, current_items)
             fresh_ids = {str(c["event_id"]) for c in changes if c.get("event_id") is not None}
             event_ids = sorted(announced | fresh_ids, key=lambda i: (len(i), i))[-200:]  # cumulative, so replay order cannot resurrect an old event
-            fingerprints = sorted(change_fingerprint(c) for c in changes if c.get("type") != "activity")
-            body = fit_for_github(body, report_path)
-            marked = f"{body}\n\n{digest_marker(key)}\n" + (f"<!-- backlog-watch-changes:{','.join(fingerprints)} -->\n" if fingerprints else "") + (f"{events_marker(event_ids)}\n" if event_ids else "")
+            fingerprints = sorted(change_fingerprint(c, current_items) for c in changes if c.get("type") != "activity")
+            meta = f"\n\n{digest_marker(key)}\n" + (f"<!-- backlog-watch-changes:{','.join(fingerprints)} -->\n" if fingerprints else "") + (f"{events_marker(event_ids)}\n" if event_ids else "")
+            marked = fit_for_github(body, report_path, len(meta)) + meta
             if state.get("issue_number") is None:
                 state["issue_number"] = find_watch_issue()
                 if state["issue_number"] is None:
