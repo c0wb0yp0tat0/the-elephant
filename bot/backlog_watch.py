@@ -315,8 +315,8 @@ def save_state(path: Path, state: dict) -> None:
 
 def create_issue(body: str) -> int:
     out = subprocess.run(
-        ["gh", "api", "repos/c0wb0yp0tat0/the-elephant/issues", "-X", "POST",
-         "-f", "title=Backlog watch — human review", "-f", f"body={body}", "-f", "assignees[]=c0wb0yp0tat0"],
+        ["gh", "api", "repos/c0wb0yp0tat0/the-elephant/issues", "-X", "POST", "--input", "-"],
+        input=json.dumps({"title": "Backlog watch — human review", "body": body, "assignees": ["c0wb0yp0tat0"]}),  # stdin: one argv entry is capped at 128 KiB
         capture_output=True, text=True, timeout=90,
     )
     if out.returncode != 0:
@@ -431,7 +431,8 @@ def find_watch_issue() -> int | None:
 
 def comment_issue(number: int, body: str) -> None:
     out = subprocess.run(
-        ["gh", "api", f"repos/c0wb0yp0tat0/the-elephant/issues/{number}/comments", "-X", "POST", "-f", f"body={body}"],
+        ["gh", "api", f"repos/c0wb0yp0tat0/the-elephant/issues/{number}/comments", "-X", "POST", "--input", "-"],
+        input=json.dumps({"body": body}),
         capture_output=True, text=True, timeout=90,
     )
     if out.returncode != 0:

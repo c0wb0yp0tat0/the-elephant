@@ -1326,3 +1326,19 @@ def test_markers_are_budgeted_inside_the_comment_limit_and_fingerprints_carry_it
     first = bw.change_fingerprint(change, {"1": {"updated_at": "t1", "last_comment_id": 1}})
     second = bw.change_fingerprint(change, {"1": {"updated_at": "t2", "last_comment_id": 2}})
     assert first != second  # two identical replacements are distinct transitions
+
+
+def test_large_unicode_body_goes_through_stdin_not_argv(monkeypatch):
+    seen = []
+
+    def fake_run(cmd, **kw):
+        seen.append((cmd, kw))
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({"number": 5}), "")
+
+    monkeypatch.setattr(bw.subprocess, "run", fake_run)
+    body = "😀" * 60000  # 240 KB of UTF-8, over the 128 KiB single-argument limit
+    bw.comment_issue(1, body)
+    bw.create_issue(body)
+    for cmd, kw in seen:
+        assert max(len(a.encode()) for a in cmd) < 4096
+        assert json.loads(kw["input"])["body"] == body
