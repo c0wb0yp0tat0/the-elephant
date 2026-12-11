@@ -16,6 +16,7 @@ import argparse
 import datetime
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -314,8 +315,8 @@ def save_state(path: Path, state: dict) -> None:
 
 def create_issue(body: str) -> int:
     out = subprocess.run(
-        ["gh", "api", "repos/c0wb0yp0tat0/the-elephant/issues", "-X", "POST",
-         "-f", "title=Backlog watch — human review", "-f", f"body={body}", "-f", "assignees[]=c0wb0yp0tat0"],
+        ["gh", "api", "repos/c0wb0yp0tat0/the-elephant/issues", "-X", "POST", "--input", "-"],
+        input=json.dumps({"title": "Backlog watch — human review", "body": body, "assignees": ["c0wb0yp0tat0"]}),  # stdin: one argv entry is capped at 128 KiB
         capture_output=True, text=True, timeout=90,
     )
     if out.returncode != 0:
@@ -323,9 +324,125 @@ def create_issue(body: str) -> int:
     return json.loads(out.stdout)["number"]
 
 
+_GITHUB_BODY_LIMIT = 60000  # the API rejects bodies over 65,536 characters, which would fail every retry
+
+
+def fit_for_github(body: str, report_path: Path, reserved: int = 0) -> str:
+    """`reserved` is the size of the markers appended afterwards, which must fit under the limit too."""
+    limit = _GITHUB_BODY_LIMIT - reserved
+    if len(body) <= limit:
+        return body
+    note = f"\n\n_Truncated to fit GitHub's comment limit; the full digest is in `{report_path.name}` under bot/reports._"
+    return body[:limit - len(note)] + note
+
+
+def digest_dedupe_sha(digest: dict, items: dict | None = None) -> str:
+    """Hash of what actually changed. Timestamps and receipts (pytest elapsed time etc.) vary per run and must not defeat dedupe."""
+    stable = {
+        "baseline": bool(digest.get("baseline")),
+        "changes": digest.get("changes", []),
+        # Baselines carry no changes; item count and instrument exit codes (never their elapsed-time text) tell them apart.
+        "item_count": digest.get("item_count") if digest.get("baseline") else None,
+        # Distinct upstream events can render identical text (a comment replaced by an identical one); ids tell them apart.
+        "item_marks": {str(c.get("number")): [(items or {}).get(str(c.get("number")), {}).get("updated_at"), (items or {}).get(str(c.get("number")), {}).get("last_comment_id")] for c in digest.get("changes", []) if items},
+        "receipt_exits": {k: (v or {}).get("exit") for k, v in sorted((digest.get("receipts") or {}).items())},
+    }
+    return hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()
+
+
+def digest_marker(key: str) -> str:
+    return f"<!-- backlog-watch:{key} -->"
+
+
+_WATCH_REPO = "c0wb0yp0tat0/the-elephant"
+_MARKER_RE = re.compile(r"<!-- backlog-watch:([0-9a-f]{64}) -->")
+
+
+def _is_bot(item: dict) -> bool:
+    """Only watcher (bot) posts carry authority; a human quoting an old marker must not suppress a real transition."""
+    user = item.get("user") or {}
+    return user.get("type") == "Bot" or str(user.get("login", "")).endswith("[bot]")
+
+
+def _newest_bot_post(issue_number: int) -> str:
+    """Body of the newest watcher post, read from the real tail (the shared paginator stops at 1000 comments)."""
+    issue = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}"]).stdout)
+    total = int(issue["comments"])
+    last_page = max(1, -(-total // 100))
+    for page in range(last_page, 0, -1):  # unbounded on purpose: a truncated scan would fall back to an older marker
+        batch = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}/comments?per_page=100&page={page}"]).stdout)
+        for comment in reversed(batch):
+            if _is_bot(comment) and _trailer(comment.get("body")):
+                return comment["body"]
+    return issue.get("body") or "" if _is_bot(issue) else ""  # no comment yet: the issue body is the newest post
+
+
+def last_posted_key(issue_number: int) -> str | None:
+    found = _trailer(_newest_bot_post(issue_number))
+    return found.group(1) if found else None
+
+
+def change_fingerprint(change: dict, items: dict) -> str:
+    """Identity of one announced transition; only a comments change carries the newest comment id, so a close is not re-identified by an unrelated later comment."""
+    item = items.get(str(change.get("number")), {})
+    stable = {"change": {k: v for k, v in change.items() if k != "event_id"}, "mark": item.get("last_comment_id") if change.get("type") == "comments" else None}
+    return hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()[:12]
+
+
+_CHANGES_RE = re.compile(r"<!-- backlog-watch-changes:([^ >]*) -->")
+
+
+def posted_change_fingerprints(issue_number: int) -> set:
+    """Snapshot changes already announced in the newest watcher post (newest only, so a genuine later flip back is still announced)."""
+    found = _trailer(_newest_bot_post(issue_number))
+    return set((found.group(2) or "").split(",")) - {""} if found else set()
+
+
+_EVENTS_RE = re.compile(r"<!-- backlog-watch-events:([^ >]*) -->")
+
+
+_TRAILER_RE = re.compile(
+    r"<!-- backlog-watch:([0-9a-f]{64}) -->\s*(?:<!-- backlog-watch-changes:([^ >]*) -->\s*)?(?:<!-- backlog-watch-events:([^ >]*) -->\s*)?\Z"
+)
+
+
+def _trailer(body: str):
+    """Metadata is trusted only as the very end of a bot post: labels and previews are upstream text and may quote a marker."""
+    return _TRAILER_RE.search(body or "")
+
+
+def events_marker(ids: list) -> str:
+    return f"<!-- backlog-watch-events:{','.join(str(i) for i in ids)} -->"
+
+
+def posted_event_ids(issue_number: int) -> set:
+    """Events already announced in the newest watcher post; a lost state commit must not announce them again."""
+    found = _trailer(_newest_bot_post(issue_number))
+    return set((found.group(3) or "").split(",")) - {""} if found else set()
+
+
+def already_posted(issue_number: int, key: str) -> bool:
+    """Durable idempotency: compare with the LAST watcher post only, so a real A->B, B->A, A->B sequence still announces the final transition."""
+    return last_posted_key(issue_number) == key
+
+
+def find_watch_issue() -> int | None:
+    """Reconcile before creating: a created issue whose state commit was lost must be reused, not duplicated."""
+    for page in itertools.count(1):  # unbounded on purpose: a newly created issue sits at the end of an ascending list
+        out = _run(["gh", "api", f"repos/{_WATCH_REPO}/issues?state=all&per_page=100&sort=created&direction=asc&page={page}"])
+        batch = json.loads(out.stdout)
+        for item in batch:
+            if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and _is_bot(item) and _trailer(item.get("body")):
+                return item["number"]
+        if len(batch) < 100:
+            return None
+    return None
+
+
 def comment_issue(number: int, body: str) -> None:
     out = subprocess.run(
-        ["gh", "api", f"repos/c0wb0yp0tat0/the-elephant/issues/{number}/comments", "-X", "POST", "-f", f"body={body}"],
+        ["gh", "api", f"repos/c0wb0yp0tat0/the-elephant/issues/{number}/comments", "-X", "POST", "--input", "-"],
+        input=json.dumps({"body": body}),
         capture_output=True, text=True, timeout=90,
     )
     if out.returncode != 0:
@@ -697,6 +814,7 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     seen = set(state.get("seen_event_ids", []))
     current_items = dict(previous_items)
+    announced: set = set()
 
     if baseline:
         current_items = snapshot(sorted(scope))
@@ -709,9 +827,16 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             info = event_info(event)
             if info and info.get("number") in scope:
-                touched[info["number"]] = info
+                # Keep EVERY unseen event per issue (identity keeps look-alikes distinct in the dedupe key).
+                touched.setdefault(info["number"], []).append({**info, "event_id": event.get("id")})
         for event in events:
             seen.add(event["id"])
+        if state.get("issue_number") is None and not args.no_issue:
+            state["issue_number"] = find_watch_issue()  # reconcile first: a created issue whose state commit was lost still holds the announced events
+        if touched and state.get("issue_number") is not None and not args.no_issue:
+            announced = posted_event_ids(state["issue_number"])
+            # Keep the issue even when all its events were announced: its snapshot must still be refreshed.
+            touched = {n: [i for i in infos if str(i["event_id"]) not in announced] for n, infos in touched.items()}
 
         # New search-scope items.
         for number in sorted(scope):
@@ -721,21 +846,26 @@ def main(argv: list[str] | None = None) -> int:
                 changes.append({"type": "new", "number": number, "title": current_items[key]["title"], "state": current_items[key]["state"]})
 
         # Items that moved: refresh their snapshot and diff.
-        for number, info in touched.items():
+        for number, infos in sorted(touched.items()):  # replay must not depend on API ordering across issues either
+            infos.sort(key=lambda i: (len(str(i["event_id"])), str(i["event_id"])))  # replay must not depend on API ordering
             key = str(number)
             if key in current_items:
                 fresh = snapshot_issue(number)
                 before = {key: current_items[key]}
                 after = {key: fresh}
                 item_changes = diff(before, after)
-                if item_changes:
-                    changes.extend(item_changes)
-                else:
-                    changes.append({"type": "activity", "number": number, **info})
+                changes.extend(item_changes)
+                # Events are kept alongside the snapshot diff: a label change must not hide a review on the same item.
+                changes.extend({"type": "activity", "number": number, **info} for info in infos)
                 current_items[key] = fresh
             else:
                 current_items[key] = snapshot_issue(number)
                 changes.append({"type": "new", "number": number, "title": current_items[key]["title"], "state": current_items[key]["state"]})
+
+        if changes and state.get("issue_number") is not None and not args.no_issue:
+            already = posted_change_fingerprints(state["issue_number"])
+            # A failed state commit leaves the old snapshot: an already-announced transition would diff again.
+            changes = [c for c in changes if c.get("type") == "activity" or change_fingerprint(c, current_items) not in already]
 
         # Search-scope items that left the rolling search are kept in state:
         # rolling search results must not create new/left_scope churn. Only
@@ -771,14 +901,25 @@ def main(argv: list[str] | None = None) -> int:
         write_text(args.out / "latest.md", body)
         report_path = write_report(digest, body)  # Leg A: report lands in the repo
         if not args.no_issue:
+            key = digest_dedupe_sha(digest, current_items)
+            fresh_ids = {str(c["event_id"]) for c in changes if c.get("event_id") is not None}
+            event_ids = sorted(announced | fresh_ids, key=lambda i: (len(i), i))[-200:]  # cumulative, so replay order cannot resurrect an old event
+            fingerprints = sorted(change_fingerprint(c, current_items) for c in changes if c.get("type") != "activity")
+            meta = f"\n\n{digest_marker(key)}\n" + (f"<!-- backlog-watch-changes:{','.join(fingerprints)} -->\n" if fingerprints else "") + (f"{events_marker(event_ids)}\n" if event_ids else "")
+            marked = fit_for_github(body, report_path, len(meta)) + meta
             if state.get("issue_number") is None:
-                state["issue_number"] = create_issue(body)
-                state["last_posted_digest_sha"] = digest_sha
-            elif state.get("last_posted_digest_sha") != digest_sha:
-                comment_issue(state["issue_number"], body)
-                state["last_posted_digest_sha"] = digest_sha
-            else:
+                state["issue_number"] = find_watch_issue()
+                if state["issue_number"] is None:
+                    state["issue_number"] = create_issue(marked)
+                    state["last_posted_digest_sha"] = key
+            # A reused issue still goes through the compare below: its newest marker may be an older digest.
+            # The posted marker is authoritative; state may be a failed commit behind and must not veto a post.
+            if already_posted(state["issue_number"], key):
+                state["last_posted_digest_sha"] = key
                 print("[issue] digest already posted; skipping duplicate comment")
+            else:
+                comment_issue(state["issue_number"], marked)
+                state["last_posted_digest_sha"] = key
         print(body)
         print(f"\n[report written to {report_path}]")
 

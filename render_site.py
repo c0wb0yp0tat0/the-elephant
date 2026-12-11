@@ -20,8 +20,6 @@ import posixpath
 import re
 import shutil
 
-import markdown
-
 ROOT = Path(__file__).resolve().parent
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".github",
              "enforcement-evidence", "portable-instrument-kit", "hermes-memory-chain",
@@ -30,6 +28,11 @@ SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".github",
 # bookkeeping are not site content.
 SKIP_FILES = {"bot/state.json", "bot/batch-state.json"}
 TEXT_EXTS = {".json", ".sh", ".txt"}
+
+
+def skipped(rel: Path) -> bool:
+    """Judge only ledger-relative parts: an absolute path containing '_ops_state' (the CI ledger root) must not skip everything."""
+    return any(part in SKIP_DIRS for part in rel.parts)
 
 CSS = """
 :root { color-scheme: light dark; --bg:#0b0d10; --card:#12161b; --fg:#e8edf2; --muted:#9aa7b4; --line:#232a32; --accent:#4a84fe; }
@@ -111,13 +114,28 @@ def rewrite_links(body: str) -> str:
     return re.sub(r'href="([^"]+)"', fix, body)
 
 
+def safe_fragment(body: str) -> str:
+    """Allowlist sanitizer (approach adopted from xngg1021's fix/audit-p0-p3): upstream titles, labels and states reach rendered pages."""
+    import bleach  # lazy and fail-closed: a missing bleach raises, it never falls back to raw HTML
+
+    # No <img>: a remote image in an upstream title would be a tracking beacon.
+    tags = set(bleach.sanitizer.ALLOWED_TAGS) | {
+        "p", "pre", "code", "div", "span", "h1", "h2", "h3", "h4", "h5", "h6",
+        "table", "thead", "tbody", "th", "td", "tr", "hr", "br", "del",
+    }
+    return bleach.clean(body, tags=tags, attributes={"a": ["href", "title"]},
+                        protocols={"https", "http", "mailto"}, strip=True)
+
+
 def render_markdown(path: Path, rel: Path, out: Path) -> None:
     text = path.read_text(encoding="utf-8")
     # No whole-doc pre-escape: sources are repo-trusted, and pre-escaping
     # double-escapes fenced code and breaks '>' blockquotes. Untrusted
     # upstream fields are escaped at the source (backlog_watch.render_markdown).
+    import markdown  # lazy: the skip/text paths stay importable where markdown is not installed
+
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
-    body = rewrite_links(body)
+    body = safe_fragment(rewrite_links(body))
     target = out / rel.with_suffix(".html")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(page(title_for(text, path.stem), body, rel), encoding="utf-8")
@@ -140,14 +158,15 @@ def copy_static_html(path: Path, rel: Path, out: Path) -> None:
 
 def render_dir_indexes(ledger: Path, out: Path) -> int:
     count = 0
-    dirs = sorted({p for p in ledger.rglob("*") if p.is_dir() and not any(part in SKIP_DIRS for part in p.parts)})
+    dirs = sorted({p for p in ledger.rglob("*") if p.is_dir() and not skipped(p.relative_to(ledger))})
     for directory in dirs:
         if directory == ledger:
             continue
         rel_dir = directory.relative_to(ledger)
         target_dir = out / rel_dir
         items = []
-        for child in sorted(directory.iterdir()):
+        # List what was actually rendered: markdown and text sources only exist as .html in the output.
+        for child in sorted(target_dir.iterdir()) if target_dir.is_dir() else []:
             if child.name == "index.html" or child.name.startswith("."):
                 continue
             if child.is_dir():
@@ -156,8 +175,6 @@ def render_dir_indexes(ledger: Path, out: Path) -> int:
             elif child.suffix == ".html":
                 label = child.stem
                 items.append(f'<li><a href="{child.name}">{label}</a><span class="kind">page</span></li>')
-            elif child.suffix == ".png":
-                items.append(f'<li><a href="{child.name}">{child.name}</a><span class="kind">image</span></li>')
         body = f"<h1>{html.escape(rel_dir.as_posix())}/</h1><ul class=\"dirlist\">" + "".join(items) + "</ul>"
         target_dir.mkdir(parents=True, exist_ok=True)
         (target_dir / "index.html").write_text(page(rel_dir.as_posix(), body, rel_dir / "index.html"), encoding="utf-8")
@@ -178,7 +195,7 @@ def main() -> int:
     count = 0
     for path in sorted(ledger.rglob("*")):
         rel = path.relative_to(ledger)
-        if any(part in SKIP_DIRS for part in path.parts) or rel.as_posix() in SKIP_FILES or not path.is_file():
+        if skipped(rel) or rel.as_posix() in SKIP_FILES or not path.is_file():
             continue
         if path.suffix == ".md":
             render_markdown(path, rel, out)
@@ -187,6 +204,9 @@ def main() -> int:
             render_text(path, rel, out)
             count += 1
         elif path.suffix == ".html":
+            source = path.with_suffix("")
+            if source.is_file() and source.suffix in TEXT_EXTS | {".md"}:
+                continue  # the freshly rendered twin of a live source wins over a stale pre-rendered copy
             copy_static_html(path, rel, out)
             count += 1
     count += render_dir_indexes(ledger, out)

@@ -3,15 +3,21 @@ on:
   push:
     branches: [main, ops-state]
   workflow_dispatch:
+  # Ledger commits are pushed with GITHUB_TOKEN and so never fire the push trigger; chain on the watcher instead.
+  workflow_run:
+    workflows: [backlog-watch]
+    types: [completed]
 permissions:
   contents: read
   pages: write
   id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == github.event.repository.default_branch)
+    # Job-level, so a workflow_run that the `if` skips never enters the group and cannot replace a pending deploy.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment: github-pages
     steps:
@@ -29,7 +35,7 @@ jobs:
           python-version: '3.12'
       - name: Render site (engine renderer, ops-state content, _site only)
         run: |
-          pip install -q markdown
+          pip install -q markdown bleach
           python3 render_site.py --ledger _ops_state --out _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
