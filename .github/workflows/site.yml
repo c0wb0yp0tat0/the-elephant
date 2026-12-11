@@ -41,7 +41,7 @@ jobs:
         run: |
           repo="${GITHUB_REPOSITORY#*/}"; base="https://${GITHUB_REPOSITORY_OWNER}.github.io"
           [ "${repo,,}" = "${GITHUB_REPOSITORY_OWNER,,}.github.io" ] || base="$base/$repo"  # a user site is served from the root
-          live=$(curl -fsSL --max-time 20 "$base/tip.txt?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" 2>/dev/null | head -c 200 || true)
+          live=""; curl -fsSL --max-time 20 -o "$RUNNER_TEMP/live-tip" "$base/tip.txt?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" && live=$(head -c 200 "$RUNNER_TEMP/live-tip")  # any curl failure, even a truncated body, leaves live empty
           if [ "${{ github.event_name }}" != "workflow_run" ] || [ "$live" != "${{ steps.tip.outputs.key }}" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else

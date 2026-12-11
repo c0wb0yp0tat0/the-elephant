@@ -1612,7 +1612,7 @@ def test_site_workflow_skips_only_when_the_live_site_already_publishes_the_tip()
     gate = steps[gate_i]["run"]
     assert 'github.event_name }}" != "workflow_run"' in gate  # pushes and manual runs always redeploy
     assert ".github.io\" ]" in gate  # a user site (<owner>.github.io) is served from the root, not /<repo>
-    assert "tip.txt" in gate and "|| true" in gate and '!= "${{ steps.tip.outputs.key }}"' in gate  # fetch failure => deploy
+    assert "tip.txt" in gate and '&& live=$(' in gate and "|| true" not in gate and '!= "${{ steps.tip.outputs.key }}"' in gate  # fetch failure => deploy
     assert "tip.txt" in steps[render]["run"] and "steps.tip.outputs.key" in steps[render]["run"]  # published with the site
 
 
