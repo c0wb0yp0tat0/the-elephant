@@ -19,6 +19,9 @@ from pathlib import Path
 import posixpath
 import re
 import shutil
+import sys
+import urllib.parse
+from html.parser import HTMLParser
 
 ROOT = Path(__file__).resolve().parent
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".github",
@@ -28,6 +31,7 @@ SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".github",
 # bookkeeping are not site content.
 SKIP_FILES = {"bot/state.json", "bot/batch-state.json"}
 TEXT_EXTS = {".json", ".sh", ".txt"}
+HUB = "index.html"  # the one hand-written page passed through verbatim
 
 
 def skipped(rel: Path) -> bool:
@@ -171,15 +175,118 @@ def render_dir_indexes(ledger: Path, out: Path) -> int:
                 continue
             if child.is_dir():
                 if any(child.rglob("*.html")):
-                    items.append(f'<li><a href="{child.name}/index.html">{child.name}/</a><span class="kind">folder</span></li>')
-            elif child.suffix == ".html":
-                label = child.stem
-                items.append(f'<li><a href="{child.name}">{label}</a><span class="kind">page</span></li>')
+                    items.append(f'<li><a href="{url_quote(child.name)}/index.html">{html.escape(child.name)}/</a><span class="kind">folder</span></li>')
+            elif child.suffix.lower() == ".html":
+                items.append(f'<li><a href="{url_quote(child.name)}">{html.escape(child.stem)}</a><span class="kind">page</span></li>')
         body = f"<h1>{html.escape(rel_dir.as_posix())}/</h1><ul class=\"dirlist\">" + "".join(items) + "</ul>"
+        if (target_dir / "index.html").is_file():  # an authored index.md is the landing page: keep it (a colliding directory fails the write instead)
+            continue
         target_dir.mkdir(parents=True, exist_ok=True)
         (target_dir / "index.html").write_text(page(rel_dir.as_posix(), body, rel_dir / "index.html"), encoding="utf-8")
         count += 1
     return count
+
+
+def url_quote(name: str) -> str:
+    return html.escape(urllib.parse.quote(name), quote=True)
+
+
+class _DeadLinkFilter(HTMLParser):
+    """Re-emits a page verbatim, turning anchors whose target was not published into plain spans."""
+
+    def __init__(self, page_dir: str, out: Path):
+        super().__init__(convert_charrefs=False)
+        self.page_dir, self.out, self.parts, self.dead_depth = page_dir, out, [], 0
+        self.live_open = False
+
+    def _is_dead(self, href: str) -> bool:
+        href = href.strip()
+        if not href or href.startswith(("#", "/")) or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", href):
+            return False  # fragments, absolute paths and any scheme are not this site's files
+        target = urllib.parse.unquote(href.split("#", 1)[0].split("?", 1)[0])
+        if not target:
+            return False
+        resolved = posixpath.normpath(posixpath.join(self.page_dir, target))
+        if resolved == ".." or resolved.startswith("../"):
+            return True
+        candidate = self.out / resolved
+        if target.endswith("/") or candidate.is_dir():
+            return not (candidate / "index.html").is_file()  # Pages serves a directory's index for a slash-less link too
+        return not candidate.is_file()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":  # a new <a> implicitly closes the open one, as a browser parses it
+            if self.dead_depth:
+                self.dead_depth = 0
+                self.parts.append("</span>")
+            elif self.live_open:
+                self.parts.append("</a>")
+            self.live_open = False
+            href = dict(attrs).get("href")
+            if href is not None and self._is_dead(href):
+                self.dead_depth = 1
+                self.parts.append('<span class="dead-link" title="not published on this site">')
+                return
+            self.live_open = True
+        self.parts.append(self.get_starttag_text())
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self.dead_depth:
+            self.dead_depth = 0
+            self.parts.append("</span>")
+        else:
+            if tag == "a":
+                self.live_open = False
+            self.parts.append(f"</{tag}>")
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)  # HTML5 ignores the slash: <a href="x" /> opens a link
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+    def handle_entityref(self, name):
+        self.parts.append(f"&{name};")
+
+    def handle_charref(self, name):
+        self.parts.append(f"&#{name};")
+
+    def handle_comment(self, data):
+        self.parts.append(f"<!--{data}-->")
+
+    def parse_html_declaration(self, i):
+        # Marked sections (<![CDATA[ ... ]]>, <![endif]>) reach different handlers per Python version and lose their
+        # closer on the way; keep the exact source slice instead of whatever the handlers emitted.
+        mark = len(self.parts)
+        j = super().parse_html_declaration(i)
+        if j >= 0 and self.rawdata[i:i + 3] == "<![":
+            del self.parts[mark:]
+            self.parts.append(self.rawdata[i:j])
+        return j
+
+    def handle_decl(self, decl):
+        self.parts.append(f"<!{decl}>")
+
+    def handle_pi(self, data):
+        self.parts.append(f"<?{data}>")
+
+
+def neutralize_dead_links(out: Path) -> int:
+    """Post-pass over the published tree: a relative link to a file that was not rendered would 404."""
+    changed = 0
+    for page_path in sorted(out.rglob("*")):
+        if not page_path.is_file() or page_path.suffix.lower() != ".html":
+            continue
+        text = page_path.read_text(encoding="utf-8", errors="replace")
+        rel_dir = page_path.parent.relative_to(out).as_posix()
+        filt = _DeadLinkFilter(rel_dir, out)
+        filt.feed(text)
+        filt.close()
+        new = "".join(filt.parts)
+        if new != text:
+            page_path.write_text(new, encoding="utf-8")
+            changed += 1
+    return changed
 
 
 def main() -> int:
@@ -193,24 +300,28 @@ def main() -> int:
         shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
     count = 0
-    for path in sorted(ledger.rglob("*")):
+    files = [p for p in sorted(ledger.rglob("*")) if p.is_file() and not skipped(p.relative_to(ledger)) and p.relative_to(ledger).as_posix() not in SKIP_FILES]
+    hub_copied = False
+    for path in sorted(files, key=lambda p: p.relative_to(ledger).as_posix() == HUB):  # the hand-written hub is written last, so an index.md can never replace it
         rel = path.relative_to(ledger)
-        if skipped(rel) or rel.as_posix() in SKIP_FILES or not path.is_file():
-            continue
         if path.suffix == ".md":
             render_markdown(path, rel, out)
             count += 1
         elif path.suffix in TEXT_EXTS:
             render_text(path, rel, out)
             count += 1
-        elif path.suffix == ".html":
-            source = path.with_suffix("")
-            if source.is_file() and source.suffix in TEXT_EXTS | {".md"}:
-                continue  # the freshly rendered twin of a live source wins over a stale pre-rendered copy
+        elif path.suffix.lower() == ".html" and rel.as_posix() == HUB:
+            # Standalone html is otherwise never published: a twin of a live source is re-rendered, and an
+            # orphan (any case, any suffix chain) is a stale or unreviewed page. Directory indexes are generated.
             copy_static_html(path, rel, out)
+            hub_copied = True
             count += 1
     count += render_dir_indexes(ledger, out)
+    neutralize_dead_links(out)
     print(f"rendered {count} documents into {out} (ledger: {ledger})")
+    if not hub_copied:  # only the hand-written hub proves the URL root exists; generated indexes and index.md never do
+        print(f"error: nothing publishable (hand-written root {HUB} missing; {count} documents rendered); refusing to deploy a 404", file=sys.stderr)
+        return 3
     return 0
 
 

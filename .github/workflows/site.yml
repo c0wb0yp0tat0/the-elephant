@@ -13,7 +13,7 @@ permissions:
   id-token: write
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == github.event.repository.default_branch)
+    if: (github.event_name != 'workflow_run' && (github.ref_name == github.event.repository.default_branch || github.ref_name == 'ops-state')) || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == github.event.repository.default_branch)
     # Job-level, so a workflow_run that the `if` skips never enters the group and cannot replace a pending deploy.
     concurrency:
       group: pages
@@ -30,16 +30,41 @@ jobs:
           ref: ops-state
           path: _ops_state
           fetch-depth: 1
+      - name: Deployed-tip key
+        id: tip
+        run: echo "key=site-${{ github.sha }}-$(git -C _ops_state rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Decide whether to deploy
+        id: gate
+        # The live site is the authoritative record: it publishes tip.txt, so a failed deploy, a rollback or a
+        # rerun can never leave the gate believing something else is live. Only the 30-minute workflow_run poll may
+        # skip; pushes and manual runs always deploy. Any fetch failure deploys.
+        run: |
+          repo="${GITHUB_REPOSITORY#*/}"; base="https://${GITHUB_REPOSITORY_OWNER}.github.io"
+          [ "${repo,,}" = "${GITHUB_REPOSITORY_OWNER,,}.github.io" ] || base="$base/$repo"  # a user site is served from the root
+          live=""; curl -fsSL --max-time 20 -o "$RUNNER_TEMP/live-tip" "$base/tip.txt?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" && live=$(head -c 200 "$RUNNER_TEMP/live-tip")  # any curl failure, even a truncated body, leaves live empty
+          if [ "${{ github.event_name }}" != "workflow_run" ] || [ "$live" != "${{ steps.tip.outputs.key }}" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Tip already live; skipping."
+          fi
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.deploy == 'true'
         with:
           python-version: '3.12'
       - name: Render site (engine renderer, ops-state content, _site only)
+        if: steps.gate.outputs.deploy == 'true'
         run: |
           pip install -q markdown bleach
           python3 render_site.py --ledger _ops_state --out _site
+          printf '%s' "${{ steps.tip.outputs.key }}" > _site/tip.txt
       - uses: actions/configure-pages@v5
+        if: steps.gate.outputs.deploy == 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.deploy == 'true'
         with:
           path: _site
       - name: Deploy
+        id: deployment
+        if: steps.gate.outputs.deploy == 'true'
         uses: actions/deploy-pages@v4

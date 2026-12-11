@@ -135,7 +135,7 @@ jobs:
           ELEPHANT_READ_RESTORE_KIT: ${{ github.workspace }}/portable-instrument-kit/kit
           ELEPHANT_ENFORCEMENT_KIT: ${{ github.workspace }}/enforcement-evidence/kit/wasm
           KVNLOO_PLUGIN_CORE: ${{ github.workspace }}/hermes-memory-chain/memory-chain
-        run: python3 bot/backlog_watch.py --state bot/state.json --receipts-file /tmp/verify-receipts.json --record --packets
+        run: python3 bot/backlog_watch.py --state bot/state.json --receipts-file /tmp/verify-receipts.json --record --packets --durable-ops-state
       - name: Sync ledger artifacts into the ops-state checkout
         run: |
           python3 - <<'PY'

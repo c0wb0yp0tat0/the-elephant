@@ -1,0 +1,7 @@
+# Test/CI seat contract (the full suite: proto, conversions/54572-fuzzy-guard, bot).
+# render_site.py imports markdown and bleach lazily and fails closed; without them its tests fail.
+pytest>=8
+pyyaml>=6
+ruamel.yaml>=0.18
+markdown>=3.5
+bleach>=6
