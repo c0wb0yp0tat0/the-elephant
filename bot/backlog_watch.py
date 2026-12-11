@@ -764,7 +764,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             info = event_info(event)
             if info and info.get("number") in scope:
-                touched[info["number"]] = info
+                touched[info["number"]] = {**info, "event_id": event.get("id")}  # identity keeps two look-alike events distinct in the dedupe key
         for event in events:
             seen.add(event["id"])
 

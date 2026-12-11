@@ -1164,3 +1164,26 @@ def test_directory_index_lists_markdown_only_reports(tmp_path):
     listing = (out / "bot" / "reports" / "index.html").read_text(encoding="utf-8")
     assert 'href="2026-12-10.html"' in listing and 'href="data.json.html"' in listing
     assert 'href="reports/index.html"' in (out / "bot" / "index.html").read_text(encoding="utf-8")
+
+
+def test_look_alike_events_with_distinct_ids_both_announce(monkeypatch, tmp_path):
+    # Two reviews with identical user/action/preview on an unchanged snapshot differ only by event id.
+    env = _setup_offline_main(monkeypatch, tmp_path)
+    original = env["state_path"].read_text(encoding="utf-8")
+    unchanged = json.loads(original)["items"]["54572"]
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(unchanged))
+    posted = []
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
+    monkeypatch.setattr(bw, "last_posted_key", lambda n: bw._MARKER_RE.search(posted[-1]).group(1) if posted else None)
+
+    def review(event_id):
+        return {"id": event_id, "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "labeled", "issue": {"number": 54572, "title": "t"}}}
+
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")]
+    for event_id in ("e1", "e2"):
+        monkeypatch.setattr(bw, "conditional_events", lambda etag, ev=review(event_id): (200, etag, [ev]))
+        _run_main(args)
+    assert len(posted) == 2
+    env["state_path"].write_text(original, encoding="utf-8")  # replay of e2 after a lost commit stays a duplicate
+    _run_main(args)
+    assert len(posted) == 2
