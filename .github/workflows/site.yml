@@ -11,12 +11,13 @@ permissions:
   contents: read
   pages: write
   id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: false  # a skipped workflow_run must never cancel a deployment in flight
 jobs:
   build:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == github.event.repository.default_branch)
+    # Job-level, so a workflow_run that the `if` skips never enters the group and cannot replace a pending deploy.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment: github-pages
     steps:

@@ -963,13 +963,51 @@ def test_digest_dedupe_sha_ignores_timestamp_but_not_content():
     assert bw.digest_dedupe_sha(noisy) == bw.digest_dedupe_sha(noisier) == bw.digest_dedupe_sha(base)
 
 
+def _fake_issue_api(monkeypatch, bodies):
+    """Serve `bodies` as an issue's comments through the real paginating reader."""
+    calls = []
+
+    def fake_run(cmd, timeout=90):
+        calls.append(cmd[-1])
+        url = cmd[-1]
+        if "/comments" in url:
+            page = int(url.rsplit("page=", 1)[1])
+            batch = [{"body": b} for b in bodies[(page - 1) * 100:page * 100]]
+            return subprocess.CompletedProcess(cmd, 0, json.dumps(batch), "")
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({"comments": len(bodies)}), "")
+
+    monkeypatch.setattr(bw, "_run", fake_run)
+    return calls
+
+
 def test_lost_state_commit_cannot_cause_a_reannounce(monkeypatch):
     # Posting precedes the durable state commit; if the job fails in between, state is lost but the comment is not.
-    digest = {"item_count": 1, "changes": [{"number": 1, "type": "state"}], "baseline": False}
-    key = bw.digest_dedupe_sha(digest)
-    monkeypatch.setattr(bw, "_comments_all", lambda repo, n: [{"body": "older"}, {"body": f"x\n{bw.digest_marker(key)}\n"}])
-    assert bw.already_posted(7, key)
-    assert not bw.already_posted(7, bw.digest_dedupe_sha({**digest, "changes": []}))
+    key = bw.digest_dedupe_sha({"changes": [{"number": 1, "type": "state", "from": "open", "to": "closed"}]})
+    _fake_issue_api(monkeypatch, ["older", f"x\n{bw.digest_marker(key)}\n", "human reply"] + ["human noise"] * 150)
+    assert bw.already_posted(7, key)  # found past 150 later human comments, on a later page
+    assert not bw.already_posted(7, bw.digest_dedupe_sha({"changes": []}))
+
+
+def test_repeating_transition_sequence_still_announces_the_final_flip(monkeypatch):
+    # open->closed, closed->open, open->closed: the third digest equals the first, but the last watcher post differs.
+    flip = lambda a, b: bw.digest_dedupe_sha({"changes": [{"number": 1, "type": "state", "from": a, "to": b}]})
+    first, second = flip("open", "closed"), flip("closed", "open")
+    assert first != second
+    _fake_issue_api(monkeypatch, [bw.digest_marker(first), bw.digest_marker(second)])
+    assert not bw.already_posted(7, first)
+    assert bw.already_posted(7, second)
+
+
+def test_existing_watch_issue_is_reused_instead_of_duplicated(monkeypatch):
+    issues = [
+        {"number": 4, "title": "Backlog watch — human review", "body": "no marker"},
+        {"number": 5, "title": "Backlog watch — human review", "body": "x " + bw.digest_marker("a" * 64), "pull_request": {}},
+        {"number": 6, "title": "Backlog watch — human review", "body": "x " + bw.digest_marker("a" * 64)},
+    ]
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps(issues), ""))
+    assert bw.find_watch_issue() == 6
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, "[]", ""))
+    assert bw.find_watch_issue() is None
 
 
 def test_watch_job_restores_state_from_ledger_before_running(tmp_path, monkeypatch):
@@ -1002,7 +1040,9 @@ def test_site_workflow_chains_on_successful_watch_without_touching_watch_gate():
     assert triggers["workflow_run"] == {"workflows": ["backlog-watch"], "types": ["completed"]}
     assert "conclusion == 'success'" in site["jobs"]["build"]["if"]
     assert "head_branch == github.event.repository.default_branch" in site["jobs"]["build"]["if"]
-    assert site["concurrency"]["cancel-in-progress"] is False  # a skipped run must not cancel a deploy in flight
+    # Job-level concurrency: a workflow_run skipped by `if` must not enter the group and replace a pending deploy.
+    assert "concurrency" not in site
+    assert site["jobs"]["build"]["concurrency"] == {"group": "pages", "cancel-in-progress": False}
     assert site["permissions"] == {"contents": "read", "pages": "write", "id-token": "write"}
     watch = yaml.safe_load((wf_dir / "backlog-watch.yml").read_text(encoding="utf-8"))
     assert watch["name"] == "backlog-watch"
@@ -1015,3 +1055,22 @@ def test_verify_job_installs_every_module_its_test_run_imports():
     install = next(s["run"] for s in wf["jobs"]["verify"]["steps"] if s.get("name", "").startswith("Install verification Python deps"))
     for module in ("pytest", "markdown", "bleach", "pyyaml"):
         assert module in install, module
+
+
+def test_main_posts_once_even_when_the_state_commit_is_lost(monkeypatch, tmp_path):
+    # End to end through main(): run, "lose" the state file, run again with the same upstream facts.
+    env = _setup_offline_main(monkeypatch, tmp_path)
+    fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
+    event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
+    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+    original = env["state_path"].read_text(encoding="utf-8")
+    posted = []
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
+    monkeypatch.setattr(bw, "last_posted_key", lambda n: bw._MARKER_RE.search(posted[-1]).group(1) if posted else None)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")]
+    _run_main(args)
+    assert len(posted) == 1 and bw._MARKER_RE.search(posted[0])
+    env["state_path"].write_text(original, encoding="utf-8")  # the job failed before committing state
+    _run_main(args)
+    assert len(posted) == 1

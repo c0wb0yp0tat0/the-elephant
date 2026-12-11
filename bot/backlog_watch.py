@@ -333,9 +333,35 @@ def digest_marker(key: str) -> str:
     return f"<!-- backlog-watch:{key} -->"
 
 
-def already_posted(issue_number: int, key: str, tail: int = 5) -> bool:
-    """Durable idempotency: the posted comment carries its own key, so a lost state commit cannot cause a re-announce."""
-    return any(digest_marker(key) in (c.get("body") or "") for c in _comments_all("c0wb0yp0tat0/the-elephant", issue_number)[-tail:])
+_WATCH_REPO = "c0wb0yp0tat0/the-elephant"
+_MARKER_RE = re.compile(r"<!-- backlog-watch:([0-9a-f]{64}) -->")
+
+
+def last_posted_key(issue_number: int) -> str | None:
+    """Key of the newest watcher comment, read from the real tail (the shared paginator stops at 1000 comments)."""
+    total = int(json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}"]).stdout)["comments"])
+    last_page = max(1, -(-total // 100))
+    for page in range(last_page, max(0, last_page - 10), -1):
+        batch = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}/comments?per_page=100&page={page}"]).stdout)
+        for comment in reversed(batch):
+            found = _MARKER_RE.search(comment.get("body") or "")
+            if found:
+                return found.group(1)
+    return None
+
+
+def already_posted(issue_number: int, key: str) -> bool:
+    """Durable idempotency: compare with the LAST watcher post only, so a real A->B, B->A, A->B sequence still announces the final transition."""
+    return last_posted_key(issue_number) == key
+
+
+def find_watch_issue() -> int | None:
+    """Reconcile before creating: a created issue whose state commit was lost must be reused, not duplicated."""
+    out = _run(["gh", "api", f"repos/{_WATCH_REPO}/issues?state=all&per_page=100&sort=created&direction=asc"])
+    for item in json.loads(out.stdout):
+        if item.get("title") == "Backlog watch — human review" and "pull_request" not in item and "<!-- backlog-watch:" in (item.get("body") or ""):
+            return item["number"]
+    return None
 
 
 def comment_issue(number: int, body: str) -> None:
@@ -789,7 +815,7 @@ def main(argv: list[str] | None = None) -> int:
             key = digest_dedupe_sha(digest)
             marked = f"{body}\n\n{digest_marker(key)}\n"
             if state.get("issue_number") is None:
-                state["issue_number"] = create_issue(marked)
+                state["issue_number"] = find_watch_issue() or create_issue(marked)
                 state["last_posted_digest_sha"] = key
             elif state.get("last_posted_digest_sha") == key or already_posted(state["issue_number"], key):
                 state["last_posted_digest_sha"] = key
