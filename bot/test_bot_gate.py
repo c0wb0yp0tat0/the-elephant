@@ -956,6 +956,11 @@ def test_render_site_fails_without_root_hub_or_sources(tmp_path, monkeypatch):
     (no_hub / "note.md").write_text("# Note\n", encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(no_hub), "--out", str(out)])
     assert rs.main() != 0
+    # A stale hub left in the output dir must not satisfy the gate.
+    (out).mkdir(exist_ok=True)
+    (out / "index.html").write_text("<h1>stale</h1>", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["render_site.py", "--ledger", str(no_hub), "--out", str(out)])
+    assert rs.main() != 0
     # Isolate the source-count condition: a root index exists in the output, but no source document rendered.
     only_dirs = tmp_path / "onlydirs"
     (only_dirs / "empty").mkdir(parents=True)
