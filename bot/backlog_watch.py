@@ -145,9 +145,10 @@ def diff(prev: dict, curr: dict) -> list[dict]:
 
 
 class EventBatch(list):
-    def __init__(self, events=(), *, retention_gap=False):
+    def __init__(self, events=(), *, retention_gap=False, pages=0):
         super().__init__(events)
         self.retention_gap = retention_gap
+        self.pages = pages
 
 
 def conditional_events(etag: str | None, seen_ids=()):
@@ -196,8 +197,10 @@ def conditional_events(etag: str | None, seen_ids=()):
         ids.update(page_ids)
         events.extend(rows)
         if not re.search(r'rel="?next"?', headers.get("link", "")):
+            # Raw zero-overlap signal at any stream length; main() weighs stream
+            # depth and poll continuity before calling it a retention gap.
             gap = bool(seen_ids and not ids.intersection(seen_ids))
-            return status, first_etag, EventBatch(events, retention_gap=gap)
+            return status, first_etag, EventBatch(events, retention_gap=gap, pages=page)
     raise RuntimeError("events pagination exceeded 10 pages")
 
 
@@ -1123,6 +1126,23 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     seen = set(state.get("seen_event_ids", []))
     retention_gap = getattr(events, "retention_gap", False)
+    if retention_gap and getattr(events, "pages", 10) < 3:
+        # A short stream with zero overlap is expected when a continuously-polled
+        # repo is simply quiet (seen ids age out of the 90-day retention window).
+        # Only a polling outage makes a short-stream gap plausible; a busy-repo
+        # stream overflow still reports via the >=3-page path above. Continuity is
+        # quantized to the UTC day so quiet repos do not churn state.json.
+        last_poll = state.get("last_event_poll_day")
+        try:
+            stale = last_poll is None or (
+                datetime.datetime.now(datetime.timezone.utc).date()
+                - datetime.date.fromisoformat(last_poll)
+            ) >= datetime.timedelta(days=7)
+        except (TypeError, ValueError):
+            stale = True
+        retention_gap = stale
+    if status in (200, 304):
+        state["last_event_poll_day"] = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     current_items = dict(previous_items)
     announced: set = set()
 

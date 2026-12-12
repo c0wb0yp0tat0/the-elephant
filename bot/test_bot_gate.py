@@ -428,17 +428,70 @@ def test_record_digest_card_failure_warns_but_still_posts(monkeypatch, tmp_path,
 
 
 def test_events_retention_gap_detected_on_short_stream(monkeypatch):
-    """No overlap with previously seen ids is a gap even when the stream is one short page."""
+    """Raw signal: zero overlap with seen ids is flagged at any stream length.
+
+    The continuity interpretation (quiet-repo expiry vs polling outage) lives in
+    main(); this pins only the raw detector.
+    """
     def api(cmd, **kwargs):
         rows = [{"id": f"new-{i}", "type": "WatchEvent"} for i in range(40)]
         return subprocess.CompletedProcess(cmd, 0, 'HTTP/2 200 OK\nETag: "e"\n\n' + json.dumps(rows), "")
 
     monkeypatch.setattr(bw.subprocess, "run", api)
     status, etag, batch = bw.conditional_events(None, {"ancient-1", "ancient-2"})
-    assert status == 200 and batch.retention_gap is True
+    assert status == 200 and batch.retention_gap is True and batch.pages == 1
     # Fresh state (nothing seen before) never reports a gap.
     status, etag, batch = bw.conditional_events(None, set())
     assert batch.retention_gap is False
+
+
+def test_short_stream_gap_suppressed_by_poll_continuity_and_fires_after_outage(monkeypatch, tmp_path):
+    """Zero-overlap on a short stream: quiet repo + fresh polls = no gap; stale polls = gap."""
+    poll = bw.conditional_events
+    import datetime as dt
+    rows = [{"id": "new-1", "type": "IssuesEvent",
+             "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}]
+
+    today = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    for n, (last_poll, expect_gap) in enumerate(((today, False), ("2020-01-01", True), (None, True))):
+        env = _setup_offline_main(monkeypatch, tmp_path / f"case{n}", state_data={
+            "seen_event_ids": ["ancient-1"],
+            **({"last_event_poll_day": last_poll} if last_poll else {}),
+        })
+        monkeypatch.setattr(bw, "conditional_events", poll)
+
+        def api(cmd, **kwargs):
+            return subprocess.CompletedProcess(cmd, 0, 'HTTP/2 200 OK\nETag: "e"\n\n' + json.dumps(rows), "")
+
+        monkeypatch.setattr(bw.subprocess, "run", api)
+        fresh = json.loads(env["state_path"].read_text())["items"]["54572"]
+        fresh["state"] = "closed"
+        monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
+        monkeypatch.setattr(bw, "_newest_bot_post", lambda number: "")
+        out = env["root"] / "bot" / "outbox"
+        assert bw.main(["--state", str(env["state_path"]), "--out", str(out), "--no-issue"]) == 0
+        digest = json.loads((out / "latest.json").read_text())
+        gap_changes = [c for c in digest["changes"] if c["type"] == "event_gap"]
+        assert bool(gap_changes) is expect_gap, f"last_poll={last_poll}"
+        # The continuity token is persisted on every successful poll.
+        assert json.loads(env["state_path"].read_text())["last_event_poll_day"] == today
+
+
+def test_record_digest_operational_failures_exit_3(tmp_path):
+    import subprocess as sp
+    script = Path(bw.ROOT) / "bot" / "record_digest.py"
+    # Missing digest file: operational, not card-level.
+    out = sp.run([sys.executable, str(script), str(tmp_path / "nope.json"), str(tmp_path / "receipts")],
+                 capture_output=True, text=True)
+    assert out.returncode == 3 and "operational failure" in out.stderr
+    # Unwritable receipts dir: card write fails operationally.
+    digest = tmp_path / "d.json"
+    digest.write_text(json.dumps({"changes": [], "item_count": 0}))
+    blocked = tmp_path / "blocked"
+    blocked.write_text("not a dir")
+    out = sp.run([sys.executable, str(script), str(digest), str(blocked / "receipts")],
+                 capture_output=True, text=True)
+    assert out.returncode == 3 and "operational failure" in out.stderr
 
 
 def test_watch_job_stages_verify_logs_for_durable_sync():
