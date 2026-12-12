@@ -164,25 +164,32 @@ def test_publisher_ledger_ids_include_repository_and_reject_legacy_collision(mon
     root = tmp_path / "engine"
     (root / "bot").mkdir(parents=True)
     monkeypatch.setattr(gate_post, "ROOT", root)
-    artifacts, exports = [], []
-    def fake_run(command, **kwargs):
-        if "--artifact-id" in command and "--action" in command and command[command.index("--action") + 1] == "register-artifact":
-            artifacts.append(command[command.index("--artifact-id") + 1])
-        if "--output" in command:
-            exports.append(command[command.index("--output") + 1])
-        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
-    monkeypatch.setattr(gate_post.subprocess, "run", fake_run)
-    sha = hashlib.sha256(b"same").hexdigest()
-    gate_post.kernel_record(tmp_path / "draft", sha, "https://github.com/a/one/issues/7", {}, {})
-    gate_post.kernel_record(tmp_path / "draft", sha, "https://github.com/b/two/issues/7", {}, {})
-    assert artifacts[0] != artifacts[1]
-    assert len(set(exports)) == 8
+    # Observe the real bundles: the exporter validates their final bytes, so a
+    # subprocess double returning exit 0 without writing files is insufficient.
+    draft = tmp_path / "draft"
+    draft.write_bytes(b"same")
+    sha = hashlib.sha256(draft.read_bytes()).hexdigest()
+    for repo in ("a/one", "b/two"):
+        gate_post.kernel_record(draft, sha, f"https://github.com/{repo}/issues/7", {}, {})
+    dirs = list((root / "bot" / "receipts").iterdir())
+    assert len(dirs) == 2
+    assert all(len(list(d.glob("*.json"))) == 4 for d in dirs)
+    from kernel.exports import validate_pair
+    for directory in dirs:
+        graph, = directory.glob("*-ceg.json")
+        ledger, = directory.glob("*-decisions.json")
+        validate_pair(graph, ledger)
     with sqlite3.connect(root / "bot" / "ledger.db") as db:
+        assert db.execute("SELECT COUNT(*), COUNT(DISTINCT artifact_id) FROM artifacts").fetchone() == (2, 2)
+    legacy = tmp_path / "legacy"
+    (legacy / "bot").mkdir(parents=True)
+    monkeypatch.setattr(gate_post, "ROOT", legacy)
+    with sqlite3.connect(legacy / "bot" / "ledger.db") as db:
         db.execute("CREATE TABLE artifacts (artifact_id TEXT PRIMARY KEY)")
         db.execute("INSERT INTO artifacts VALUES (?)", (f"comment-{sha[:12]}-i7",))
     with pytest.raises(RuntimeError, match="legacy"):
         gate_post.kernel_record(tmp_path / "draft", sha, "https://github.com/a/one/issues/7", {}, {})
-    assert len(artifacts) == 2
+    assert not list((legacy / "bot" / "receipts").iterdir())
 
 
 def test_publisher_recovers_lost_response_and_ignores_forged_marker(monkeypatch):
@@ -742,7 +749,8 @@ def test_packet_cold_runner_recovers_with_real_ledger_remote(monkeypatch, tmp_pa
         result = bw.main(["--state", str(directory / "bot/state.json"), "--out",
                           str(directory / "bot/outbox"), "--packets", "--no-issue"])
         assert result == 0
-        subprocess.run(["bash", "-e", "-c", script("Sync ledger artifacts")], cwd=directory, check=True)
+        subprocess.run(["bash", "-e", "-c", script("Sync ledger artifacts")], cwd=directory, check=True,
+                       env=dict(os.environ, PYTHONPATH=str(Path(operations.__file__).parent)))
         subprocess.run(["bash", "-e", "-c", script("Commit ledger to ops-state")], cwd=directory, check=True,
                        capture_output=True)
 
@@ -1962,8 +1970,11 @@ def test_verify_job_installs_every_module_its_test_run_imports():
 
     wf = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
     install = next(s["run"] for s in wf["jobs"]["verify"]["steps"] if s.get("name", "").startswith("Install verification Python deps"))
-    for module in ("pytest", "markdown", "bleach", "pyyaml"):
-        assert module in install, module
+    assert "-r requirements.txt" in install
+    dependencies = (Path(__file__).resolve().parents[1] / "requirements.txt").read_text(encoding="utf-8")
+    packages = {re.split(r"[<>=!~;\s]", line.strip())[0].lower() for line in dependencies.splitlines()
+                if line.strip() and not line.lstrip().startswith("#")}
+    assert {"pytest", "markdown", "bleach", "pyyaml", "academic-research-kernel"} <= packages
 
 
 def test_main_posts_once_even_when_the_state_commit_is_lost(monkeypatch, tmp_path):
@@ -2609,7 +2620,8 @@ def test_durable_commit_refreshes_a_concurrently_updated_batch_before_later_sync
     steps = workflow["jobs"]["watch"]["steps"]
     for name in ("Sync ledger artifacts into the ops-state checkout", "Commit ledger to ops-state (main stays clean)"):
         script = next(step["run"] for step in steps if step.get("name") == name)
-        subprocess.run(["bash", "-e", "-c", script], cwd=root, check=True, capture_output=True, text=True)
+        subprocess.run(["bash", "-e", "-c", script], cwd=root, check=True, capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=str(Path(operations.__file__).parent)))
     assert _bare(origin, "show", "ops-state:bot/batch-state.json") == newer.strip()
 
 

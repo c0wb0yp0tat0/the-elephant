@@ -10,15 +10,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Partner plugin (pinned ref) for the plugin-dependent test
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
           repository: kvnloo/hermes-memory-chain
           ref: 54225890294f35b7a5c9e13372a192929689a9de
           path: hermes-memory-chain
       - name: Pinned Hermes host for real plugin validation and hook dispatch tests
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
           repository: NousResearch/hermes-agent
           ref: a97930ecec60363a236a436391b7092df86aee40
           fetch-depth: 1
@@ -31,4 +35,15 @@ jobs:
           pip install -q -r requirements.txt
           KVNLOO_PLUGIN_CORE="$GITHUB_WORKSPACE/hermes-memory-chain/memory-chain" \
             HERMES_AGENT_ROOT="$GITHUB_WORKSPACE/hermes-agent" \
-            python3 -m pytest proto conversions/54572-fuzzy-guard bot -q --no-header -p no:cacheprovider
+            python3 -m pytest proto conversions/54572-fuzzy-guard bot kernel/test_exports.py -q --no-header -p no:cacheprovider
+      - name: Verify and rebuild the pinned ledger
+        run: |
+          ledger=$(cat kernel/ledger-ref.txt)
+          [[ "$ledger" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git fetch --no-tags origin "$ledger"
+          git worktree add --detach "$RUNNER_TEMP/ledger" "$ledger"
+          python3 kernel/exports.py "$RUNNER_TEMP/ledger"
+          python3 render_site.py --ledger "$RUNNER_TEMP/ledger" --out "$RUNNER_TEMP/site"
+          test -s "$RUNNER_TEMP/site/index.html"
+          python3 kernel/exports.py "$RUNNER_TEMP/ledger" --build-edition
+          (cd "$RUNNER_TEMP/ledger/archive" && sha256sum -c ark-3.1.0-edition-1.sha256.txt)
