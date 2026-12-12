@@ -1139,9 +1139,10 @@ def main(argv: list[str] | None = None) -> int:
         # threshold can flag a 6-day-plus-minutes outage "early" — accepted: the
         # report says "possible" and a real outage of that length is already notable.
         retention_gap = days_since_poll is None or days_since_poll >= 7
-    if status == 304 and not args.replay_events and days_since_poll is not None and days_since_poll >= 89:
-        # A 304 after a retention-length outage proves nothing: events could have
-        # arrived and expired unobserved. Flag once, then advance continuity below.
+    if status == 304 and not args.replay_events and (days_since_poll is None or days_since_poll >= 89):
+        # A 304 after a retention-length outage (or with unknown continuity, where
+        # the outage length is unbounded) proves nothing: events could have arrived
+        # and expired unobserved. Flag once, then advance continuity below.
         retention_gap = True
     if status in (200, 304) and not args.replay_events:
         # Continuity is quantized to the UTC day so quiet repos do not churn
@@ -1422,7 +1423,10 @@ def main(argv: list[str] | None = None) -> int:
     state["items"] = current_items
     state["watch_numbers"] = sorted(scope)
     state["baseline_at"] = baseline_at
-    state["etag"] = etag or state.get("etag")
+    if not args.replay_events:
+        # A replay run discards the live events it just polled; persisting the fresh
+        # ETag would pin past those unannounced events.
+        state["etag"] = etag or state.get("etag")
     state["seen_event_ids"] = sorted(seen)[-1000:]
     state["search_numbers"] = sorted(search_nums)
     if baseline or changes or not state.get("last_digest"):

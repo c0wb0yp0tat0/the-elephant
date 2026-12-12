@@ -503,13 +503,18 @@ def test_watch_job_stages_verify_logs_for_durable_sync():
 
 
 def test_replay_does_not_advance_poll_continuity(monkeypatch, tmp_path):
-    """A replay is a diagnostic: it must not refresh last_event_poll_day (or suppress future gaps)."""
+    """A replay is a diagnostic: it must not refresh last_event_poll_day NOR persist the live ETag."""
     env = _setup_offline_main(monkeypatch, tmp_path, state_data={
-        "seen_event_ids": ["ancient-1"], "last_event_poll_day": "2020-01-01",
+        "seen_event_ids": ["ancient-1"], "last_event_poll_day": "2020-01-01", "etag": '"etag-1"',
     })
     replay = tmp_path / "replay.json"
     replay.write_text(json.dumps([{"id": "new-1", "type": "IssuesEvent", "payload": {
         "action": "closed", "issue": {"number": 54572, "title": "t"}}}]))
+    # The live poll inside a replay run returns a MOVED stream (fresh etag + a real
+    # event the replay discards); the stored etag must not drift to it.
+    real_event = {"id": "real-9", "type": "IssuesEvent", "payload": {
+        "action": "opened", "issue": {"number": 54572, "title": "t"}}}
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"etag-2"', [real_event]))
     monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(
         json.loads(env["state_path"].read_text())["items"]["54572"], state="closed"))
     monkeypatch.setattr(bw, "_newest_bot_post", lambda number: "")
@@ -518,16 +523,18 @@ def test_replay_does_not_advance_poll_continuity(monkeypatch, tmp_path):
                     "--replay-events", str(replay)]) == 0
     saved = json.loads(env["state_path"].read_text())
     assert saved["last_event_poll_day"] == "2020-01-01"
+    assert saved["etag"] == '"etag-1"'
+    assert "real-9" not in saved["seen_event_ids"]
 
 
 def test_304_after_retention_length_outage_flags_once_then_advances(monkeypatch, tmp_path):
     """A 304 cannot disprove events that arrived and expired during a >=89-day outage."""
     import datetime as dt
     today = dt.datetime.now(dt.timezone.utc).date()
-    for days_ago, expect_gap in ((100, True), (8, False)):
-        last = (today - dt.timedelta(days=days_ago)).isoformat()
+    for days_ago, expect_gap in ((100, True), (8, False), (None, True)):
+        last = (today - dt.timedelta(days=days_ago)).isoformat() if days_ago is not None else None
         env = _setup_offline_main(monkeypatch, tmp_path / f"d{days_ago}", state_data={
-            "seen_event_ids": ["ancient-1"], "last_event_poll_day": last,
+            "seen_event_ids": ["ancient-1"], **({"last_event_poll_day": last} if last else {}),
         })
         monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
         monkeypatch.setattr(bw, "snapshot_issue", lambda number, _env=env: dict(
