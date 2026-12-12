@@ -70,10 +70,13 @@ class Tombstones:
         return any(swept or name in tombs for name, swept in ancestors)
 
     def is_revoked(self, ref: str) -> bool:
-        if not self.path.exists() and not Path(str(self.path) + ".sqlite3").exists():
+        if not self.store_exists():
             return False
         with self.transaction() as db:
             return self.revoked_in(db, ref)
+
+    def store_exists(self) -> bool:
+        return self.path.exists() or Path(str(self.path) + ".sqlite3").exists()
 
     @contextmanager
     def writable(self, ref: str, version: int):
@@ -86,3 +89,51 @@ class Tombstones:
     def assert_writable(self, ref: str) -> None:
         with self.writable(ref, 0):
             pass
+
+
+def union_revoked(
+    pairs: list,
+    ref: str,
+    *,
+    extra_edges: dict | None = None,
+    extra_revoked: frozenset = frozenset(),
+) -> bool:
+    """Fixpoint revocation across every authority store plus in-memory edges.
+
+    ``pairs`` is a list of ``(Tombstones, db | None)``; a ``db`` participates in the
+    caller's active transaction, ``None`` opens short read transactions. Single-store
+    walks miss cross-store chains (ancestry rows in one store, tombstone in another)
+    and authority-free registries, so the fixpoint walks every store and every
+    ``extra_edges`` parent link from each newly discovered ancestor. Absent stores
+    are skipped without creating files.
+    """
+    edges = dict(extra_edges or {})
+    seen = {ref}
+    swept: set[str] = set()
+    queue = [ref]
+    while queue:
+        current = queue.pop()
+        candidates: list = []
+        parent = edges.get(current)
+        if parent is not None:
+            candidates.append((parent, 0))
+        for auth, db in pairs:
+            if not auth.store_exists():
+                continue
+            if db is not None:
+                rows = auth.ancestors_in(db, current)
+            else:
+                with auth.transaction() as tx:
+                    rows = auth.ancestors_in(tx, current)
+            candidates.extend(rows)
+        for name, sw in candidates:
+            if sw:
+                swept.add(name)
+            if name not in seen:
+                seen.add(name)
+                queue.append(name)
+    tombs: set[str] = set()
+    for auth, _ in pairs:
+        if auth.store_exists():
+            tombs |= {row["ref"] for row in auth.rows()}
+    return any(a in tombs or a in swept or a in extra_revoked for a in seen)

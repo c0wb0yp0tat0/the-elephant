@@ -1104,6 +1104,53 @@ def test_flywheel_and_guard_edge_cases(tmp_path):
     assert sum(1 for r in results_v if r["admitted"]) == 1
     assert sum(1 for r in results_v if r["gate"] == "dedup") == 1
 
+    # 15. Union revocation must reach the GUARD decision path too (iter58 R4).
+    # Ancestry rows live in store B; the tombstone lives in store A. A guard with
+    # both configured must still suppress the indexed match and block the ref.
+    tomb_ga = Tombstones(tmp_path / "t-ga.jsonl")
+    tomb_gb = Tombstones(tmp_path / "t-gb.jsonl")
+    DerivedRegistry(tomb_gb).register("g-child", "summary", "g-src")
+    tomb_ga.revoke("g-src", "retired", "user")
+    idx_g = FailureIndex()
+    idx_g.add("ValueError in guard.py:11", "old fix", "ops", "g-child")
+    guard_g = PreActionGuard(idx_g, tomb_ga, derived=DerivedRegistry(tomb_gb))
+    d_g = guard_g.check("ValueError in guard.py:11", ref="g-child")
+    assert d_g.action == "block"
+    d_g2 = guard_g.check("ValueError in guard.py:11")
+    assert d_g2.action == "allow", d_g2
+    # Standalone (authority-free) registry: child of a tombstoned source is revoked.
+    tomb_gs = Tombstones(tmp_path / "t-gs.jsonl")
+    reg_standalone = DerivedRegistry()
+    reg_standalone.register("s-child", "embedding", "s-src")
+    tomb_gs.revoke("s-src", "retired", "user")
+    fw_gs = FlywheelEngine(FailureIndex(), tomb_gs, derived=reg_standalone)
+    assert fw_gs.admit("ValueError in stand.py:3", "fix", "ops", "s-child")["gate"] == "veto"
+    # Standalone in-memory sweep of the source also revokes the child.
+    reg_standalone.sweep("s-src")
+    assert reg_standalone.is_revoked("s-child")
+
+    # 16. Failed conflicting migration leaves in-memory registry usable and durable store untouched.
+    assert reg_mem.register("z-mig", "summary", "parent-d")["ref"] == "z-mig"
+    with tomb_mig.transaction() as db:
+        assert db.execute("SELECT parent FROM derived WHERE ref='x-mig'").fetchone()[0] == "parent-b"
+        assert db.execute("SELECT 1 FROM derived WHERE ref='z-mig'").fetchone() is None
+
+    # 17. Repair-after-revocation must not bypass dedup once a live repair exists.
+    tomb_rp = Tombstones(tmp_path / "t-rp.jsonl")
+    fw_rp = FlywheelEngine(FailureIndex(), tomb_rp, enable_veto=True, enable_dedup=True)
+    assert fw_rp.admit("OSError in rep.py:1", "bad", "ops", "rp-a")["admitted"] is True
+    tomb_rp.revoke("rp-a", "wrong", "user")
+    assert fw_rp.admit("OSError in rep.py:2", "good", "ops", "rp-b")["admitted"] is True
+    third = fw_rp.admit("OSError in rep.py:3", "another", "ops", "rp-c")
+    assert third["gate"] == "dedup" and third["existing_ref"] == "rp-b"
+
+    # 18. Read-only check() against absent authority stores creates no files.
+    absent_dir = tmp_path / "absent-auth"
+    fw_abs = FlywheelEngine(FailureIndex(), Tombstones(absent_dir / "t.jsonl"))
+    fw_abs.index.add("ValueError in abs.py:1", "fix", "ops", "abs-ref")
+    assert fw_abs.check("ValueError in abs.py:1").action == "warn"
+    assert not absent_dir.exists()
+
 
 
 

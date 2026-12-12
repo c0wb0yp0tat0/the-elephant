@@ -4,7 +4,7 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass, field
 
-from .authority import Tombstones
+from .authority import Tombstones, union_revoked
 from .derived import DerivedRegistry
 from .index import FailureIndex
 
@@ -35,12 +35,18 @@ class PreActionGuard:
             "revoked_matches_suppressed": 0,
         }
 
+    def _authority_pairs(self) -> list:
+        pairs: dict[str, Tombstones] = {str(self.tombstones.path.resolve()): self.tombstones}
+        if self.derived is not None and self.derived.authority is not None:
+            pairs.setdefault(str(self.derived.authority.path.resolve()), self.derived.authority)
+        return [(pairs[k], None) for k in sorted(pairs)]
+
     def _is_revoked(self, ref: str) -> bool:
-        if self.tombstones.is_revoked(ref):
-            return True
-        if self.derived is not None and self.derived.is_revoked(ref):
-            return True
-        return False
+        edges: dict = {}
+        mem_revoked: frozenset = frozenset()
+        if self.derived is not None and self.derived.authority is None:
+            edges, mem_revoked = self.derived.standalone_state()
+        return union_revoked(self._authority_pairs(), ref, extra_edges=edges, extra_revoked=mem_revoked)
 
     def check(
         self,

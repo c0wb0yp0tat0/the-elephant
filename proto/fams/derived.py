@@ -97,6 +97,14 @@ class DerivedRegistry:
                 tombstones.revoke(ref, reason, origin)
             with tombstones.transaction() as db:
                 for row in self._rows:
+                    # Re-check inside the migration transaction: a conflicting durable
+                    # registration inserted after the pre-check must still fail closed.
+                    existing = db.execute("SELECT parent FROM derived WHERE ref=?", (row["ref"],)).fetchone()
+                    if existing and existing[0] != row["source_ref"]:
+                        raise ValueError(
+                            f"conflicting derived parentage for {row['ref']!r}: "
+                            f"durable {existing[0]!r} vs in-memory {row['source_ref']!r}"
+                        )
                     swept = int(row["revoked"] or row["ref"] in self._revoked)
                     db.execute(
                         "INSERT INTO derived VALUES (?,?,?,?) "
@@ -112,6 +120,13 @@ class DerivedRegistry:
         # If the process stops before sweep(), every descendant is already blocked.
         tombstones.revoke(source_ref, reason, origin)
         return self.sweep(source_ref)
+
+    def standalone_state(self):
+        """(parent edges, revoked refs) for authority-free registries; empty when backed."""
+        if self.authority is not None:
+            return {}, frozenset()
+        revoked = set(self._revoked) | {r["ref"] for r in self._rows if r["revoked"]}
+        return {r["ref"]: r["source_ref"] for r in self._rows}, frozenset(revoked)
 
     def is_revoked(self, ref):
         """Revocation status of a derived ref (or, as a fallback, a source ref)."""

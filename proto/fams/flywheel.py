@@ -4,7 +4,7 @@ from __future__ import annotations
 import contextlib
 import threading
 
-from .authority import Tombstones
+from .authority import Tombstones, union_revoked
 from .derived import DerivedRegistry
 from .guard import Decision, PreActionGuard
 from .index import FailureIndex, dedup_signature, normalized_payload_signature, stack_signature
@@ -231,43 +231,13 @@ class FlywheelEngine:
             authorities.setdefault(str(self.derived.authority.path.resolve()), self.derived.authority)
         return [authorities[k] for k in sorted(authorities)]
 
-    def _ancestors_union(self, pairs: list[tuple[Tombstones, object]], ref: str) -> tuple[set[str], set[str]]:
-        """Fixpoint ancestor closure across EVERY configured authority's derived table.
-
-        A single store's walk misses cross-store chains (ancestry rows in one
-        store, tombstone in another); the union fixpoint walks every store from
-        every newly discovered ancestor until no new refs appear.
-        """
-        seen = {ref}
-        swept: set[str] = set()
-        queue = [ref]
-        while queue:
-            current = queue.pop()
-            for auth, db in pairs:
-                if db is not None:
-                    rows = auth.ancestors_in(db, current)
-                else:
-                    with auth.transaction() as tx:
-                        rows = auth.ancestors_in(tx, current)
-                for name, sw in rows:
-                    if sw:
-                        swept.add(name)
-                    if name not in seen:
-                        seen.add(name)
-                        queue.append(name)
-        return seen, swept
-
     def _revoked_union(self, ref: str, tx_pairs: list[tuple[Tombstones, object]] | None = None) -> bool:
         pairs = tx_pairs if tx_pairs is not None else [(a, None) for a in self._authorities()]
-        ancestry, swept = self._ancestors_union(pairs, ref)
-        tombs: set[str] = set()
-        for auth, _ in pairs:
-            tombs |= {row["ref"] for row in auth.rows()}
-        if any(a in tombs or a in swept for a in ancestry):
-            return True
-        if self.derived is not None and self.derived.authority is None and self.derived.is_revoked(ref):
-            return True
-        return False
+        edges: dict = {}
+        mem_revoked: frozenset = frozenset()
+        if self.derived is not None and self.derived.authority is None:
+            edges, mem_revoked = self.derived.standalone_state()
+        return union_revoked(pairs, ref, extra_edges=edges, extra_revoked=mem_revoked)
 
     def _is_revoked(self, ref: str) -> bool:
         return self._revoked_union(ref)
@@ -315,9 +285,24 @@ class FlywheelEngine:
                         existing = self.index.add_if_unique(signature, fix, owner, ref)
                         if existing is not None:
                             if self._is_revoked_in_txs(tx_pairs, existing["ref"]):
-                                # Prior card is revoked: this admit is a repair. Record the
-                                # fresh card alongside; two same-instant repairs can both
-                                # land, which is accepted (both repair a dead card).
+                                # Oldest card is revoked, but a later live repair may already
+                                # exist; only insert when NO live card carries this signature.
+                                live = self.index.lookup_dedup_key(
+                                    dkey,
+                                    budget=1,
+                                    is_excluded=lambda rec: self._is_revoked_in_txs(tx_pairs, rec["ref"]),
+                                )
+                                if live:
+                                    self._rejected_dedup += 1
+                                    return {
+                                        "admitted": False,
+                                        "gate": "dedup",
+                                        "reason": f"duplicate signature already recorded at {live[0]['ref']}",
+                                        "existing_ref": live[0]["ref"],
+                                    }
+                                # Repair of a dead card: record the fresh card alongside.
+                                # Two same-instant concurrent repairs can both land, which
+                                # is accepted (both repair a dead card).
                                 self.index.add(signature, fix, owner, ref)
                             else:
                                 self._rejected_dedup += 1

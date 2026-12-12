@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-12T01:02:17Z",
+  "generated_at": "2026-12-12T01:07:43Z",
   "files": {
     ".gitattributes": "05cddfe39ae5ee060c6a61a17365d4ac164baf172d7b98da4dc01de316161f12",
     ".github/workflows/backlog-watch.yml": "fa8f60830b38258cb1e962bff641ebdf1809149ecd4b05d451d14bc3652c8b0f",
@@ -35,15 +35,15 @@
     "proto/README.md": "8a7c5fc1ee3136620a00c88e7f174d19228f8086cc5edbeb0a064f25cdc9dd86",
     "proto/bench_index.py": "38115371e6fb61ee1cbbd39784884125cb812bc0640422ac2e235bfa879146ee",
     "proto/fams/__init__.py": "a4da91fb1e218467757d66eb1ccd31a28dd391d8ded7845b423a5f77e4b6fe23",
-    "proto/fams/authority.py": "cbfb0b470b1d8f4d161b1ada22143cb8e53d09270b95058d5f291a3d1b0fc40f",
+    "proto/fams/authority.py": "9c1818394c515761f61f0ef6f05dfe5127f17cb652e798e6a61628d7541dd9a6",
     "proto/fams/concurrency.py": "2571321019954c08f35555749ff888537240c7f8a50728fa0c1021f996f65adf",
-    "proto/fams/derived.py": "3132ef39bd1825c0807fefc71b9d905b7e98ce7cefa0ab183d26606c3cc17747",
-    "proto/fams/flywheel.py": "5c89c10486ddf5f58c1e6c3783d5a80890dd10ddce1b1c62a70b14f838b780a0",
-    "proto/fams/guard.py": "26142b405975fe193dcd4d7e5f3dd824ce92814d6f1b02235beeeea7de69277d",
+    "proto/fams/derived.py": "1b4b57a5d2544c5fe1ff315e264d64f4f8d733934fd67d0f53bd743f0deef890",
+    "proto/fams/flywheel.py": "e488dbeb20d11a871736b38780a8d0dbb64c0cf57397620d47e272ca0b53db57",
+    "proto/fams/guard.py": "d5be862fd9fc5764369fca483b09b513cc2ba1e6356ebcf6ee848e37dbdaa466",
     "proto/fams/host.py": "8c018c99860624a42fa26c74262da586cc619325f184f21716fff4856779b8f3",
     "proto/fams/index.py": "d290eb5007319ccea42e7110572841d7fd91ae858b8bc9a4f652586b122607cf",
     "proto/fams/retrieval.py": "7e998cbc1331ccc328df16426370437e598072e827167e5e90e7741c5904534e",
-    "proto/test_proto.py": "aa04b629253289848ff52e33a32aa40b3865fb3c4b42b57036ae3d357794d35f",
+    "proto/test_proto.py": "ab3e103eb323ec48e929f19008faceb403bdcc0656e27043316a175990ac2a42",
     "pytest.ini": "8b9943ec4a214c9e5d7f343f151ae11f7fb4f587c5734a78ba6d898d186b7d4c",
     "render_site.py": "7192ddc11f23d261875250f681c4d6985d523e3ee25a92ac25c619f370f1b8ad",
     "requirements.txt": "df6d6ecd481bc79f8f93c780706200fe39f6a21b74d871bc006a0258d5d74ab3"
