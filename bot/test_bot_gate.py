@@ -397,6 +397,8 @@ def test_record_digest_card_failure_warns_but_still_posts(monkeypatch, tmp_path,
         {"id": "ev-1", "type": "IssuesEvent",
          "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}},
     ]))
+    # The marker check reads the watch issue's real tail; keep the test hermetic.
+    monkeypatch.setattr(bw, "_newest_bot_post", lambda number: "")
     real_run = bw.subprocess.run
     mode = {"rc": 1}
 
