@@ -100,3 +100,41 @@ def test_capture_rejects_merge_not_bound_to_base_and_candidate(mini_repo, tmp_pa
     moved = git(repo, "rev-parse", "HEAD")
     with pytest.raises(ValueError, match="parents|tree"):
         merge_receipt.capture(repo, base, candidate, moved, tmp_path / "r2")
+
+
+def test_capture_refuses_policy_divergent_case_loudly(tmp_path):
+    """A case whose tree policy is warn-not-block can never be receipted: capture must fail loudly.
+
+    This pins the known boundary with the verbatim-adopted harness: this repo's
+    required-instruments probe returns passed=False in regression mode even on
+    the fixed tree (documented warn-not-block policy), so STAGES' merged
+    expectation (True) is unreachable and capture() raises instead of issuing a
+    false receipt. If the policy ever flips to blocking, the case becomes
+    receipt-eligible with no harness change.
+    """
+    repo = tmp_path / "mini"
+    repo.mkdir()
+    git(repo, "init", "--initial-branch=main")
+    git(repo, "config", "user.name", "t")
+    git(repo, "config", "user.email", "t@example.invalid")
+    (repo / "kernel").mkdir()
+    (repo / "src").mkdir()
+    warn_not_block = TOY_PROBE.replace('passed = content == "good"',
+                                       'passed = (content == "good") if mode == "allow" else False')
+    (repo / "kernel" / "probes.py").write_text(warn_not_block)
+    (repo / "kernel" / "cases.json").write_text(json.dumps({}))
+    (repo / "src" / "value.txt").write_text("bad\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "base")
+    base = git(repo, "rev-parse", "HEAD")
+    git(repo, "checkout", "-qb", "candidate")
+    (repo / "src" / "value.txt").write_text("good\n")
+    (repo / "kernel" / "cases.json").write_text(json.dumps(TOY_CASES))
+    git(repo, "commit", "-qam", "fix with warn-not-block policy")
+    candidate = git(repo, "rev-parse", "HEAD")
+    git(repo, "checkout", "-q", "main")
+    git(repo, "merge", "-q", "--no-ff", "candidate", "-m", "merge fix")
+    merge = git(repo, "rev-parse", "HEAD")
+    with pytest.raises(ValueError, match="invalid observation"):
+        merge_receipt.capture(repo, base, candidate, merge, tmp_path / "receipt")
+    assert not (tmp_path / "receipt" / "receipt.json").exists()
