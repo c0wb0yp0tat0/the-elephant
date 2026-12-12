@@ -81,6 +81,16 @@ class DerivedRegistry:
         the transitive closure is flagged revoked here.
         """
         if self.authority is None:
+            # Fail closed BEFORE any durable write: an in-memory row whose parent
+            # disagrees with the durable store must not be silently discarded.
+            with tombstones.transaction() as db:
+                for row in self._rows:
+                    existing = db.execute("SELECT parent FROM derived WHERE ref=?", (row["ref"],)).fetchone()
+                    if existing and existing[0] != row["source_ref"]:
+                        raise ValueError(
+                            f"conflicting derived parentage for {row['ref']!r}: "
+                            f"durable {existing[0]!r} vs in-memory {row['source_ref']!r}"
+                        )
             migrated_swept = {row["ref"] for row in self._rows if row["revoked"] or row["ref"] in self._revoked}
             prior_revoked = sorted(ref for ref in self._revoked if ref not in migrated_swept and ref != source_ref)
             for ref in prior_revoked:

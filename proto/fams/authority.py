@@ -56,12 +56,16 @@ class Tombstones:
             os.fsync(stream.fileno())
         return row
 
-    def revoked_in(self, db, ref):
-        ancestors = db.execute(
+    def ancestors_in(self, db, ref):
+        """All (ref, swept) pairs reachable from ``ref`` through this store's derived table."""
+        return db.execute(
             "WITH RECURSIVE ancestors(ref) AS (SELECT ? UNION SELECT d.parent FROM derived d "
             "JOIN ancestors a ON d.ref=a.ref) SELECT a.ref, COALESCE(d.swept, 0) FROM ancestors a "
             "LEFT JOIN derived d ON d.ref=a.ref", (ref,)
         ).fetchall()
+
+    def revoked_in(self, db, ref):
+        ancestors = self.ancestors_in(db, ref)
         tombs = {row["ref"] for row in self.rows()}
         return any(swept or name in tombs for name, swept in ancestors)
 

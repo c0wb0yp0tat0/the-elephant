@@ -225,26 +225,55 @@ class FlywheelEngine:
         self._recognitions = 0
         self._extra_suppressed = 0
 
-    def _is_revoked(self, ref: str) -> bool:
-        if self.tombstones.is_revoked(ref):
-            return True
-        if self.derived is not None and self.derived.is_revoked(ref):
-            return True
-        return False
-
     def _authorities(self) -> list[Tombstones]:
         authorities: dict[str, Tombstones] = {str(self.tombstones.path.resolve()): self.tombstones}
         if self.derived is not None and self.derived.authority is not None:
             authorities.setdefault(str(self.derived.authority.path.resolve()), self.derived.authority)
         return [authorities[k] for k in sorted(authorities)]
 
-    def _is_revoked_in_txs(self, tx_pairs: list[tuple[Tombstones, object]], ref: str) -> bool:
-        for authority, db in tx_pairs:
-            if authority.revoked_in(db, ref):
-                return True
+    def _ancestors_union(self, pairs: list[tuple[Tombstones, object]], ref: str) -> tuple[set[str], set[str]]:
+        """Fixpoint ancestor closure across EVERY configured authority's derived table.
+
+        A single store's walk misses cross-store chains (ancestry rows in one
+        store, tombstone in another); the union fixpoint walks every store from
+        every newly discovered ancestor until no new refs appear.
+        """
+        seen = {ref}
+        swept: set[str] = set()
+        queue = [ref]
+        while queue:
+            current = queue.pop()
+            for auth, db in pairs:
+                if db is not None:
+                    rows = auth.ancestors_in(db, current)
+                else:
+                    with auth.transaction() as tx:
+                        rows = auth.ancestors_in(tx, current)
+                for name, sw in rows:
+                    if sw:
+                        swept.add(name)
+                    if name not in seen:
+                        seen.add(name)
+                        queue.append(name)
+        return seen, swept
+
+    def _revoked_union(self, ref: str, tx_pairs: list[tuple[Tombstones, object]] | None = None) -> bool:
+        pairs = tx_pairs if tx_pairs is not None else [(a, None) for a in self._authorities()]
+        ancestry, swept = self._ancestors_union(pairs, ref)
+        tombs: set[str] = set()
+        for auth, _ in pairs:
+            tombs |= {row["ref"] for row in auth.rows()}
+        if any(a in tombs or a in swept for a in ancestry):
+            return True
         if self.derived is not None and self.derived.authority is None and self.derived.is_revoked(ref):
             return True
         return False
+
+    def _is_revoked(self, ref: str) -> bool:
+        return self._revoked_union(ref)
+
+    def _is_revoked_in_txs(self, tx_pairs: list[tuple[Tombstones, object]], ref: str) -> bool:
+        return self._revoked_union(ref, tx_pairs)
 
     def advance_cycle(self) -> int:
         with self._lock:
@@ -281,20 +310,25 @@ class FlywheelEngine:
                         self._rejected_veto += 1
                         return {"admitted": False, "gate": "veto", "reason": f"ref {ref} is tombstoned/revoked"}
                     if self.enable_dedup:
-                        live_prior = self.index.lookup_dedup_key(
-                            dkey,
-                            budget=1,
-                            is_excluded=lambda rec: self._is_revoked_in_txs(tx_pairs, rec["ref"]),
-                        )
-                        if live_prior:
-                            self._rejected_dedup += 1
-                            return {
-                                "admitted": False,
-                                "gate": "dedup",
-                                "reason": f"duplicate signature already recorded at {live_prior[0]['ref']}",
-                                "existing_ref": live_prior[0]["ref"],
-                            }
-                    self.index.add(signature, fix, owner, ref)
+                        # Atomic check-and-insert at the shared index: two engines with
+                        # different authorities cannot both pass the duplicate check.
+                        existing = self.index.add_if_unique(signature, fix, owner, ref)
+                        if existing is not None:
+                            if self._is_revoked_in_txs(tx_pairs, existing["ref"]):
+                                # Prior card is revoked: this admit is a repair. Record the
+                                # fresh card alongside; two same-instant repairs can both
+                                # land, which is accepted (both repair a dead card).
+                                self.index.add(signature, fix, owner, ref)
+                            else:
+                                self._rejected_dedup += 1
+                                return {
+                                    "admitted": False,
+                                    "gate": "dedup",
+                                    "reason": f"duplicate signature already recorded at {existing['ref']}",
+                                    "existing_ref": existing["ref"],
+                                }
+                    else:
+                        self.index.add(signature, fix, owner, ref)
             else:
                 if self.enable_dedup:
                     prior = self.index.add_if_unique(signature, fix, owner, ref)

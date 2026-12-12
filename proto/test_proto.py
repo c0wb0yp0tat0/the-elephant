@@ -1047,6 +1047,63 @@ def test_flywheel_and_guard_edge_cases(tmp_path):
     assert Tombstones(uncreated_dir / "t.jsonl").is_revoked("anything") is False
     assert not uncreated_dir.exists()
 
+    # 12. Cross-authority union revocation: ancestry in one store, tombstone in another (iter58 R3).
+    tomb_src = Tombstones(tmp_path / "t-src.jsonl")
+    tomb_der = Tombstones(tmp_path / "t-der.jsonl")
+    reg_der = DerivedRegistry(tomb_der)
+    reg_der.register("child-x", "summary", "src-s")
+    tomb_src.revoke("src-s", "retired", "user")
+    fw_cross = FlywheelEngine(FailureIndex(), tomb_src, derived=reg_der)
+    assert fw_cross.admit("ValueError in cross.py:7", "fix", "ops", "child-x")["gate"] == "veto"
+    # Fixpoint across stores: tomb_der holds X->S; tomb_src holds S->T and tombstones T.
+    tomb_src2 = Tombstones(tmp_path / "t-src2.jsonl")
+    tomb_der2 = Tombstones(tmp_path / "t-der2.jsonl")
+    with tomb_der2.transaction() as db:
+        db.execute("INSERT INTO derived VALUES (?,?,?,0)", ("x2", "s2", "{}"))
+    with tomb_src2.transaction() as db:
+        db.execute("INSERT INTO derived VALUES (?,?,?,0)", ("s2", "t2", "{}"))
+    tomb_src2.revoke("t2", "retired", "user")
+    fw_cross2 = FlywheelEngine(FailureIndex(), tomb_src2, derived=DerivedRegistry(tomb_der2))
+    assert fw_cross2.admit("ValueError in cross2.py:7", "fix", "ops", "x2")["gate"] == "veto"
+
+    # 13. Migration with conflicting parentage must fail closed, not silently keep the durable parent.
+    tomb_mig = Tombstones(tmp_path / "t-mig.jsonl")
+    DerivedRegistry(tomb_mig).register("x-mig", "summary", "parent-b")
+    reg_mem = DerivedRegistry()
+    reg_mem.register("x-mig", "embedding", "parent-a")
+    with pytest.raises(ValueError, match="parentage"):
+        reg_mem.revoke_with(tomb_mig, "other", "reason", "user")
+    # Clean migration (no conflict) still works and preserves in-memory revocations.
+    tomb_mig2 = Tombstones(tmp_path / "t-mig2.jsonl")
+    DerivedRegistry(tomb_mig2).register("x-mig2", "summary", "parent-b")
+    reg_mem2 = DerivedRegistry()
+    reg_mem2.register("y-mig2", "profile", "parent-c")
+    reg_mem2.sweep("parent-c")
+    reg_mem2.revoke_with(tomb_mig2, "parent-b", "retired", "user")
+    assert reg_mem2.is_revoked("x-mig2") and reg_mem2.is_revoked("y-mig2")
+
+    # 14. Veto+dedup path: two engines sharing one index with different authorities admit once.
+    shared_idx_v = FailureIndex()
+    tomb_v1 = Tombstones(tmp_path / "t-v1.jsonl")
+    tomb_v2 = Tombstones(tmp_path / "t-v2.jsonl")
+    fw_v1 = FlywheelEngine(shared_idx_v, tomb_v1, enable_veto=True, enable_dedup=True)
+    fw_v2 = FlywheelEngine(shared_idx_v, tomb_v2, enable_veto=True, enable_dedup=True)
+    barrier_v = threading.Barrier(2)
+    results_v = []
+
+    def _race_v(engine, ref):
+        barrier_v.wait()
+        results_v.append(engine.admit("KeyError in vrace.py:1", "fix", "ops", ref))
+
+    tv1 = threading.Thread(target=_race_v, args=(fw_v1, "v-1"))
+    tv2 = threading.Thread(target=_race_v, args=(fw_v2, "v-2"))
+    tv1.start()
+    tv2.start()
+    tv1.join(10)
+    tv2.join(10)
+    assert sum(1 for r in results_v if r["admitted"]) == 1
+    assert sum(1 for r in results_v if r["gate"] == "dedup") == 1
+
 
 
 
