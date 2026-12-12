@@ -1042,6 +1042,11 @@ def test_flywheel_and_guard_edge_cases(tmp_path):
     assert sum(1 for r in results_nv if r["admitted"]) == 1
     assert sum(1 for r in results_nv if r["gate"] == "dedup") == 1
 
+    # 11. Read-only is_revoked on a nonexistent store must not create directories or files on disk.
+    uncreated_dir = tmp_path / "never-created"
+    assert Tombstones(uncreated_dir / "t.jsonl").is_revoked("anything") is False
+    assert not uncreated_dir.exists()
+
 
 
 

@@ -66,6 +66,8 @@ class Tombstones:
         return any(swept or name in tombs for name, swept in ancestors)
 
     def is_revoked(self, ref: str) -> bool:
+        if not self.path.exists() and not Path(str(self.path) + ".sqlite3").exists():
+            return False
         with self.transaction() as db:
             return self.revoked_in(db, ref)
 
