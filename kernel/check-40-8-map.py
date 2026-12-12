@@ -31,6 +31,10 @@ for fam, n in EXPECTED_COUNTS.items():
     if got != n:
         errors.append(f"{fam}: canonical row count {got} != {n}")
 from collections import Counter as _C
+# This row has no consumer slug; slug distribution cannot detect its loss.
+voi = 'Value of Information (VOI/EVPI/EVSI)'
+if NAME_GROUP.get(voi) != 'spine' or voi in SLUG_NAME.values():
+    errors.append('VOI membership or no-consumer contract changed')
 name_counts = _C(NAME_GROUP.values())
 if name_counts != _C(EXPECTED_COUNTS):
     errors.append(f"mechanism group distribution {dict(name_counts)} != {EXPECTED_COUNTS}")

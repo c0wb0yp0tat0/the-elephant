@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-07T04:47:02Z",
+  "generated_at": "2026-12-12T05:58:26Z",
   "files": {
     "STRATEGY.md": "d9c19a775ce049ea1b3af4cd12b2043cc559113bf01bb07039e1b3079fe2c2ef",
     "STACK.md": "7be68bf3efdac93695e2fc27d9fd87bbb9a0c1e55d2c7d94fac83b4be7435dfb",
@@ -11,7 +11,7 @@
     "PLAN.md": "5f5deca1685c3a580a719b58668f89519e70446554d34d725b4cc6412153c2b7",
     "ANSWER.md": "523af225a94e4dfa41a670673e1565fda50487e8a8509339144fc9379ad4d992",
     "README.md": "eb77fa4c37df7cf39026f2e1eda9180ffe7ee0cb0be34d42405979f076a94307",
-    "NAVIGATION.md": "f0e2c3a07db4fb55c211638a249c6fb5a51a72504a6c4391a0923ce5fb1474d3",
+    "NAVIGATION.md": "414ad89549a1e58c107551401a3ca6f1bd379646f0202d20ad6a76cdc1ba1253",
     "index.html": "9e163b4bafe8aad28d4df09ba5fdd922aaaeed603a2f17ede3cd833e7e1120e1",
     "run-record.md": "c7c572dd36b4ce7a15024073d636814a96d757abaf24162fbd6e79757b13e8ab",
     "capture.md": "91d3b074faed45207e1ef153cd4cc598429bfa46b312522818f541fa1333cef2",
@@ -61,7 +61,7 @@
     "bot/backlog_watch.py": "a9fa01ef0b4736e5f2d6c319367ddcd7a7ed23ca6606567180a469b061f0316a",
     "bot/record_digest.py": "35af7187597afbc77745dc03b9b143c3eaacdbb5134c6c5d94dc4c528f5facef",
     "bot/README.md": "8ac439c6f0c9a0aaf898731e778ab29924fbeb399ac0a417959353ceddafebde",
-    "bot/state.json": "8e5afbf49ebd6955352407793a976e1c81a31f3731ff8cb3eb826e116f128f3f",
+    "bot/state.json": "34c1b424c320adb7cd4028b9763b75d43a375178c5c5e6c68c7c6279fb5ddc2e",
     "bot/receipts/digest-8d7541f9deb9-ceg.json": "30e3cdd9b6a3603a1aae371bfb7b3fa7ef20927b35cad397eaf1ba2c0bdaba22",
     "bot/receipts/digest-8d7541f9deb9-decisions.json": "5faeb82120fa96b1311d4ba1c03b333aaf68efbba136faacd1c08adacf2c45e7",
     ".github/workflows/backlog-watch.yml": "4b99c30c2e5b54b1776b9d23834a820ef7847032aa68d24ca970dbc2486080cf",

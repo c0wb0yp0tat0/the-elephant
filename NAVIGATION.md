@@ -15,7 +15,12 @@
 9. [RIG.md](RIG.md) — the evidence inventory: instruments run, historical records, honest limits.
 10. [PLAN.md](PLAN.md) — execution order and immediate next actions.
 11. [run-record.md](run-record.md) — the canonical 40/8 run + the 40/40 composition check.
-12. [kernel/](kernel/) — the real academic-research-kernel ledger: [CEG](kernel/elephant-ceg.json), [decision ledger](kernel/elephant-decisions.json), [validations](kernel/elephant-ceg-validation.json), [SHA-bound receipts](kernel/receipts.json), [run script](kernel/run.sh).
+12. [kernel/](kernel/) — historical [CEG validation](kernel/elephant-ceg-validation.json), [decision validation](kernel/elephant-decisions-validation.json), [exported digest pairs](bot/receipts/), [SHA-bound receipts](kernel/receipts.json), [run script](kernel/run.sh).
+
+The [ARK edition checksum](archive/ark-3.1.0-edition-1.sha256.txt) pins the correction map for 23 pairs at `b34eed2`.
+From the engine checkout run `python kernel/exports.py LEDGER` on this full Git worktree.
+Add `--build-edition` to materialize the map and corrected pairs under `archive/` locally.
+The previous receipt is available with `git show df63daf:kernel/receipts.json` in the ledger.
 
 ## The evidence pack
 
