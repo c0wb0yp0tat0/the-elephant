@@ -495,11 +495,855 @@ def test_record_digest_operational_failures_exit_3(tmp_path):
 
 
 def test_watch_job_stages_verify_logs_for_durable_sync():
+    import re as _re
+    import shlex
+    import yaml
+    doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    allowed_exprs = ("${{ github.ref }}", "${{ github.run_id }}", "${{ github.workspace }}", "${{ secrets.GITHUB_TOKEN }}")
+    def _check_exprs(text, label):
+        for m in _re.finditer(r"\$\{\{.*?\}\}", text, _re.DOTALL):
+            assert m.group(0) in allowed_exprs, f"{label} has an unallowed Actions expression: {m.group(0)[:60]}"
+    assert set(doc["jobs"].keys()) == {"verify", "watch"}, f"job set drifted: {set(doc['jobs'].keys())}"
+    wf_env = {k: str(v) for k, v in (doc.get("env") or {}).items()}
+    job_envs = {j: {k: str(v) for k, v in (doc["jobs"][j].get("env") or {}).items()} for j in ("verify", "watch")}
+    step_envs = {}
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            if s.get("name"):
+                step_envs[(job_name, s["name"])] = {k: str(v) for k, v in (s.get("env") or {}).items()}
+    def _env_ctx_for(job_name, step_name):
+        return {**wf_env, **job_envs[job_name], **step_envs.get((job_name, step_name), {})}
+    steps = doc["jobs"]["watch"]["steps"]
+    stage = next(s for s in steps if s.get("name") == "Stage verify receipts")
+    sync = next(s for s in steps if s.get("name") == "Sync ledger artifacts into the ops-state checkout")
+    # The workflow must call the single implementation, not re-implement the logic.
+    assert "stage_verify_logs" in stage["run"]
+    assert "sync_ledger_artifacts" in sync["run"]
+    # The artifact boundary is pinned: the upload and download must carry the
+    # whole bundle (receipts + logs) under the SAME artifact name, or the chain
+    # breaks with only warnings.
+    upload = next(s for s in doc["jobs"]["verify"]["steps"] if s.get("name") == "Upload verify receipts")
+    assert upload.get("with", {}).get("path") == "/tmp/verify-bundle", f"upload path drifted: {upload.get('with', {}).get('path')}"
+    assert upload.get("with", {}).get("name") == "verify-receipts", f"upload name drifted: {upload.get('with', {}).get('name')}"
+    download = next(s for s in steps if s.get("name") == "Download verify receipts")
+    assert download.get("with", {}).get("path") == "/tmp/verify-bundle", f"download path drifted: {download.get('with', {}).get('path')}"
+    assert download.get("with", {}).get("name") == "verify-receipts", f"download name drifted: {download.get('with', {}).get('name')}"
+    # The guard is a property over the WHOLE chain, not a closed name set: every
+    # run step in both jobs must be free of swallowed commands and ad-hoc copy
+    # sites, with the named exceptions (the restore's single shutil copy to
+    # bot/receipts, the commit's rebase-abort cleanup, the WasmEdge install's
+    # cp -a into $HOME/.wasmedge).
+    watch = next(s for s in steps if s.get("name") == "Watch backlog and repo-local packets")
+    assert "--state bot/state.json" in watch["run"], f"watch step state identity drifted: {watch['run'][:120]}"
+    restore = next(s for s in steps if s.get("name") == "Restore state and batch-state from the ops-state ledger")
+    commit = next(s for s in steps if s.get("name") == "Commit ledger to ops-state (main stays clean)")
+    all_run_steps = []
+    for job_name in ("verify", "watch"):
+        # No defaults.run overrides at workflow or job level: a shell override
+        # removes -e/pipefail from every run step in the job.
+        wf_defaults = (doc.get("defaults") or {}).get("run") or {}
+        assert "shell" not in wf_defaults and "working-directory" not in wf_defaults, f"workflow defaults.run overrides: {wf_defaults}"
+        job_defaults = (doc["jobs"][job_name].get("defaults") or {}).get("run") or {}
+        assert "shell" not in job_defaults and "working-directory" not in job_defaults, f"{job_name} defaults.run overrides: {job_defaults}"
+        for s in doc["jobs"][job_name]["steps"]:
+            assert "working-directory" not in s, f"{job_name} step {s.get('name', '')} overrides the working directory"
+            if "run" in s:
+                assert "shell" not in s, f"{job_name} step {s.get('name', '')} overrides the shell"
+                all_run_steps.append((job_name, s.get("name", ""), s["run"]))
+    # The evidence-reference property: every line in every run step that mentions
+    # an evidence path (bot/receipts, /tmp/verify-bundle, _ops_state/bot/receipts)
+    # must be one of the known-good pinned lines — no dd/tee/cat>/tar/curl -o
+    # copy can hide in a line the pins do not already cover exactly.
+    evidence_paths = ("bot/receipts", "/tmp/verify-bundle", "/tmp/verify-receipts.json", "_ops_state/bot/receipts", "bot/state.json", "bot/batch-state.json", "_ops_state/bot/state.json", "bot/outbox", "bot/reports", "bot/batches")
+    known_good = {
+        "Run read-only verification instruments": ["python3 bot/backlog_watch.py --verify-only --receipts-file /tmp/verify-receipts.json"],
+        "Stage verify bundle": ["python3 -c \"import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_bundle(pathlib.Path('/tmp/verify-receipts.json'), pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'))\""],
+        "Restore state and batch-state from the ops-state ledger": ["receipts = pathlib.Path(\"_ops_state/bot/receipts\")", "shutil.copytree(receipts, pathlib.Path(\"bot/receipts\"), dirs_exist_ok=True)"],
+        "Stage verify receipts": ["python3 -c \"import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_logs(pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'), pathlib.Path('/tmp/verify-receipts.json'))\""],
+        "Watch backlog and repo-local packets": ["python3 bot/backlog_watch.py --state bot/state.json --receipts-file /tmp/verify-receipts.json --record --packets --durable-ops-state"],
+        "Summarize verification instruments": ["python3 - \"$RECEIPTS_FILE\" <<'PY'"],
+        "Sync ledger artifacts into the ops-state checkout": ["bw.load_committed_approval_ids(pathlib.Path(\"bot/receipts\"), strict=True)", "bw.sync_ledger_artifacts(pathlib.Path(\".\"), pathlib.Path(\"_ops_state/bot\"), pathlib.Path(\"bot/state.json\"))"],
+    }
+    def _unescape(s):
+        """Decode printf/echo -e escape sequences so opaque payloads resolve
+        to their verbs (\\x72\\x6d -> rm, \\u0072 -> r)."""
+        s = _re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)), s)
+        s = _re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), s)
+        s = _re.sub(r"\\U([0-9a-fA-F]{8})", lambda m: chr(int(m.group(1), 16)), s)
+        s = _re.sub(r"\\0?([0-7]{1,3})", lambda m: chr(int(m.group(1), 8)), s)
+        return s.replace("\\n", "\n").replace("\\t", "\t").replace("\\r", "\r").replace("\\a", "\a").replace("\\b", "\b").replace("\\f", "\f").replace("\\v", "\v").replace("\\\\", "\\")
+    def _subst_output(content):
+        """The output of a $(...) / `...` substitution: printf joins its
+        arguments with the format's literal separators; echo and others join
+        with spaces. Quoted arguments keep their spaces (shlex)."""
+        try:
+            words = shlex.split(content)
+        except ValueError:
+            words = content.split()
+        if not words:
+            return ""
+        cmd = words[0]
+        if cmd == "printf" and len(words) >= 2:
+            fmt = words[1]
+            args = words[2:]
+            if fmt.startswith("%b"):
+                return _unescape(" ".join(args))
+            if fmt.startswith("%"):
+                seps = _re.split(r"%[a-zA-Z]", fmt)
+                out = args[0] if args else ""
+                for i, arg in enumerate(args[1:], start=1):
+                    sep = seps[i] if i < len(seps) else ""
+                    out += sep + arg
+                return out
+            return _unescape(fmt)
+        if cmd == "echo" and "-e" in words:
+            return _unescape(" ".join(words[1:]))
+        return " ".join(words[1:])
+    def _norm_paths(text):
+        """Idempotent path normalization: quotes out, 2+ slashes to one,
+        POSIX dot segments collapsed, $IFS to a space."""
+        text = text.replace('"', "").replace("'", "")
+        for _ in range(4):
+            text2 = _re.sub(r"/{2,}", "/", text)
+            text2 = _re.sub(r"/\./", "/", text2)
+            text2 = _re.sub(r"(^|/)\./", r"\1", text2)
+            text2 = _re.sub(r"/[^/]+/\.\./", "/", text2)
+            text2 = _re.sub(r"(^|/)\.\./", r"\1", text2)
+            if text2 == text:
+                break
+            text = text2
+        return text.replace("$IFS", " ").replace("${IFS}", " ")
+    def _shell_resolve(line, env_ctx=None):
+        """Normalize a shell line to what the shell resolves: line
+        continuations joined, $(...) and backtick substitutions reduced to
+        their outputs, ${VAR:-default} resolved, simple VAR=value assignments
+        substituted, env-context variables substituted (values normalized,
+        prefix-safe), then paths normalized idempotently."""
+        resolved = line.replace("\\\n", "")
+        for _ in range(8):
+            resolved2 = _re.sub(r"\$\(([^()]*)\)", lambda m: _subst_output(m.group(1)), resolved)
+            resolved2 = _re.sub(r"`([^`]*)`", lambda m: _subst_output(m.group(1)), resolved2)
+            if resolved2 == resolved:
+                break
+            resolved = resolved2
+        resolved = _re.sub(r"\$\{[A-Za-z_][A-Za-z0-9_]*:-([^}]*)\}", r"\1", resolved)
+        for m in _re.finditer(r"(?<![$\w])([A-Za-z_][A-Za-z0-9_]*)=([^;\s|&]+)", resolved):
+            var, val = m.group(1), m.group(2)
+            norm_val = _norm_paths(val)
+            resolved = resolved.replace("${" + var + "}", norm_val)
+            resolved = _re.sub(r"\$" + var + r"(?![A-Za-z0-9_])", norm_val, resolved)
+        if env_ctx:
+            for var, val in env_ctx.items():
+                norm_val = _norm_paths(val)
+                resolved = resolved.replace("${" + var + "}", norm_val)
+                resolved = _re.sub(r"\$" + var + r"(?![A-Za-z0-9_])", norm_val, resolved)
+        return _norm_paths(resolved)
+    # The single-implementation property: each staging function appears exactly
+    # once across all run steps, in its pinned step — no duplicated call sites.
+    def _py_resolve(text):
+        """Normalize python code: quotes and string-concat pluses out,
+        continuations joined, escape sequences decoded, whitespace collapsed,
+        so 'shu'+'til' and 'bot/'+'receipts' resolve to their literals."""
+        text = text.replace('"', "").replace("'", "").replace("+", "").replace("\\\n", "")
+        text = _re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)), text)
+        text = _re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
+        text = _re.sub(r"\\U([0-9a-fA-F]{8})", lambda m: chr(int(m.group(1), 16)), text)
+        text = _re.sub(r"\\0?([0-7]{1,3})", lambda m: chr(int(m.group(1), 8)), text)
+        return _re.sub(r"[ \t]+", "", text)
+    staging_counts = {}
+    for job_name, step_name, step_run in all_run_steps:
+        code_lines = [ln for ln in _shell_resolve(step_run, _env_ctx_for(job_name, step_name)).splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        code = _py_resolve("\n".join(code_lines))
+        for fn in ("stage_verify_bundle", "stage_verify_logs", "sync_ledger_artifacts"):
+            n = code.count(fn)
+            if n:
+                staging_counts.setdefault(fn, []).append((job_name, step_name, n))
+    for fn, sites in staging_counts.items():
+        assert len(sites) == 1 and sites[0][2] == 1, f"{fn} has duplicated call sites: {sites}"
+    assert staging_counts["stage_verify_bundle"][0][1] == "Stage verify bundle"
+    assert staging_counts["stage_verify_logs"][0][1] == "Stage verify receipts"
+    assert staging_counts["sync_ledger_artifacts"][0][1] == "Sync ledger artifacts into the ops-state checkout"
+    # The watch step is a single bot command line — no appended staging sites.
+    assert watch["run"].strip() == "python3 bot/backlog_watch.py --state bot/state.json --receipts-file /tmp/verify-receipts.json --record --packets --durable-ops-state", f"watch step run drifted: {watch['run'][:120]}"
+    _check_exprs(yaml.safe_dump(doc), "workflow")
+    # Non-run-step surfaces pinned: triggers, permissions, concurrency,
+    # runners, timeouts, and the with-keys of the action steps.
+    on_triggers = doc.get("on") or doc.get(True)
+    assert isinstance(on_triggers, dict) and set(on_triggers.keys()) == {"schedule", "workflow_dispatch"} and on_triggers.get("schedule") == [{"cron": "7,37 * * * *"}], f"workflow triggers drifted: {on_triggers}"
+    assert doc.get("permissions") == {}, f"workflow permissions drifted: {doc.get('permissions')}"
+    conc = doc.get("concurrency") or {}
+    assert conc.get("group") == "backlog-watch-${{ github.ref }}" and conc.get("cancel-in-progress") is False, f"concurrency drifted: {conc}"
+    for job_name, runner, timeout, perms in (
+        ("verify", "ubuntu-latest", 15, {"contents": "read"}),
+        ("watch", "ubuntu-latest", 20, {"contents": "write", "issues": "write"}),
+    ):
+        j = doc["jobs"][job_name]
+        assert j.get("runs-on") == runner and j.get("timeout-minutes") == timeout, f"{job_name} job surface drifted: runs-on {j.get('runs-on')} timeout {j.get('timeout-minutes')}"
+        assert j.get("permissions") == perms, f"{job_name} permissions drifted: {j.get('permissions')}"
+        assert "strategy" not in j and "container" not in j and "concurrency" not in j, f"{job_name} job has strategy/container/concurrency"
+        for s in j["steps"]:
+            assert "timeout-minutes" not in s, f"{job_name} step {s.get('name', s.get('uses', ''))} has timeout-minutes"
+    with_key_sets = {
+        "Restore watch state": {"path", "key", "restore-keys"},
+        "Download verify receipts": {"name", "path"},
+        "Upload verify receipts": {"name", "path", "retention-days"},
+    }
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            sname = s.get("name")
+            if sname in with_key_sets:
+                assert set((s.get("with") or {}).keys()) == with_key_sets[sname], f"{sname} with-keys drifted: {set((s.get('with') or {}).keys())}"
+            elif s.get("uses") == "actions/setup-python@v5":
+                assert set((s.get("with") or {}).keys()) == {"python-version"}, "setup-python with-keys drifted"
+    for job_name, step_name, step_run in all_run_steps:
+        env_ctx = _env_ctx_for(job_name, step_name)
+        _check_exprs(step_run, f"{job_name}/{step_name} run")
+        if step_name in ("Run read-only verification instruments", "Stage verify bundle", "Stage verify receipts", "Commit ledger to ops-state (main stays clean)"):
+            assert step_run.lstrip().startswith("set -euo pipefail"), f"{job_name}/{step_name} lost its errexit guard"
+        assert not _re.search(r"set\s*\+e|set\s*\+o\s*(?:errexit|pipefail)|bash\s*\+e", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} disables errexit or pipefail"
+        # Cross-line resolution: assignments on earlier lines resolve into later
+        # lines (P=/tmp/; Q=verify-bundle; dd ... of=$P$Q/... is what the shell
+        # runs), so the whole run is resolved before the per-line check.
+        resolved_run = _py_resolve(_shell_resolve(step_run, env_ctx))
+        known_resolved = [_py_resolve(_shell_resolve(k, env_ctx)) for k in known_good.get(step_name, [])]
+        for line in resolved_run.splitlines():
+            if any(ev in line for ev in evidence_paths):
+                assert line.strip() in known_resolved, f"{job_name}/{step_name} has an unguarded evidence reference: {line.strip()[:120]}"
+        for kg in known_resolved:
+            assert resolved_run.count(kg) == 1, f"{job_name}/{step_name} duplicates a pinned line: {kg[:80]}"
+        if step_name == "Commit ledger to ops-state (main stays clean)":
+            assert resolved_run.count("||") == 1 and "rebase--abort2>/dev/null||true" in resolved_run, f"{job_name}/{step_name} lost its pinned rebase guard"
+        else:
+            assert "||" not in resolved_run, f"{job_name}/{step_name} has an unguarded ||: {resolved_run[resolved_run.find('||')-40:resolved_run.find('||')+40]}"
+        for line in resolved_run.splitlines():
+            if ";" in line and not _re.search(r";\s*(then\b|do\b|done\b|fi\b|esac\b|elif\b|else\b)", line):
+                assert line.strip() in known_resolved or not _re.search(r";\s*(/|nohup\b|dd\b|echo\b|true\b|:\b|printf\b|exit\b|cat\b|sleep\b|head\b|sh\b|bash\b|env\b|command\b|exec\b)", line), f"{job_name}/{step_name} swallows via ;: {line.strip()[:80]}"
+        # Swallows: any 2> /dev/null variant (spacing included) is forbidden
+        # outside the commit's single rebase-abort cleanup.
+        if step_name == "Commit ledger to ops-state (main stays clean)":
+            assert len(_re.findall(r"(?:[12]?>|&>)\s*[^;\n|]*?null", resolved_run)) == 1 and "rebase --abort 2>/dev/null || true" in step_run, f"commit step swallow drifted: {_re.findall(r'(?:[12]?>|&>)\s*[^;\n|]*?null', resolved_run)}"
+            assert len(_re.findall(r"\|\|\s*(?:true|:|echo|printf|exit\s*0|sh\s*-c|bash\s*-c|xargs|env\s+true|env\s+-i\s+true|/bin/true|/usr/bin/true|command\s+true|exec\s+true)", _shell_resolve(step_run, env_ctx), _re.IGNORECASE)) == 1, f"commit step has more than the rebase-abort || true: {_re.findall(r'\|\|\s*(?:true|:|echo|printf|exit\s*0|sh\s*-c|bash\s*-c|xargs|env\s+true|env\s+-i\s+true|/bin/true|/usr/bin/true|command\s+true|exec\s+true)', _shell_resolve(step_run, env_ctx), _re.IGNORECASE)}"
+        else:
+            assert not _re.search(r"(?:[12]?>|&>)\s*[^;\n|]*?null", resolved_run), f"{job_name}/{step_name} has a swallowed command"
+            assert not _re.search(r"\|\|\s*(?:true|:|echo|printf|exit\s*0|sh\s*-c|bash\s*-c|xargs|env\s+true|env\s+-i\s+true|/bin/true|/usr/bin/true|command\s+true|exec\s+true)", _shell_resolve(step_run, env_ctx), _re.IGNORECASE), f"{job_name}/{step_name} has a general || true"
+        # Destroys: no rm at all outside the WasmEdge install's temp-dir trap.
+        if step_name == "Install WasmEdge (pinned release archive + SHA-256)":
+            assert step_run.count("rm") == 1 and "trap 'rm -rf \"$tmp\"' EXIT" in step_run, "wasmedge step's only rm must be the trap's single rm -rf \"$tmp\""
+        else:
+            assert not _re.search(r"\brm\b", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} destroys chain evidence"
+        assert not _re.search(r"-delete\b", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} has a find -delete destroy"
+        py_code = _py_resolve(_shell_resolve(step_run, env_ctx))
+        assert "map(chr" not in py_code and "chr(" not in py_code and not _re.search(r"(?<![a-z_])bytes", py_code), f"{job_name}/{step_name} constructs names or bytes dynamically"
+        assert "getattr(" not in py_code and "__import__(" not in py_code and "importlib.import_module" not in py_code, f"{job_name}/{step_name} uses dynamic dispatch"
+        assert "__builtins__" not in py_code and "vars(" not in py_code, f"{job_name}/{step_name} uses dictionary dispatch"
+        assert "subprocess" not in py_code and not _re.search(r"\beval\b", py_code) and "exec(" not in py_code, f"{job_name}/{step_name} executes dynamic code"
+        assert not _re.search(r"os\.system\(|os\.spawn|os\.posix_spawn|os\.exec|pty\.spawn|pty\.fork|compile\(|runpy|ctypes|io\.open\(|codecs\.open\(|builtins\.open\(", py_code), f"{job_name}/{step_name} executes or opens via primitives"
+        assert "%" not in py_code, f"{job_name}/{step_name} formats strings (opaque construction)"
+        assert not _re.search(r"base64\s*\$?-d|base64\s*\$?--decode|xxd\s*\$?-r|<<<|openssl\s+enc|perl\s+-M|gzip\s+-dc|uudecode|\|\s*(?:/bin/sh|/bin/bash|env\s+sh|xargs\s+sh|sh|bash)\b", _shell_resolve(step_run, env_ctx).replace("${IFS}", " ")), f"{job_name}/{step_name} decodes opaque payloads"
+        assert ".join([" not in py_code and ".join(list([" not in py_code, f"{job_name}/{step_name} constructs names via char lists"
+        assert "unlink(" not in py_code and "os.remove(" not in py_code and "rmdir(" not in py_code and "rglob(" not in py_code and "glob(" not in py_code, f"{job_name}/{step_name} destroys via python primitives"
+        arith_stripped = _re.sub(r"\$\(\([^)]*\)\)", "", _shell_resolve(step_run, env_ctx))
+        assert "*" not in arith_stripped, f"{job_name}/{step_name} uses glob paths"
+        if step_name == "Summarize verification instruments":
+            assert py_code.count("open(") == 1 and "GITHUB_STEP_SUMMARY" in py_code, "summarize step's only open( must be the step summary"
+        else:
+            assert "open(" not in py_code, f"{job_name}/{step_name} opens a file"
+        assert "os.rename(" not in py_code and "os.replace(" not in py_code and "os.link(" not in py_code and "os.symlink(" not in py_code and "os.truncate(" not in py_code and ".rename(" not in py_code and ".replace(" not in py_code, f"{job_name}/{step_name} copies or destroys via os/pathlib primitives"
+        assert "globals()" not in py_code and "os.path.join(" not in py_code, f"{job_name}/{step_name} uses globals or path construction"
+        assert not _re.search(r"git\s+[^;\n|]*?(?:reset\s*--hard|checkout\s*--|clean\b)", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} has a git destroy verb"
+        # No pathlib writes targeting the chain's evidence paths (a pathlib copy
+        # site into receipts/bundle is a staging site in disguise); the restore
+        # step's state-file writes are not evidence copies.
+        assert not _re.search(r"(?:write_bytes|write_text)\([^)]*(?:receipts|verify-bundle|_ops_state)", py_code), f"{job_name}/{step_name} has a pathlib write site on the evidence paths"
+        assert not _re.search(r"(?:receipts|verify-bundle|_ops_state)[^;\n|]*\.(?:write_bytes|write_text)\(", py_code), f"{job_name}/{step_name} has a pathlib write site on the evidence paths (receiver position)"
+        if step_name == "Restore state and batch-state from the ops-state ledger":
+            assert len(_re.findall(r"shutil\.(copy|copy2|copyfile|copytree|move|rmtree)", step_run)) == 1, "restore step must have exactly one shutil copy"
+            assert "copytree(receipts, pathlib.Path(\"bot/receipts\")" in step_run, "restore copytree must target bot/receipts"
+            assert "/tmp/verify-bundle" not in step_run, "restore step must not touch the bundle"
+        else:
+            assert "shutil" not in _py_resolve(step_run), f"{job_name}/{step_name} has an ad-hoc shutil site"
+        if step_name == "Install WasmEdge (pinned release archive + SHA-256)":
+            # The install exception is count-bound and destination-bound: at
+            # most two cp -a, each ending in $HOME/.wasmedge (the last operand
+            # is the destination).
+            assert step_run.count("cp -a") <= 2, "wasmedge step has more than two cp -a calls"
+            for line in step_run.splitlines():
+                if "cp -a" in line:
+                    assert line.rstrip().endswith('"$HOME/.wasmedge/"') or line.rstrip().endswith("$HOME/.wasmedge/"), f"wasmedge cp -a must end in $HOME/.wasmedge: {line}"
+            stripped = step_run.replace("cp -a", "cp-a")
+            assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|$)", stripped), "wasmedge step has a non-install copy command"
+        elif step_name in ("Install verification Python deps", "Install academic-research-kernel"):
+            # pip install is a package install, not a file copy.
+            stripped = _shell_resolve(step_run, env_ctx).replace("pip install", "pip-install")
+            assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|,|$)", stripped), f"{job_name}/{step_name} has a copy command"
+        else:
+            assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|$)", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} has a copy command"
+    # The cross-job edge is pinned: the watch job consumes the verify job's
+    # artifact only through needs.
+    assert doc["jobs"]["watch"].get("needs") in ("verify", ["verify"]), f"watch job needs drifted: {doc['jobs']['watch'].get('needs')}"
+    # No step in either job may carry a skipping if: condition or
+    # continue-on-error — a skipped or failed-but-continued stage leaves stale
+    # evidence to reach the pushed tip.
+    always_steps = {"Summarize verification instruments", "Upload verify receipts"}
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            cond = s.get("if")
+            sname = s.get("name", s.get("uses", ""))
+            if sname in always_steps:
+                assert str(cond).strip() == "always()", f"{sname} lost its always()"
+            else:
+                assert cond is None, f"{job_name} step {sname} has an if: {cond}"
+            assert not s.get("continue-on-error"), f"{job_name} step {sname} has continue-on-error"
+        job_cond = doc["jobs"][job_name].get("if")
+        assert job_cond is None, f"{job_name} job has an if: {job_cond}"
+        assert not doc["jobs"][job_name].get("continue-on-error"), f"{job_name} job has continue-on-error"
+        for key, val in (doc["jobs"][job_name].get("env") or {}).items():
+            val_str = str(val)
+            _check_exprs(val_str, f"{job_name} job env {key}")
+            assert not _re.search(r"[>|;&`]|\$\(", val_str), f"{job_name} job env {key} carries shell command content: {val_str[:60]}"
+            expr_stripped = _re.sub(r"\$\{\{.*?\}\}", "", val_str, flags=_re.DOTALL)
+            assert not _re.search(r"\s", expr_stripped.strip()), f"{job_name} job env {key} is a command phrase: {val_str[:60]}"
+            if "/" not in expr_stripped.strip():
+                norm_val = _re.sub(r"[^a-z0-9]", "", expr_stripped.strip().lower())
+                assert not _re.search(r"^[a-z][a-z0-9]{0,15}$", norm_val), f"{job_name} job env {key} is a command word: {val_str[:60]}"
+            assert "/dev/null" not in val_str and not any(ev in val_str for ev in evidence_paths), f"{job_name} job env {key} targets null or the evidence: {val_str[:60]}"
+            assert "*" not in val_str, f"{job_name} job env {key} carries a glob: {val_str[:60]}"
+    for key, val in (doc.get("env") or {}).items():
+        val_str = str(val)
+        _check_exprs(val_str, f"workflow env {key}")
+        assert not _re.search(r"[>|;&`]|\$\(", val_str), f"workflow env {key} carries shell command content: {val_str[:60]}"
+        expr_stripped = _re.sub(r"\$\{\{.*?\}\}", "", val_str, flags=_re.DOTALL)
+        assert not _re.search(r"\s", expr_stripped.strip()), f"workflow env {key} is a command phrase: {val_str[:60]}"
+        if "/" not in expr_stripped.strip():
+            norm_val = _re.sub(r"[^a-z0-9]", "", expr_stripped.strip().lower())
+            assert not _re.search(r"^[a-z][a-z0-9]{0,15}$", norm_val), f"workflow env {key} is a command word: {val_str[:60]}"
+        assert "/dev/null" not in val_str and not any(ev in val_str for ev in evidence_paths), f"workflow env {key} targets null or the evidence: {val_str[:60]}"
+        assert "*" not in val_str, f"workflow env {key} carries a glob: {val_str[:60]}"
+    # Step names are unique: a duplicate named step would hide behind the
+    # first-match lookups.
+    for job_name in ("verify", "watch"):
+        names = [s.get("name", "") for s in doc["jobs"][job_name]["steps"] if s.get("name")]
+        dupes = {n for n in names if names.count(n) > 1}
+        assert not dupes, f"{job_name} job has duplicate step names: {dupes}"
+    # The step sequences are exact — every step, named or not: no extra steps,
+    # no reorders, no hidden uses: steps. Unnamed steps are identified by their
+    # action, and their payloads must not target the evidence paths (the pinned
+    # upload/download steps are the only with.path on the bundle).
+    checkout_pins = {
+        "Instrument kit — enforcement-evidence (pinned ref)": ("c0wb0yp0tat0/enforcement-evidence", "ab3926c2ad2dc6c990e33f476252fa9bf0956dde", "enforcement-evidence"),
+        "Instrument kit — portable-instrument-kit (pinned ref)": ("c0wb0yp0tat0/portable-instrument-kit", "863ef9051868cfec5bcad174bddb5afb77ce62a7", "portable-instrument-kit"),
+        "Partner plugin — hermes-memory-chain (pinned ref)": ("kvnloo/hermes-memory-chain", "54225890294f35b7a5c9e13372a192929689a9de", "hermes-memory-chain"),
+        "Ledger checkout — ops-state (dedicated subdir)": ("", "ops-state", "_ops_state"),
+    }
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            if s.get("uses") == "actions/checkout@v4":
+                if s.get("name"):
+                    expected = checkout_pins.get(s["name"])
+                    assert expected is not None, f"{job_name} checkout step {s['name']} is not pinned"
+                    repo, ref, path = expected
+                    w = s.get("with") or {}
+                    expected_keys = {"repository", "ref", "path"} if repo else {"ref", "path"}
+                    assert set(w.keys()) == expected_keys, f"{job_name} step {s['name']} with keys drifted: {set(w.keys())}"
+                    assert w.get("repository", "") == repo, f"{job_name} step {s['name']} repository drifted: {w.get('repository')}"
+                    assert str(w.get("ref", "")) == ref, f"{job_name} step {s['name']} ref drifted: {w.get('ref')}"
+                    assert w.get("path", "") == path, f"{job_name} step {s['name']} path drifted: {w.get('path')}"
+                else:
+                    assert not s.get("with"), f"{job_name} unnamed checkout carries with: {s.get('with')}"
+    named_uses = {
+        "Instrument kit — enforcement-evidence (pinned ref)": "actions/checkout@v4",
+        "Instrument kit — portable-instrument-kit (pinned ref)": "actions/checkout@v4",
+        "Partner plugin — hermes-memory-chain (pinned ref)": "actions/checkout@v4",
+        "Upload verify receipts": "actions/upload-artifact@v4",
+        "Download verify receipts": "actions/download-artifact@v4",
+        "Ledger checkout — ops-state (dedicated subdir)": "actions/checkout@v4",
+        "Restore watch state": "actions/cache@v4",
+    }
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            if s.get("name"):
+                if "uses" in s:
+                    assert s["uses"] == named_uses.get(s["name"]), f"{job_name} step {s['name']} uses drifted: {s.get('uses')}"
+                else:
+                    assert s["name"] not in named_uses, f"{job_name} step {s['name']} lost its action"
+    verify_all = [s.get("name", s.get("uses", "")) for s in doc["jobs"]["verify"]["steps"]]
+    watch_all = [s.get("name", s.get("uses", "")) for s in steps]
+    assert verify_all == ["actions/checkout@v4", "Instrument kit — enforcement-evidence (pinned ref)", "Instrument kit — portable-instrument-kit (pinned ref)", "Partner plugin — hermes-memory-chain (pinned ref)", "actions/setup-python@v5", "Install verification Python deps", "Install WasmEdge (pinned release archive + SHA-256)", "Run inline test suite", "Test WASI comparator failure handling", "Run read-only verification instruments", "Stage verify bundle", "Summarize verification instruments", "Upload verify receipts"], f"verify job sequence drifted: {verify_all}"
+    assert watch_all == ["actions/checkout@v4", "Ledger checkout — ops-state (dedicated subdir)", "Restore watch state", "Restore state and batch-state from the ops-state ledger", "Download verify receipts", "Stage verify receipts", "actions/setup-python@v5", "Install academic-research-kernel", "Watch backlog and repo-local packets", "Sync ledger artifacts into the ops-state checkout", "Commit ledger to ops-state (main stays clean)"], f"watch job sequence drifted: {watch_all}"
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            if "uses" in s and s.get("name") not in ("Upload verify receipts", "Download verify receipts"):
+                wp = (s.get("with") or {}).get("path", "")
+                wp_str = " ".join(wp) if isinstance(wp, list) else str(wp)
+                assert "receipts" not in wp_str and "verify-bundle" not in wp_str, f"{job_name} step {s.get('name', s.get('uses'))} with.path targets the evidence: {wp_str}"
+                _check_exprs(wp_str, f"{job_name} step {s.get('name', s.get('uses'))} with.path")
+            for wkey, wval in (s.get("with") or {}).items():
+                _check_exprs(str(wval), f"{job_name} step {s.get('name', s.get('uses', ''))} with.{wkey}")
+                wval_str = str(wval)
+                if s.get("name") in ("Upload verify receipts", "Download verify receipts") and wkey in ("name", "path"):
+                    continue  # the artifact name and bundle path are pinned separately
+                if s.get("name") == "Restore watch state" and wkey == "path" and wval_str == "bot/state.json":
+                    continue  # the state cache path is pinned separately
+                assert not any(ev in wval_str for ev in evidence_paths), f"{job_name} step {s.get('name', s.get('uses', ''))} with.{wkey} targets the evidence: {wval_str}"
+                if s.get("uses") == "actions/checkout@v4":
+                    continue  # checkout with values are pinned per step
+                expr_stripped = _re.sub(r"\$\{\{.*?\}\}", "", wval_str, flags=_re.DOTALL)
+                assert not _re.search(r"\s", expr_stripped.strip()), f"{job_name} step {s.get('name', s.get('uses', ''))} with.{wkey} is a command phrase: {wval_str[:60]}"
+                if "/" not in expr_stripped.strip():
+                    norm_wval = _re.sub(r"[^a-z0-9]", "", expr_stripped.strip().lower())
+                    assert not _re.search(r"^[a-z][a-z0-9]{0,15}$", norm_wval), f"{job_name} step {s.get('name', s.get('uses', ''))} with.{wkey} is a command word: {wval_str[:60]}"
+            for key, val in (s.get("env") or {}).items():
+                val_str = str(val)
+                _check_exprs(val_str, f"{job_name} step {s.get('name', s.get('uses', ''))} env {key}")
+                assert not _re.search(r"[>|;&`]|\$\(", val_str), f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} carries shell command content: {val_str[:60]}"
+                expr_stripped = _re.sub(r"\$\{\{.*?\}\}", "", val_str, flags=_re.DOTALL)
+                assert not _re.search(r"\s", expr_stripped.strip()), f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} is a command phrase: {val_str[:60]}"
+                if "/" not in expr_stripped.strip():
+                    norm_val = _re.sub(r"[^a-z0-9]", "", expr_stripped.strip().lower())
+                    assert not _re.search(r"^[a-z][a-z0-9]{0,15}$", norm_val), f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} is a command word: {val_str[:60]}"
+                if s.get("name") == "Summarize verification instruments" and key == "RECEIPTS_FILE" and val_str == "/tmp/verify-receipts.json":
+                    continue  # the pinned receipts-file env
+                assert "/dev/null" not in val_str and not any(ev in val_str for ev in evidence_paths), f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} targets null or the evidence: {val_str[:60]}"
+                assert "*" not in val_str, f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} carries a glob: {val_str[:60]}"
+                if any(ev in val_str for ev in evidence_paths):
+                    assert s.get("name") == "Summarize verification instruments" and key == "RECEIPTS_FILE" and val_str == "/tmp/verify-receipts.json", f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} targets the evidence: {val_str}"
+    # The chain order is pinned end to end: producer staging < upload < restore <
+    # download < stage < watch < sync < commit — the artifact must exist before it
+    # is consumed, and the restore must land before the stage prunes.
+    verify_names = [s.get("name", "") for s in doc["jobs"]["verify"]["steps"]]
+    watch_names = [s.get("name", "") for s in steps]
+    assert verify_names.index("Stage verify bundle") < verify_names.index("Upload verify receipts"), "producer staging must precede upload"
+    assert watch_names.index("Restore state and batch-state from the ops-state ledger") < watch_names.index("Download verify receipts") < watch_names.index("Stage verify receipts") < watch_names.index("Watch backlog and repo-local packets") < watch_names.index("Sync ledger artifacts into the ops-state checkout") < watch_names.index("Commit ledger to ops-state (main stays clean)"), "chain order drifted"
+    # The producer side (verify job) must call the single implementation too:
+    # the dedicated step's call line must carry it — no inline copy commands, no
+    # swallow, no ad-hoc staging (a comment mentioning the name must not satisfy
+    # the pin).
+    verify_steps = doc["jobs"]["verify"]["steps"]
+    bundle_step = next(s for s in verify_steps if s.get("name") == "Stage verify bundle")
+    bundle_lines = [ln.strip() for ln in bundle_step["run"].splitlines()
+                    if ln.strip() and not ln.strip().startswith("#")]
+    assert len(bundle_lines) == 2 and bundle_lines[0] == "set -euo pipefail"
+    expected_bundle = "python3 -c \"import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_bundle(pathlib.Path('/tmp/verify-receipts.json'), pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'))\""
+    assert bundle_lines[1] == expected_bundle, f"unexpected producer call line: {bundle_lines[1]}"
+    assert "2>/dev/null || true" not in bundle_step["run"]
+    assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|$)", bundle_step["run"])
+    # The sync call line must be exact too: no appended duplicates after it.
+    sync_lines = [ln.strip() for ln in sync["run"].splitlines()
+                  if ln.strip() and not ln.strip().startswith("#")]
+    sync_call = next(ln for ln in sync_lines if "sync_ledger_artifacts" in ln)
+    assert sync_call == "bw.sync_ledger_artifacts(pathlib.Path(\".\"), pathlib.Path(\"_ops_state/bot\"), pathlib.Path(\"bot/state.json\"))", f"unexpected sync call line: {sync_call}"
+    # No residual ad-hoc copy site: the receipts copy lives in stage_verify_logs.
+    # Structural, not syntax-specific: the step's run must be exactly the set line
+    # plus the single-implementation call — no shell copy command, no inline
+    # shutil, no tab-variant escapes.
+    lines = [ln.strip() for ln in stage["run"].splitlines()
+             if ln.strip() and not ln.strip().startswith("#")]
+    assert len(lines) == 2 and lines[0] == "set -euo pipefail", f"unexpected stage run: {lines}"
+    # The call line must be exactly the single-implementation call, ending with it:
+    # no appended '; rsync ...' or other duplicate staging sites.
+    call = lines[1]
+    expected = "python3 -c \"import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_logs(pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'), pathlib.Path('/tmp/verify-receipts.json'))\""
+    assert call == expected, f"unexpected call line: {call}"
+    assert "shutil" not in stage["run"]
+    assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|$)", stage["run"])
+
+
+def _stage_step_run() -> str:
     import yaml
     doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
     steps = doc["jobs"]["watch"]["steps"]
     stage = next(s for s in steps if s.get("name") == "Stage verify receipts")
-    assert "verify-bundle/logs" in stage["run"] and "bot/receipts" in stage["run"]
+    return stage["run"]
+
+
+def _run_stage_step(workspace: Path, bundle: Path, receipts_file: Path) -> subprocess.CompletedProcess:
+    """Execute the REAL 'Stage verify receipts' step (its run string, paths
+    substituted) in a temp workspace — the wiring must be pinned, not the function."""
+    run = _stage_step_run()
+    run = run.replace("/tmp/verify-bundle", str(bundle)).replace("/tmp/verify-receipts.json", str(receipts_file))
+    return subprocess.run(["bash", "-c", run], cwd=workspace, capture_output=True, text=True)
+
+
+def test_stage_step_cleans_stale_logs_when_bundle_has_none(tmp_path):
+    """A run whose instruments were all skipped must not re-sync the previous run's logs.
+
+    The watch job restores bot/receipts from the ops-state ledger (which holds the last
+    run's instrument logs). If the current bundle carries no logs, those restored logs
+    are stale evidence: the receipts say 'skipped' but the logs show the old run's output.
+    The stage step must drop them so the ledger's evidence matches its record.
+    """
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "receipts" / "read-restore.log").write_text("RUN-N output\n", encoding="utf-8")
+    (workspace / "bot" / "receipts" / "wasi-case-table.log").write_text("RUN-N output\n", encoding="utf-8")
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": None, "signal": "skipped (instrument not present on this host)"},
+        "wasi-case-table": {"exit": None, "signal": "skipped (instrument not present on this host)"},
+        "proto": {"exit": 0, "signal": "passed"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    remaining = sorted(p.name for p in (workspace / "bot" / "receipts").glob("*.log"))
+    assert remaining == [], f"stale logs survived a no-log run: {remaining}"
+
+
+def test_stage_step_keeps_logs_when_bundle_has_them(tmp_path):
+    """Negative control: a bundle that carries logs stages them (and does not clean them)."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "read-restore.log").write_text("RUN-N+1 output\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": 0, "signal": "RECEIPT_SHA256 abc"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    staged = (workspace / "bot" / "receipts" / "read-restore.log").read_text(encoding="utf-8")
+    assert staged == "RUN-N+1 output\n"
+
+
+def test_stage_step_warns_when_ran_instrument_log_is_missing(tmp_path):
+    """An instrument that ran (exit is an int) must have its log in the bundle; a missing
+    log is a silent evidence drop and must surface as a warning, not vanish."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": 0, "signal": "RECEIPT_SHA256 abc"},
+        "wasi-case-table": {"exit": 1, "signal": "RESULT FAIL"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "read-restore" in out.stdout and "missing" in out.stdout, f"no warning for missing log: {out.stdout}"
+
+
+def test_stage_step_no_warning_when_logs_present(tmp_path):
+    """Negative control: instruments that ran and have their logs produce no warning."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "read-restore.log").write_text("output\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": 0, "signal": "RECEIPT_SHA256 abc"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "missing" not in out.stdout
+
+
+def test_stage_step_cleans_stale_logs_on_partial_bundle(tmp_path):
+    """A partial bundle (proto.log always exists) must still not leave the previous
+    run's logs beside receipts that say 'skipped': the stage step's log set must
+    match the bundle exactly, not all-or-nothing."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "receipts" / "read-restore.log").write_text("RUN-N output\n", encoding="utf-8")
+    (workspace / "bot" / "receipts" / "wasi-case-table.log").write_text("RUN-N output\n", encoding="utf-8")
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "proto.log").write_text("RUN-N+1 proto output\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": None, "signal": "skipped (instrument not present on this host)"},
+        "wasi-case-table": {"exit": None, "signal": "skipped (instrument not present on this host)"},
+        "proto": {"exit": 0, "signal": "passed"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    remaining = sorted(p.name for p in (workspace / "bot" / "receipts").glob("*.log"))
+    assert remaining == ["proto.log"], f"stale logs survived a partial bundle: {remaining}"
+    assert (workspace / "bot" / "receipts" / "proto.log").read_text(encoding="utf-8") == "RUN-N+1 proto output\n"
+
+
+def _gitx(*a: str, cwd: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, check=True)
+
+
+def test_sync_prunes_stale_ledger_logs(tmp_path):
+    """End-to-end: the durable ledger's log set must match the workspace's after
+    stage -> sync -> commit -> push. The sync's copytree is additive, so stale
+    *.log files from a previous run must be pruned or the F1 harm persists on the
+    pushed tip. Exercises the real commit/push layer against a bare origin."""
+    import yaml
+    # A real bare origin + a clone as the ops-state checkout.
+    origin = tmp_path / "origin.git"
+    _gitx("init", "-q", "--bare", str(origin), cwd=tmp_path)
+    workspace = tmp_path / "ws"
+    # The production guard (find_spec("backlog_watch")) must pass: the workspace
+    # carries the real bot package (backlog_watch imports operations, decisions).
+    shutil.copytree(Path(bw.__file__).parent, workspace / "bot", dirs_exist_ok=True)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "state.json").write_text("{}", encoding="utf-8")
+    (workspace / "bot" / "batch-state.json").write_text("{}", encoding="utf-8")
+    (workspace / "bot" / "receipts" / "proto.log").write_text("RUN-N+1\n", encoding="utf-8")
+    _gitx("clone", "-q", str(origin), str(workspace / "_ops_state"), cwd=tmp_path)
+    ops = workspace / "_ops_state"
+    (ops / "bot" / "receipts").mkdir(parents=True)
+    (ops / "bot" / "receipts" / "proto.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "read-restore.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "wasi-case-table.log").write_text("RUN-N\n", encoding="utf-8")
+    _gitx("-C", str(ops), "add", "-A", cwd=tmp_path)
+    _gitx("-C", str(ops), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "seed", cwd=tmp_path)
+    _gitx("-C", str(ops), "push", "-q", "origin", "HEAD:ops-state", cwd=tmp_path)
+    # Run the real workflow sync step (approval-id checks + single implementation).
+    doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    steps = doc["jobs"]["watch"]["steps"]
+    sync = next(s for s in steps if s.get("name") == "Sync ledger artifacts into the ops-state checkout")
+    out = subprocess.run(["bash", "-c", sync["run"]], cwd=workspace, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    # Commit and push, then inspect the pushed tip's log set.
+    _gitx("-C", str(ops), "add", "-A", cwd=tmp_path)
+    _gitx("-C", str(ops), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "sync", cwd=tmp_path)
+    _gitx("-C", str(ops), "push", "-q", "origin", "HEAD:ops-state", cwd=tmp_path)
+    tip = _gitx("ls-tree", "-r", "--name-only", "origin/ops-state", "--", "bot/receipts", cwd=ops)
+    tip_logs = sorted(p.split("/")[-1] for p in tip.stdout.splitlines() if p.endswith(".log"))
+    assert tip_logs == ["proto.log"], f"stale logs survived to the pushed tip: {tip_logs}"
+
+
+def test_stage_step_fails_loudly_on_copy_failure(tmp_path):
+    """A copy failure must fail the step, never silently destroy the restored evidence."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "receipts" / "read-restore.log").write_text("RUN-N\n", encoding="utf-8")
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "proto.log").mkdir()  # a directory, not a file: cp fails
+    (bundle / "verify-receipts.json").write_text(json.dumps({"proto": {"exit": 0, "signal": "passed"}}), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode != 0, "copy failure was swallowed"
+
+
+def test_stage_step_warns_and_prunes_log_for_skipped_instrument(tmp_path):
+    """A log present for an instrument the receipts say was skipped is stale
+    evidence; the stage step must warn and prune it, not re-enter it in the ledger."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "read-restore.log").write_text("stale\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": None, "signal": "skipped"},
+        "proto": {"exit": 0, "signal": "passed"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "skipped" in out.stdout, f"no warning for skipped-with-log: {out.stdout}"
+    remaining = sorted(p.name for p in (workspace / "bot" / "receipts").glob("*.log"))
+    assert remaining == [], f"skipped instrument's log was not pruned: {remaining}"
+
+
+def test_stage_step_warns_and_prunes_log_with_no_receipt(tmp_path):
+    """A log with no receipt at all is unknown evidence; it must warn and prune,
+    not re-enter the ledger silently."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "mystery.log").write_text("who knows\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "proto": {"exit": 0, "signal": "passed"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "no receipt" in out.stdout, f"no warning for unknown log: {out.stdout}"
+    remaining = sorted(p.name for p in (workspace / "bot" / "receipts").glob("*.log"))
+    assert remaining == [], f"unknown log was not pruned: {remaining}"
+
+
+def test_stage_step_warns_on_malformed_exit(tmp_path):
+    """A receipt whose exit is neither an int nor None is malformed; it must warn,
+    not be admitted silently."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "read-restore.log").write_text("output\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": "weird", "signal": "?"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "malformed" in out.stdout, f"no warning for malformed exit: {out.stdout}"
+
+
+def _seed_bot_package(directory: Path) -> None:
+    """A real checkout carries the bot package; temp workspaces that run the
+    workflow's sync step (which imports backlog_watch) must carry it too."""
+    (directory / "bot").mkdir(parents=True, exist_ok=True)
+    for mod in ("backlog_watch.py", "operations.py", "decisions.py"):
+        src_mod = Path(bw.__file__).parent / mod
+        if src_mod.exists():
+            shutil.copy2(src_mod, directory / "bot" / mod)
+
+
+def test_commit_ops_state_prunes_stale_logs_on_pushed_tip(tmp_path):
+    """The _commit_ops_state call site must delegate to the single implementation:
+    its pushed tip's log set must match the workspace's. An inline duplicate
+    without the prune must fail this test (the round-3 failure mode)."""
+    origin, root = _ops_fixture(tmp_path)
+    ops = root / "_ops_state"
+    (ops / "bot" / "receipts").mkdir(parents=True)
+    (ops / "bot" / "receipts" / "proto.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "read-restore.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "wasi-case-table.log").write_text("RUN-N\n", encoding="utf-8")
+    _gitx("-C", str(ops), "add", "-A", cwd=tmp_path)
+    _gitx("-C", str(ops), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "seed stale", cwd=tmp_path)
+    _gitx("-C", str(ops), "push", "-q", "origin", "HEAD:ops-state", cwd=tmp_path)
+    # The workspace's current run produced only proto.log.
+    (root / "bot" / "receipts").mkdir(parents=True, exist_ok=True)
+    (root / "bot" / "receipts" / "proto.log").write_text("RUN-N+1\n", encoding="utf-8")
+    assert bw._commit_ops_state(root) is True
+    tip = _gitx("ls-tree", "-r", "--name-only", "origin/ops-state", "--", "bot/receipts", cwd=ops)
+    tip_logs = sorted(p.split("/")[-1] for p in tip.stdout.splitlines() if p.endswith(".log"))
+    assert tip_logs == ["proto.log"], f"stale logs survived _commit_ops_state to the pushed tip: {tip_logs}"
+
+
+def test_workflow_commit_step_stages_deletions_to_pushed_tip(tmp_path):
+    """The workflow's commit step (git add bot/) must stage the sync's deletions:
+    the prune only reaches the pushed tip through it. An --ignore-removal mutation
+    must fail this test (the live F1 recurrence)."""
+    import yaml
+    origin = tmp_path / "origin.git"
+    _gitx("init", "-q", "--bare", str(origin), cwd=tmp_path)
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "state.json").write_text("{}", encoding="utf-8")
+    (workspace / "bot" / "batch-state.json").write_text("{}", encoding="utf-8")
+    (workspace / "bot" / "receipts" / "proto.log").write_text("RUN-N+1\n", encoding="utf-8")
+    _gitx("clone", "-q", str(origin), str(workspace / "_ops_state"), cwd=tmp_path)
+    ops = workspace / "_ops_state"
+    (ops / "bot" / "receipts").mkdir(parents=True)
+    (ops / "bot" / "receipts" / "proto.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "read-restore.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "wasi-case-table.log").write_text("RUN-N\n", encoding="utf-8")
+    _gitx("-C", str(ops), "add", "-A", cwd=tmp_path)
+    _gitx("-C", str(ops), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "seed", cwd=tmp_path)
+    _gitx("-C", str(ops), "push", "-q", "origin", "HEAD:ops-state", cwd=tmp_path)
+    doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    steps = doc["jobs"]["watch"]["steps"]
+    sync = next(s for s in steps if s.get("name") == "Sync ledger artifacts into the ops-state checkout")
+    commit = next(s for s in steps if s.get("name") == "Commit ledger to ops-state (main stays clean)")
+    out = subprocess.run(["bash", "-c", sync["run"]], cwd=workspace, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    out = subprocess.run(["bash", "-c", commit["run"]], cwd=workspace, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    tip = _gitx("ls-tree", "-r", "--name-only", "origin/ops-state", "--", "bot/receipts", cwd=ops)
+    tip_logs = sorted(p.split("/")[-1] for p in tip.stdout.splitlines() if p.endswith(".log"))
+    assert tip_logs == ["proto.log"], f"stale logs survived the workflow commit step: {tip_logs}"
+
+
+def test_sync_prunes_ledger_logs_when_workspace_receipts_absent(tmp_path):
+    """The ledger's log set must match the workspace's even when the workspace has
+    no receipts dir at all: the prune runs unconditionally."""
+    workspace = tmp_path / "ws"
+    (workspace / "bot").mkdir(parents=True)
+    (workspace / "bot" / "state.json").write_text("{}", encoding="utf-8")
+    (workspace / "bot" / "batch-state.json").write_text("{}", encoding="utf-8")
+    (workspace / "_ops_state" / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "_ops_state" / "bot" / "receipts" / "stale.log").write_text("RUN-N\n", encoding="utf-8")
+    bw.sync_ledger_artifacts(workspace, workspace / "_ops_state" / "bot")
+    ledger_logs = sorted(p.name for p in (workspace / "_ops_state" / "bot" / "receipts").glob("*.log"))
+    assert ledger_logs == [], f"stale logs survived with no workspace receipts dir: {ledger_logs}"
+
+
+def test_stage_step_warns_on_non_object_receipt(tmp_path):
+    """A receipt that is not an object must warn on stdout like every other warning."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "proto": "not-an-object",
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "not an object" in out.stdout, f"no warning on stdout: {out.stdout!r} {out.stderr!r}"
+
+
+def test_stage_verify_bundle_stages_logs(tmp_path):
+    """The producer-side single implementation stages the receipts and logs into
+    the upload bundle; a copy failure fails loudly."""
+    receipts_file = tmp_path / "verify-receipts.json"
+    receipts_file.write_text('{"proto": {"exit": 0}}', encoding="utf-8")
+    receipts_dir = tmp_path / "bot" / "receipts"
+    receipts_dir.mkdir(parents=True)
+    (receipts_dir / "proto.log").write_text("output\n", encoding="utf-8")
+    bundle = tmp_path / "bundle"
+    bw.stage_verify_bundle(receipts_file, bundle, receipts_dir)
+    assert (bundle / "verify-receipts.json").read_text(encoding="utf-8") == '{"proto": {"exit": 0}}'
+    assert (bundle / "logs" / "proto.log").read_text(encoding="utf-8") == "output\n"
+
+
+def test_stage_verify_bundle_no_logs_is_ok(tmp_path):
+    """All instruments skipped: no logs to stage, no failure."""
+    receipts_file = tmp_path / "verify-receipts.json"
+    receipts_file.write_text('{"proto": {"exit": null}}', encoding="utf-8")
+    receipts_dir = tmp_path / "bot" / "receipts"
+    receipts_dir.mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    bw.stage_verify_bundle(receipts_file, bundle, receipts_dir)
+    assert sorted(p.name for p in (bundle / "logs").glob("*.log")) == []
+
+
+def test_stage_verify_bundle_fails_loudly_on_directory_log(tmp_path):
+    """A non-regular instrument log must fail the staging, never be dropped."""
+    receipts_file = tmp_path / "verify-receipts.json"
+    receipts_file.write_text('{"proto": {"exit": 0}}', encoding="utf-8")
+    receipts_dir = tmp_path / "bot" / "receipts"
+    receipts_dir.mkdir(parents=True)
+    (receipts_dir / "proto.log").mkdir()
+    bundle = tmp_path / "bundle"
+    try:
+        bw.stage_verify_bundle(receipts_file, bundle, receipts_dir)
+        raise AssertionError("directory log did not fail loudly")
+    except RuntimeError as exc:
+        assert "not a regular file" in str(exc)
+
+
+def test_stage_verify_bundle_step_executes(tmp_path):
+    """The producer call site is executed: the real 'Stage verify bundle' step's
+    run string (paths substituted) stages the receipts and logs into the bundle."""
+    import yaml
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "receipts" / "proto.log").write_text("output\n", encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    receipts_file.write_text('{"proto": {"exit": 0}}', encoding="utf-8")
+    bundle = tmp_path / "bundle"
+    doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    verify_steps = doc["jobs"]["verify"]["steps"]
+    step = next(s for s in verify_steps if s.get("name") == "Stage verify bundle")
+    run = step["run"].replace("/tmp/verify-receipts.json", str(receipts_file)).replace("/tmp/verify-bundle", str(bundle))
+    out = subprocess.run(["bash", "-c", run], cwd=workspace, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert (bundle / "verify-receipts.json").read_text(encoding="utf-8") == '{"proto": {"exit": 0}}'
+    assert (bundle / "logs" / "proto.log").read_text(encoding="utf-8") == "output\n"
 
 
 def test_replay_does_not_advance_poll_continuity(monkeypatch, tmp_path):
@@ -734,7 +1578,7 @@ def test_packet_cold_runner_recovers_with_real_ledger_remote(monkeypatch, tmp_pa
 
     def runner(name):
         directory = tmp_path / name
-        (directory / "bot").mkdir(parents=True)
+        _seed_bot_package(directory)
         git(directory, "clone", "--branch", "ops-state", str(remote), "_ops_state")
         subprocess.run(["bash", "-e", "-c", script("Restore state and batch-state")], cwd=directory, check=True)
         monkeypatch.setattr(bw, "ROOT", directory)
@@ -2297,6 +3141,12 @@ def _ops_fixture(tmp_path: Path):
     (root / "bot" / "state.json").write_text('{"seen_event_ids": ["1"]}\n', encoding="utf-8")
     (root / "bot" / "batch-state.json").write_text("{}\n", encoding="utf-8")
     (root / "bot" / "reports" / "watch-1.md").write_text("report\n", encoding="utf-8")
+    # The workflow's sync step imports the bot package (backlog_watch -> operations,
+    # decisions): the fixture must carry it like a real checkout does.
+    for mod in ("backlog_watch.py", "operations.py", "decisions.py"):
+        src_mod = Path(bw.__file__).parent / mod
+        if src_mod.exists():
+            shutil.copy2(src_mod, root / "bot" / mod)
     subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(root / "_ops_state")], check=True)
     return origin, root
 

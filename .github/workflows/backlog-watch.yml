@@ -73,9 +73,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 bot/backlog_watch.py --verify-only --receipts-file /tmp/verify-receipts.json
-          mkdir -p /tmp/verify-bundle/logs
-          cp /tmp/verify-receipts.json /tmp/verify-bundle/verify-receipts.json
-          cp bot/receipts/*.log /tmp/verify-bundle/logs/ 2>/dev/null || true
+      - name: Stage verify bundle
+        run: |
+          set -euo pipefail
+          # Single implementation in the bot: receipts copy and log staging live
+          # in stage_verify_bundle — a copy failure fails the step, the no-log
+          # case (all instruments skipped) is the guard.
+          python3 -c "import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_bundle(pathlib.Path('/tmp/verify-receipts.json'), pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'))"
       - name: Summarize verification instruments
         if: always()
         env:
@@ -161,11 +165,10 @@ jobs:
       - name: Stage verify receipts
         run: |
           set -euo pipefail
-          cp /tmp/verify-bundle/verify-receipts.json /tmp/verify-receipts.json
-          # Restore the instrument logs too: the durable ledger sync (bot/receipts
-          # -> _ops_state) can only persist what exists in the workspace, and the
-          # one-day artifact is not a durable record.
-          cp /tmp/verify-bundle/logs/*.log bot/receipts/ 2>/dev/null || true
+          # Single implementation in the bot: receipts copy, log staging, stale-log
+          # prune, and receipt validation all live in stage_verify_logs — the
+          # workflow calls it, it does not re-implement any of it.
+          python3 -c "import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_logs(pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'), pathlib.Path('/tmp/verify-receipts.json'))"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -182,22 +185,15 @@ jobs:
       - name: Sync ledger artifacts into the ops-state checkout
         run: |
           python3 - <<'PY'
-          import importlib.util, pathlib, shutil, sys
+          import importlib.util, pathlib, sys
           if pathlib.Path("bot/backlog_watch.py").exists():
               sys.path.insert(0, "bot")
           if pathlib.Path("_ops_state/.git").exists() and importlib.util.find_spec("backlog_watch") is not None:
               import backlog_watch as bw
               bw.load_committed_approval_ids(pathlib.Path("bot/receipts"), strict=True)
               bw.remote_approval_ids(pathlib.Path("."))
-          src = pathlib.Path("bot")
-          dst = pathlib.Path("_ops_state/bot")
-          dst.mkdir(parents=True, exist_ok=True)
-          for name in ("state.json", "batch-state.json"):
-              (dst / name).write_bytes((src / name).read_bytes())
-          for sub in ("receipts", "outbox", "reports", "batches"):
-              sub_src = src / sub
-              if sub_src.exists():
-                  shutil.copytree(sub_src, dst / sub, dirs_exist_ok=True)
+          # Single implementation in the bot: sync + stale-log prune.
+          bw.sync_ledger_artifacts(pathlib.Path("."), pathlib.Path("_ops_state/bot"), pathlib.Path("bot/state.json"))
           PY
       - name: Commit ledger to ops-state (main stays clean)
         run: |
