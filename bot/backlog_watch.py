@@ -196,7 +196,7 @@ def conditional_events(etag: str | None, seen_ids=()):
         ids.update(page_ids)
         events.extend(rows)
         if not re.search(r'rel="?next"?', headers.get("link", "")):
-            gap = bool(page >= 3 and seen_ids and not ids.intersection(seen_ids))
+            gap = bool(seen_ids and not ids.intersection(seen_ids))
             return status, first_etag, EventBatch(events, retention_gap=gap)
     raise RuntimeError("events pagination exceeded 10 pages")
 
@@ -1211,10 +1211,17 @@ def main(argv: list[str] | None = None) -> int:
     if baseline or changes:
         write_json(args.out / "latest.json", digest)
         if args.record:
-            subprocess.run(
+            record = subprocess.run(
                 [sys.executable, str(ROOT / "bot" / "record_digest.py"), str(args.out / "latest.json"), str(ROOT / "bot" / "receipts")],
-                check=True, timeout=300,
+                capture_output=True, text=True, timeout=300,
             )
+            if record.returncode == 1:
+                # Card-level invalidity (failed instrument or invalid kernel export):
+                # the written card records it; warn and still post (warn-not-block).
+                print(f"warning: record_digest reported an invalid card; posting digest anyway: "
+                      f"{(record.stdout or record.stderr).strip()[:200]}", file=sys.stderr)
+            elif record.returncode != 0:
+                raise RuntimeError(f"record_digest failed operationally: {record.stderr.strip()[:400]}")
         body = render_markdown(digest)
         write_text(args.out / "latest.md", body)
         report_path = write_report(digest, body)  # Leg A: report lands in the repo

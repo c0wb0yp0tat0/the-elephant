@@ -387,6 +387,66 @@ def _setup_offline_main(
     }
 
 
+def test_record_digest_card_failure_warns_but_still_posts(monkeypatch, tmp_path, capsys):
+    """warn-not-block: record_digest exit 1 (card-level) warns; exit !=0,1 (operational) raises."""
+    env = _setup_offline_main(monkeypatch, tmp_path)
+    fresh = json.loads(env["state_path"].read_text())["items"]["54572"]
+    fresh["state"] = "closed"
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e2"', [
+        {"id": "ev-1", "type": "IssuesEvent",
+         "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}},
+    ]))
+    real_run = bw.subprocess.run
+    mode = {"rc": 1}
+
+    def fake_run(cmd, **kwargs):
+        if "record_digest.py" in str(cmd):
+            rc = mode["rc"]
+            out = subprocess.CompletedProcess(cmd, rc, "card invalid" if rc == 1 else "", "ark boom" if rc == 3 else "")
+            if kwargs.get("check") and rc:
+                raise subprocess.CalledProcessError(rc, cmd)
+            return out
+        return real_run(cmd, **kwargs)
+
+    monkeypatch.setattr(bw.subprocess, "run", fake_run)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--record"]
+    assert _run_main(args) == 0
+    assert len(env["posted_private"]) == 1, "card-level record failure must not block the digest post"
+    assert "posting digest anyway" in capsys.readouterr().err
+    mode["rc"] = 3
+    fresh["state"] = "open"
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e3"', [
+        {"id": "ev-2", "type": "IssuesEvent",
+         "payload": {"action": "reopened", "issue": {"number": 54572, "title": "t"}}},
+    ]))
+    with pytest.raises(RuntimeError, match="operationally"):
+        _run_main(args)
+
+
+def test_events_retention_gap_detected_on_short_stream(monkeypatch):
+    """No overlap with previously seen ids is a gap even when the stream is one short page."""
+    def api(cmd, **kwargs):
+        rows = [{"id": f"new-{i}", "type": "WatchEvent"} for i in range(40)]
+        return subprocess.CompletedProcess(cmd, 0, 'HTTP/2 200 OK\nETag: "e"\n\n' + json.dumps(rows), "")
+
+    monkeypatch.setattr(bw.subprocess, "run", api)
+    status, etag, batch = bw.conditional_events(None, {"ancient-1", "ancient-2"})
+    assert status == 200 and batch.retention_gap is True
+    # Fresh state (nothing seen before) never reports a gap.
+    status, etag, batch = bw.conditional_events(None, set())
+    assert batch.retention_gap is False
+
+
+def test_watch_job_stages_verify_logs_for_durable_sync():
+    import yaml
+    doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    steps = doc["jobs"]["watch"]["steps"]
+    stage = next(s for s in steps if s.get("name") == "Stage verify receipts")
+    assert "verify-bundle/logs" in stage["run"] and "bot/receipts" in stage["run"]
+
+
 def test_packet_parse_owner_only_valid_actions():
     comments = _cmts(
         (1, "c0wb0yp0tat0", "/packet 54572 approve\n/packet 72269 stack"),

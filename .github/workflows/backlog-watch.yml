@@ -162,6 +162,10 @@ jobs:
         run: |
           set -euo pipefail
           cp /tmp/verify-bundle/verify-receipts.json /tmp/verify-receipts.json
+          # Restore the instrument logs too: the durable ledger sync (bot/receipts
+          # -> _ops_state) can only persist what exists in the workspace, and the
+          # one-day artifact is not a durable record.
+          cp /tmp/verify-bundle/logs/*.log bot/receipts/ 2>/dev/null || true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

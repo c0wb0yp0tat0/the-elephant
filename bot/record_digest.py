@@ -38,31 +38,37 @@ def main() -> int:
             raise RuntimeError(out.stderr.strip() or out.stdout.strip())
         return out.stdout
 
-    run("--action", "register-artifact", "--artifact-id", f"digest-{short}",
-        "--artifact-kind", "computation_artifact", "--locator", digest_relative,
-        "--payload-json", json.dumps({
-            "expression": "sha256 of the backlog watch digest",
-            "result": sha,
-            "verified": True,
-            "backend": "sha256sum",
-            "inputs": {"changes": len(digest.get("changes", [])), "items": digest.get("item_count", 0)},
-        }))
-    run("--action", "add-claim", "--claim-id", f"D{short}", "--claim-type", "decision",
-        "--locator", digest_relative, "--stance", "supports",
-        "--text", f"Backlog digest {short} requires human review before any upstream action.",
-        "--artifact-id", f"digest-{short}")
-    run("--action", "record-decision", "--decision-id", f"d-{short}",
-        "--title", f"Human review for backlog digest {short}",
-        "--rationale", "Read-only upstream digest; no comments, labels, closes, or assignments were written.",
-        "--status", "active", "--verdict", "positive")
-    run("--action", "export-ceg", "--output", str(receipts_dir / f"digest-{short}-ceg.json"))
-    ceg = json.loads(run("--action", "validate-ceg"))
-    run("--action", "export-decisions", "--output", str(receipts_dir / f"digest-{short}-decisions.json"))
-    # Committed exports must never carry machine paths: neutralize the rig root.
-    for _f in (receipts_dir / f"digest-{short}-ceg.json", receipts_dir / f"digest-{short}-decisions.json"):
-        _t = _f.read_text(encoding="utf-8").replace("/root/workspace", "<workspace>")
-        _f.write_text(_t, encoding="utf-8")
-    decisions = json.loads(run("--action", "validate-decisions"))
+    try:
+        run("--action", "register-artifact", "--artifact-id", f"digest-{short}",
+            "--artifact-kind", "computation_artifact", "--locator", digest_relative,
+            "--payload-json", json.dumps({
+                "expression": "sha256 of the backlog watch digest",
+                "result": sha,
+                "verified": True,
+                "backend": "sha256sum",
+                "inputs": {"changes": len(digest.get("changes", [])), "items": digest.get("item_count", 0)},
+            }))
+        run("--action", "add-claim", "--claim-id", f"D{short}", "--claim-type", "decision",
+            "--locator", digest_relative, "--stance", "supports",
+            "--text", f"Backlog digest {short} requires human review before any upstream action.",
+            "--artifact-id", f"digest-{short}")
+        run("--action", "record-decision", "--decision-id", f"d-{short}",
+            "--title", f"Human review for backlog digest {short}",
+            "--rationale", "Read-only upstream digest; no comments, labels, closes, or assignments were written.",
+            "--status", "active", "--verdict", "positive")
+        run("--action", "export-ceg", "--output", str(receipts_dir / f"digest-{short}-ceg.json"))
+        ceg = json.loads(run("--action", "validate-ceg"))
+        run("--action", "export-decisions", "--output", str(receipts_dir / f"digest-{short}-decisions.json"))
+        # Committed exports must never carry machine paths: neutralize the rig root.
+        for _f in (receipts_dir / f"digest-{short}-ceg.json", receipts_dir / f"digest-{short}-decisions.json"):
+            _t = _f.read_text(encoding="utf-8").replace("/root/workspace", "<workspace>")
+            _f.write_text(_t, encoding="utf-8")
+        decisions = json.loads(run("--action", "validate-decisions"))
+    except Exception as exc:
+        # Operational failure (ARK missing, ledger locked, disk full): distinct from
+        # a card-level invalidity so callers can fail hard on this and only warn on that.
+        print(f"record_digest: operational failure: {exc}", file=sys.stderr)
+        return 3
 
     # The composition table lives on ops-state (run-record.md), not main:
     # this digest's integrity is its own artifact + kernel receipts, no prose.
