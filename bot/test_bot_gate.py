@@ -502,6 +502,51 @@ def test_watch_job_stages_verify_logs_for_durable_sync():
     assert "verify-bundle/logs" in stage["run"] and "bot/receipts" in stage["run"]
 
 
+def test_replay_does_not_advance_poll_continuity(monkeypatch, tmp_path):
+    """A replay is a diagnostic: it must not refresh last_event_poll_day (or suppress future gaps)."""
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={
+        "seen_event_ids": ["ancient-1"], "last_event_poll_day": "2020-01-01",
+    })
+    replay = tmp_path / "replay.json"
+    replay.write_text(json.dumps([{"id": "new-1", "type": "IssuesEvent", "payload": {
+        "action": "closed", "issue": {"number": 54572, "title": "t"}}}]))
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(
+        json.loads(env["state_path"].read_text())["items"]["54572"], state="closed"))
+    monkeypatch.setattr(bw, "_newest_bot_post", lambda number: "")
+    out = env["root"] / "bot" / "outbox"
+    assert bw.main(["--state", str(env["state_path"]), "--out", str(out), "--no-issue",
+                    "--replay-events", str(replay)]) == 0
+    saved = json.loads(env["state_path"].read_text())
+    assert saved["last_event_poll_day"] == "2020-01-01"
+
+
+def test_304_after_retention_length_outage_flags_once_then_advances(monkeypatch, tmp_path):
+    """A 304 cannot disprove events that arrived and expired during a >=89-day outage."""
+    import datetime as dt
+    today = dt.datetime.now(dt.timezone.utc).date()
+    for days_ago, expect_gap in ((100, True), (8, False)):
+        last = (today - dt.timedelta(days=days_ago)).isoformat()
+        env = _setup_offline_main(monkeypatch, tmp_path / f"d{days_ago}", state_data={
+            "seen_event_ids": ["ancient-1"], "last_event_poll_day": last,
+        })
+        monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
+        monkeypatch.setattr(bw, "snapshot_issue", lambda number, _env=env: dict(
+            json.loads(_env["state_path"].read_text())["items"]["54572"]))
+        monkeypatch.setattr(bw, "_newest_bot_post", lambda number: "")
+        out = env["root"] / "bot" / "outbox"
+        assert bw.main(["--state", str(env["state_path"]), "--out", str(out), "--no-issue"]) == 0
+        digest_path = out / "latest.json"
+        if expect_gap:
+            digest = json.loads(digest_path.read_text())
+            assert [c for c in digest["changes"] if c["type"] == "event_gap"], f"days={days_ago}"
+        else:
+            assert not digest_path.exists() or not [
+                c for c in json.loads(digest_path.read_text())["changes"] if c["type"] == "event_gap"
+            ]
+        saved = json.loads(env["state_path"].read_text())
+        assert saved["last_event_poll_day"] == today.isoformat()
+
+
 def test_packet_parse_owner_only_valid_actions():
     comments = _cmts(
         (1, "c0wb0yp0tat0", "/packet 54572 approve\n/packet 72269 stack"),

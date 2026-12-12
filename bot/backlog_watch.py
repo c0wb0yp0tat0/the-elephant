@@ -1126,23 +1126,27 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     seen = set(state.get("seen_event_ids", []))
     retention_gap = getattr(events, "retention_gap", False)
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    try:
+        days_since_poll = (today - datetime.date.fromisoformat(state["last_event_poll_day"])).days
+    except (KeyError, TypeError, ValueError):
+        days_since_poll = None
     if retention_gap and getattr(events, "pages", 10) < 3:
         # A short stream with zero overlap is expected when a continuously-polled
         # repo is simply quiet (seen ids age out of the 90-day retention window).
         # Only a polling outage makes a short-stream gap plausible; a busy-repo
-        # stream overflow still reports via the >=3-page path above. Continuity is
-        # quantized to the UTC day so quiet repos do not churn state.json.
-        last_poll = state.get("last_event_poll_day")
-        try:
-            stale = last_poll is None or (
-                datetime.datetime.now(datetime.timezone.utc).date()
-                - datetime.date.fromisoformat(last_poll)
-            ) >= datetime.timedelta(days=7)
-        except (TypeError, ValueError):
-            stale = True
-        retention_gap = stale
-    if status in (200, 304):
-        state["last_event_poll_day"] = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+        # stream overflow still reports via the >=3-page path above. The day-grain
+        # threshold can flag a 6-day-plus-minutes outage "early" — accepted: the
+        # report says "possible" and a real outage of that length is already notable.
+        retention_gap = days_since_poll is None or days_since_poll >= 7
+    if status == 304 and not args.replay_events and days_since_poll is not None and days_since_poll >= 89:
+        # A 304 after a retention-length outage proves nothing: events could have
+        # arrived and expired unobserved. Flag once, then advance continuity below.
+        retention_gap = True
+    if status in (200, 304) and not args.replay_events:
+        # Continuity is quantized to the UTC day so quiet repos do not churn
+        # state.json; replay runs are diagnostics and must not advance it.
+        state["last_event_poll_day"] = today.isoformat()
     current_items = dict(previous_items)
     announced: set = set()
 
