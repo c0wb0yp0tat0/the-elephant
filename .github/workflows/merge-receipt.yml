@@ -15,9 +15,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - name: Bind the proposed tree and replay in a network namespace
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -40,9 +37,16 @@ jobs:
             HEAD_OID=$second
           fi
           out="$RUNNER_TEMP/receipt"
-          isolated=(env -i "PATH=$PATH" "HOME=$RUNNER_TEMP" GIT_CONFIG_NOSYSTEM=1 unshare -Urn --)
-          "${isolated[@]}" python kernel/merge_receipt.py --base "$BASE" --candidate "$HEAD_OID" --merge "$merge" --out "$out"
-          "${isolated[@]}" python kernel/merge_receipt.py --verify --out "$out"
+          mkdir "$out"
+          # Hosted runners can deny unprivileged uid_map writes. Run each pass in
+          # a fresh offline container; only the checkout and receipts are shared.
+          isolated=(docker run --rm --network none --user "$(id -u):$(id -g)"
+            --cap-drop=ALL --security-opt=no-new-privileges --read-only
+            --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --env HOME=/tmp --env GIT_CONFIG_NOSYSTEM=1
+            --volume "$GITHUB_WORKSPACE:/repo" --workdir /repo --volume "$out:/receipt"
+            python:3.12-bookworm@sha256:d1f53c761efb83cc3c238a8ee02e85384c7482f2b282fcbc817e5a38e3d55cd7)
+          "${isolated[@]}" python kernel/merge_receipt.py --base "$BASE" --candidate "$HEAD_OID" --merge "$merge" --out /receipt
+          "${isolated[@]}" python kernel/merge_receipt.py --verify --out /receipt
       - uses: actions/upload-artifact@v4
         with:
           name: replay-${{ github.sha }}

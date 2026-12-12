@@ -35,7 +35,8 @@ currently powering a human-gated backlog-triage loop for `NousResearch/hermes-ag
   suite runs on Linux/Python 3.12. Site shell tests need Bash 4+ on PATH.
 - `pin-check.yml` compares the manifest, receipt hashes, Git blobs and checkout bytes.
 - `merge-receipt.yml` checks exported pairs at `kernel/ledger-ref.txt` and replays
-  changed cases in a Linux network namespace. Missing namespaces fail the job.
+  changed cases in separate Docker containers with networking disabled. Both
+  passes run as the runner UID with no added privileges. Isolation failures stop the job.
   PRs need the actual two-parent merge. The recut push builds a local rehearsal
   against `1ea30bf`; it cannot stand in for a PR merge. A group without a single
   matching base and candidate needs separate review. The unchanged warning-only

@@ -113,7 +113,8 @@ def test_real_hermes_plugin_manager_loads_without_sys_path(tmp_path, monkeypatch
         plugins._reset_plugin_managers_for_tests()
 
 
-def test_real_hermes_pre_tool_call_directive_dispatch(tmp_path, monkeypatch):
+@pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_real_hermes_pre_tool_call_directive_dispatch(tmp_path, monkeypatch, eol):
     """Dispatch real `pre_tool_call` hooks through Hermes's directive evaluator."""
     _require_hermes_root()
     _isolate_sys_path_and_modules(monkeypatch)
@@ -132,6 +133,7 @@ def test_real_hermes_pre_tool_call_directive_dispatch(tmp_path, monkeypatch):
         "DUP = 1\n"
         "DUP = 1\n",
         encoding="utf-8",
+        newline=eol,
     )
 
     plugins._reset_plugin_managers_for_tests()
@@ -148,8 +150,8 @@ def test_real_hermes_pre_tool_call_directive_dispatch(tmp_path, monkeypatch):
             "patch",
             {
                 "path": str(target),
-                "old_string": "        audit_log(request.user_id)\n",
-                "new_string": "        audit_log(request.user_id, strict=True)\n",
+                "old_string": "        audit_log(request.user_id)" + eol,
+                "new_string": "        audit_log(request.user_id, strict=True)" + eol,
             },
         )
         assert (action, msg) == (None, None)
@@ -491,18 +493,18 @@ def test_real_hermes_end_to_end_patch_execution(tmp_path, monkeypatch):
 
         # --- Case B: control — exact match applies via real Hermes patch_replace ---
         exact_file = tmp_path / "case_b.py"
-        exact_file.write_text(original_a2, encoding="utf-8")
-        status, msg, res = _run_gated_patch(
-            ops,
-            {
-                "path": str(exact_file),
-                "old_string": "        audit_log(request.user_id)\n",
-                "new_string": "        audit_log(request.user_id, strict=True)\n",
-            },
-        )
-        assert status == "applied" and msg is None
-        assert res is not None and res.success is True and res.error is None
-        assert "audit_log(request.user_id, strict=True)" in exact_file.read_text(encoding="utf-8")
+        for eol in ("\n", "\r\n"):
+            original = original_a2.replace("\n", eol)
+            exact_file.write_bytes(original.encode("utf-8"))
+            old = "        audit_log(request.user_id)" + eol
+            new = "        audit_log(request.user_id, strict=True)" + eol
+            assert original.count(old) == 1
+            status, msg, res = _run_gated_patch(
+                ops, {"path": str(exact_file), "old_string": old, "new_string": new},
+            )
+            assert status == "applied" and msg is None
+            assert res is not None and res.success is True and res.error is None
+            assert exact_file.read_bytes() == original.replace(old, new).encode("utf-8")
 
         # --- Case C: control — structure-preserving whitespace-only drift (4-space vs 2-space) ---
         ws_file = tmp_path / "case_c.py"

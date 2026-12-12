@@ -475,15 +475,16 @@ def test_fg04_mixed_shape(tmp_path, mode, blocked):
 # --- preflight_patch_call contract tests ---
 
 
-def test_preflight_allows_exact_unique_match(tmp_path):
+@pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_preflight_allows_exact_unique_match(tmp_path, eol):
     target = tmp_path / "ok.py"
-    target.write_text(WRONG_REGION_CONTENT, encoding="utf-8")
+    target.write_bytes(WRONG_REGION_CONTENT.replace("\n", eol).encode("utf-8"))
     assert preflight_patch_call(
         "patch",
         {
             "path": str(target),
-            "old_string": "    audit_log(request.user_id)\n",
-            "new_string": "    audit_log(request.user_id, strict=True)\n",
+            "old_string": "    audit_log(request.user_id)" + eol,
+            "new_string": "    audit_log(request.user_id, strict=True)" + eol,
         },
     ) is None
 
