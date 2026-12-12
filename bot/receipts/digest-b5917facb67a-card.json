@@ -1,0 +1,31 @@
+{
+  "digest_sha256": "b5917facb67a49426700f3387cdf5a09d328851725315a164d54e205d510f422",
+  "human_gate": "private issue; no upstream writes",
+  "instruments": {
+    "proto": {
+      "exit": 0,
+      "signal": "33 passed in 0.06s"
+    },
+    "read-restore": {
+      "exit": 0,
+      "signal": "RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9"
+    },
+    "wasi-case-table": {
+      "exit": 0,
+      "signal": "RESULT: CASE-TABLE-PASS"
+    }
+  },
+  "kernel": {
+    "ceg_valid": true,
+    "decision_count": 1,
+    "decisions_valid": true,
+    "event_count": 1
+  },
+  "mechanisms": {
+    "fired": null,
+    "note": "composition table lives on ops-state; this card records digest + kernel integrity only",
+    "required": 40
+  },
+  "run_record": null,
+  "run_record_sha256": null
+}
