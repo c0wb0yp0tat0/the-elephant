@@ -10,16 +10,16 @@ ARK="${ARK:-$REPOS/academic-research-kernel/.venv/bin/academic-research-kernel}"
 DB="$DIR/40-8-within-kernel-ledger.db"
 K="$ARK ledger --db $DB"
 NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-STRICT_N="$(python3 "$DIR/40-8-reply-strict.py" 2>/dev/null | sed -n 's/^.*[^0-9]\([0-9][0-9]*\)\/40.*$/\1/p' | head -1)"
-STRICT_N="${STRICT_N:-?}"
 # F5: the canonical 40/8 source must be intact before any claim is posted.
 python3 "$DIR/check-40-8-map.py" >/dev/null
-rm -f "$DB"
+
 
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 
 DROP="${ELEPHANT_DROP:-$(cd "$(dirname "$0")/../../.." && pwd)/drop}"
-REPLY="$DROP/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md"
+REPLY="${ELEPHANT_REPLY:-$DROP/rfc143379-20261125-reply-stage/RFC-REPLY-FULL-TREATMENT-20261206.md}"
+STRICT_N=$(ELEPHANT_REPLY="$REPLY" python3 "$DIR/strict_measurement.py")
+rm -f "$DB"
 
 # --- Stage 1: the artifact ---
 $K --action register-artifact --artifact-id "reply-full-20261206" --artifact-kind "computation_artifact" \

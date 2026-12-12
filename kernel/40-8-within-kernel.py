@@ -24,24 +24,13 @@ import subprocess
 import sys
 import os
 from pathlib import Path
-def _strict_count() -> str:
-    """Measured strict-composition count from 40-8-reply-strict.py, or '?' when unavailable."""
-    try:
-        out = subprocess.run(
-            [sys.executable, str(Path(__file__).resolve().parent / "40-8-reply-strict.py")],
-            capture_output=True, text=True, timeout=120,
-        )
-        m = re.search(r"([0-9]+)/40", out.stdout)
-        return m.group(1) if m else "?"
-    except Exception:
-        return "?"
+from strict_measurement import strict_count
 
 
 ROOT = Path(__file__).resolve().parents[1]
 ARK = os.environ.get("ARK", str(ROOT.parent / "academic-research-kernel" / ".venv" / "bin" / "academic-research-kernel"))
 DB = str(ROOT / "kernel" / "40-8-within-kernel-ledger.db")
 REPLY = Path(os.environ.get("ELEPHANT_REPLY", str(ROOT.parent.parent / "drop" / "rfc143379-20261125-reply-stage" / "RFC-REPLY-FULL-TREATMENT-20261206.md")))
-EVIDENCE = json.load(open(ROOT / "kernel" / "40-8-evidence.json"))
 NOW = "2026-12-06T20:00:00Z"
 
 # mechanism -> (family, claim text)
@@ -98,6 +87,8 @@ def run(*args: str) -> str:
 
 
 def main() -> int:
+    measured = strict_count()
+    evidence = json.loads((ROOT / "kernel" / "40-8-evidence.json").read_bytes())
     # Stage 1: the reply artifact
     run("--action", "register-artifact", "--artifact-id", "reply-full-20261206",
         "--artifact-kind", "computation_artifact",
@@ -108,7 +99,7 @@ def main() -> int:
             "verified": True, "backend": "sha256sum", "inputs": {"staged_at": NOW}}))
 
     # Stage 2: 40 evidence anchors
-    for mid, ev in EVIDENCE.items():
+    for mid, ev in evidence.items():
         anchor_id = f"ev-{mid}"
         if ev["fired"]:
             payload = {
@@ -139,14 +130,14 @@ def main() -> int:
     # Stage 3: 40 claims, each bound to its own evidence anchor
     for mid, text in MECH.items():
         family = family_of(mid)
-        stance = "supports" if EVIDENCE[mid]["fired"] else "qualifies"
+        stance = "supports" if evidence[mid]["fired"] else "qualifies"
         run("--action", "add-claim", "--claim-id", mid, "--claim-type", "fact",
             "--locator", str(REPLY), "--stance", stance,
             "--text", f"[{family}] {text}", "--artifact-id", f"ev-{mid}")
 
     # Stage 4: the composition decision
     run("--action", "record-decision", "--decision-id", "d1",
-        "--title", f"The reply fires {_strict_count()}/40 mechanisms measured by the strict cross-check; the rest fire in the work it reports, not in the comment",
+        "--title", f"The reply fires {measured}/40 mechanisms measured by the strict cross-check; the rest fire in the work it reports, not in the comment",
         "--rationale", "Evidence-driven: 26 presence quotes, 14 absence scans, each claim bound to its own anchor",
         "--status", "active", "--verdict", "positive")
 
@@ -158,7 +149,7 @@ def main() -> int:
     print(f"CEG valid: {ceg.get('valid')}")
     print(f"Decisions valid: {dec.get('valid')}")
     if ceg.get("valid") and dec.get("valid"):
-        print(f"40/8 WITHIN KERNEL (evidence-bound): PASS — {_strict_count()}/40 fired by the reply, the rest by the work it reports")
+        print(f"40/8 WITHIN KERNEL (evidence-bound): PASS — {measured}/40 fired by the reply, the rest by the work it reports")
         return 0
     print("40/8 WITHIN KERNEL: FAIL", file=sys.stderr)
     return 1

@@ -15,7 +15,7 @@
 9. [RIG.md](RIG.md) — the evidence inventory: instruments run, historical records, honest limits.
 10. [PLAN.md](PLAN.md) — execution order and immediate next actions.
 11. [run-record.md](run-record.md) — the canonical 40/8 run + the 40/40 composition check.
-12. [kernel/](kernel/) — the real academic-research-kernel ledger: [CEG](kernel/elephant-ceg.json), [decision ledger](kernel/elephant-decisions.json), [validations](kernel/elephant-ceg-validation.json), [SHA-bound receipts](kernel/receipts.json), [run script](kernel/run.sh).
+12. [kernel/](kernel/) — historical [CEG validation](kernel/elephant-ceg-validation.json), [decision validation](kernel/elephant-decisions-validation.json), [exported digest pairs](bot/receipts/), [SHA-bound receipts](kernel/receipts.json), [run script](kernel/run.sh).
 
 ## The evidence pack
 

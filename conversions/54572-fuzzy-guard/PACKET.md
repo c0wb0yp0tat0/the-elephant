@@ -5,6 +5,14 @@
 **Fix source:** [PR #54575 — fix(patch): reject wrong-region matches in the fuzzy edit fallback](https://github.com/NousResearch/hermes-agent/pull/54575) — **closed, unmerged** (the upstream-churn case, exactly)
 **Converted:** 2026-12-06
 
+## Scope of this record
+
+This packet records the 2026-12-06 conversion. Its six checks cover the original
+snapshot. The 40/40 figure belongs to STRATEGY-STACK-20261206, not to a current
+watch digest or a host-equivalence run. For a new release run both the core and
+host tests in the engine at the proposed revision, with HERMES_AGENT_ROOT set.
+Report missing measurements separately from a measured zero.
+
 ## What was done
 
 The fix from PR #54575 was extracted into a **standalone pure-stdlib core** with a **thin adapter**, per the Q2 workflow (pin → git am → standalone repo → thin adapters → verify):
