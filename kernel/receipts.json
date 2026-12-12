@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-12T07:02:27Z",
+  "generated_at": "2026-12-12T08:48:56Z",
   "files": {
     ".gitattributes": "05cddfe39ae5ee060c6a61a17365d4ac164baf172d7b98da4dc01de316161f12",
     ".github/workflows/backlog-watch.yml": "8b95b50efefbb76d6c1afda9c4dc834be1e46db56223ee31c5c69985fbe8f3da",
@@ -27,11 +27,11 @@
     "conversions/54572-fuzzy-guard/hermes_adapter.py": "da57bfe5df8692d6b525991fab49774ae5b0410c4fa33db5d79adc966910faa3",
     "conversions/54572-fuzzy-guard/plugin.yaml": "b363d66d52e375550e0e26572ffe57f6fe395b2f0b00c072ea294ad94f33853d",
     "conversions/54572-fuzzy-guard/test_fuzzy_guard.py": "b4093ab2740a34db72ef611bb3df79016e7da480ebb90fce734f9b433ff5d97a",
-    "conversions/54572-fuzzy-guard/test_hermes_host.py": "4b2a42417feaf42975ba5621a0b6eec002327722fba37af0a25701f6c5565f7b",
+    "conversions/54572-fuzzy-guard/test_hermes_host.py": "ee37d16cf2263f9228343b78c188e4cc07560edc3484444d51782d987eb8139e",
     "kernel/cases.json": "f4e014ae57e640255b7b6f9add1a2a12f7ab6fea827ac639dfb546e10a2c7570",
     "kernel/exports.py": "da7185b32fa3092c5d5a3b6bf3ad54165b293126b32273ae92876f93071e84d8",
     "kernel/historical.sh": "137393a4e6f842975d492c6d8eb9649c5e39c94be252b3d4d330a60e9e230759",
-    "kernel/ledger-ref.txt": "1ed685812d8c041dfbe37380f295317352b18c0a9fbee0a6a28add84ff0effce",
+    "kernel/ledger-ref.txt": "03d46e2ebe99ec38115f11fac8b28bf31fa2c8e140b340623f68e80e308d5c58",
     "kernel/merge_receipt.py": "a10ea515ca01223b8900e0684b211f394899b28ad065dcea503bb98eaaa5b651",
     "kernel/probes.py": "4ad5e4b9d67d93672acc8f004cb2e1aa43206d09fde5d6720fe2e745d70d15ea",
     "kernel/run.sh": "4cb4fa4fc1c2a55be16a36b4ce6c653fafae2edb0cb405d193eb186c3787e2fb",
