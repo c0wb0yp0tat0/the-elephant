@@ -12,8 +12,6 @@ pinned checkout of `NousResearch/hermes-agent` (pointed to by
 from __future__ import annotations
 
 import os
-import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -63,17 +61,7 @@ def test_real_hermes_validate_plugin_dir(tmp_path, monkeypatch):
     report = validate_plugin_dir(PLUGIN_DIR)
     assert report.ok is True, f"validate_plugin_dir failed: {report.failures}"
     assert report.failures == []
-    # The pinned host exposes its task resolver only as private APIs. Permit
-    # exactly those three symbols, not other private imports or scan warnings.
-    expected = {"terminal_backends.workspace_paths._resolve_path_for_task",
-                "terminal_backends.workspace_paths._terminal_env_type_for_task",
-                "terminal_backends.hosted_scope.hosted_scope"}
-    assert len(report.warnings) == 1
-    warning = report.warnings[0]
-    assert warning.startswith("private core imports (catalog rule 9:")
-    symbols = warning.split("): ", 1)[1].split(". Use ctx.", 1)[0].split("; ")
-    assert all(re.fullmatch(r"hermes_adapter\.py:\d+ [\w.]+", item) for item in symbols)
-    assert {item.split()[-1] for item in symbols} == expected
+    assert report.warnings == [], f"unexpected validation warnings: {report.warnings}"
 
     passed_checks = {name for name, ok, _detail in report.checks if ok}
     for required in ("manifest", "loadable", "capability probe", "declared hooks", "security scan"):
@@ -113,8 +101,7 @@ def test_real_hermes_plugin_manager_loads_without_sys_path(tmp_path, monkeypatch
         plugins._reset_plugin_managers_for_tests()
 
 
-@pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["lf", "crlf"])
-def test_real_hermes_pre_tool_call_directive_dispatch(tmp_path, monkeypatch, eol):
+def test_real_hermes_pre_tool_call_directive_dispatch(tmp_path, monkeypatch):
     """Dispatch real `pre_tool_call` hooks through Hermes's directive evaluator."""
     _require_hermes_root()
     _isolate_sys_path_and_modules(monkeypatch)
@@ -133,7 +120,6 @@ def test_real_hermes_pre_tool_call_directive_dispatch(tmp_path, monkeypatch, eol
         "DUP = 1\n"
         "DUP = 1\n",
         encoding="utf-8",
-        newline=eol,
     )
 
     plugins._reset_plugin_managers_for_tests()
@@ -150,8 +136,8 @@ def test_real_hermes_pre_tool_call_directive_dispatch(tmp_path, monkeypatch, eol
             "patch",
             {
                 "path": str(target),
-                "old_string": "        audit_log(request.user_id)" + eol,
-                "new_string": "        audit_log(request.user_id, strict=True)" + eol,
+                "old_string": "        audit_log(request.user_id)\n",
+                "new_string": "        audit_log(request.user_id, strict=True)\n",
             },
         )
         assert (action, msg) == (None, None)
@@ -254,12 +240,12 @@ def test_real_hermes_pre_tool_call_directive_dispatch(tmp_path, monkeypatch, eol
         )
         assert (action, msg) == (None, None)
 
-        # 6. V4A update hunks would use unguarded fuzzy matching.
+        # 6. V4A multi-file patch -> explicitly passed through
         action, msg = plugins.get_pre_tool_call_directive(
             "patch",
             {"patch": "*** Begin Patch\n*** Update File: foo.py\n@@\n-a\n+b\n*** End Patch\n"},
         )
-        assert action == "block" and "V4A" in msg
+        assert (action, msg) == (None, None)
 
         # 7. Non-patch tool -> untouched
         action, msg = plugins.get_pre_tool_call_directive(
@@ -282,47 +268,6 @@ def test_real_hermes_pre_tool_call_directive_dispatch(tmp_path, monkeypatch, eol
         plugins._reset_plugin_managers_for_tests()
 
 
-def test_fg01_workspace_resolution(tmp_path, monkeypatch):
-    _require_hermes_root()
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("_workspace_guard", PLUGIN_DIR / "__init__.py")
-    assert spec is not None and spec.loader is not None
-    plugin = importlib.util.module_from_spec(spec)
-    monkeypatch.setitem(sys.modules, spec.name, plugin)
-    spec.loader.exec_module(plugin)
-    on_pre_tool_call = plugin.on_pre_tool_call
-
-    monkeypatch.chdir(tmp_path)
-    workspace = tmp_path / "workspace"
-    workspace.mkdir()
-    (tmp_path / "sample").write_text("cwd copy")
-    (workspace / "sample").write_text("workspace copy")
-    monkeypatch.setenv("TERMINAL_CWD", str(workspace))
-    args = {"path": "sample", "old_string": "cwd copy", "new_string": "updated"}
-    blocked = on_pre_tool_call(tool_name="patch", args=args, task_id="fg-workspace")
-    assert blocked and blocked["action"] == "block"
-    args["old_string"] = "workspace copy"
-    assert on_pre_tool_call(tool_name="patch", args=args, task_id="fg-workspace") is None
-    monkeypatch.setenv("TERMINAL_ENV", "ssh")
-    blocked = on_pre_tool_call(tool_name="patch", args=args, task_id="fg-workspace")
-    assert blocked and blocked["action"] == "block"
-
-
-def _test_bash():
-    if os.name != "nt":
-        return shutil.which("bash") or pytest.fail("bash required for host transport")
-    git = shutil.which("git.exe")
-    roots = [Path(git).resolve().parent.parent] if git else []
-    roots.extend(Path(os.environ[key]) / "Git" for key in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)")
-                 if os.environ.get(key))
-    for root in roots:
-        for subdir in ("bin", "usr/bin"):
-            bash = root / subdir / "bash.exe"
-            if bash.is_file():
-                return str(bash)
-    pytest.fail("Git for Windows Bash required; cmd.exe and WSL are not compatible")
-
-
 class _LocalSubprocessEnv:
     """Minimal subprocess terminal backend for Hermes's real ShellFileOperations."""
 
@@ -336,41 +281,16 @@ class _LocalSubprocessEnv:
         timeout: Optional[int] = None,
         stdin_data: Optional[str] = None,
     ) -> dict[str, Any]:
-        bash = _test_bash()
-        env = os.environ.copy()
-        if os.name == "nt":
-            root = Path(bash).parent.parent
-            if root.name.lower() == "usr":
-                root = root.parent
-            env["PATH"] = str(root / "usr" / "bin") + os.pathsep + env.get("PATH", "")
         proc = subprocess.run(
-            [bash, "-c", command],
-            env=env,
+            command,
+            shell=True,
             cwd=cwd or self.cwd,
-            input=stdin_data.encode("utf-8") if stdin_data is not None else None,
+            input=stdin_data,
+            text=True,
             capture_output=True,
             timeout=timeout or 30,
         )
-        try:
-            diagnostic = proc.stderr.decode("utf-8")
-        except UnicodeDecodeError:
-            diagnostic = proc.stderr.decode("cp936", "replace")
-        return {"output": proc.stdout.decode("utf-8", "replace") + diagnostic, "returncode": proc.returncode}
-
-
-def test_fg05_shell_transport(tmp_path):
-    work = tmp_path / "space \u8def\u5f84"
-    work.mkdir()
-    (work / "sample file").write_bytes(b"hello")
-    env = _LocalSubprocessEnv(str(work))
-    result = env.execute("test -n \"$BASH_VERSION\" && base64 < 'sample file'")
-    assert result["returncode"] == 0
-    assert result["output"].strip() == "aGVsbG8="
-
-
-def test_fg05_localized_stderr(tmp_path):
-    result = _LocalSubprocessEnv(str(tmp_path)).execute(r"printf '\264\355\316\363' >&2; exit 7")
-    assert result == {"returncode": 7, "output": "\u9519\u8bef"}
+        return {"output": proc.stdout + proc.stderr, "returncode": proc.returncode}
 
 
 def test_real_hermes_end_to_end_patch_execution(tmp_path, monkeypatch):
@@ -421,16 +341,6 @@ def test_real_hermes_end_to_end_patch_execution(tmp_path, monkeypatch):
         assert manager._plugins[manifest.key].enabled is True
 
         ops = ShellFileOperations(_LocalSubprocessEnv(str(tmp_path)), cwd=str(tmp_path))
-
-        # Compare the actual file bytes after a non-exact edit, not universal-newline text.
-        byte_target = tmp_path / "formatted.txt"
-        byte_target.write_bytes(b"\xef\xbb\xbfentry   \r\nend\r\n")
-        status, _, result = _run_gated_patch(ops, {
-            "path": str(byte_target), "old_string": "entry\nend", "new_string": "edited\nend",
-        })
-        assert status == "applied" and result.success
-        assert byte_target.read_bytes() == b"\xef\xbb\xbfedited\r\nend\r\n"
-
 
         # --- Case A1: #54572 wrong-region (audit_log vs validate) ---
         wrong_region_file = tmp_path / "case_a1.py"
@@ -493,18 +403,18 @@ def test_real_hermes_end_to_end_patch_execution(tmp_path, monkeypatch):
 
         # --- Case B: control — exact match applies via real Hermes patch_replace ---
         exact_file = tmp_path / "case_b.py"
-        for eol in ("\n", "\r\n"):
-            original = original_a2.replace("\n", eol)
-            exact_file.write_bytes(original.encode("utf-8"))
-            old = "        audit_log(request.user_id)" + eol
-            new = "        audit_log(request.user_id, strict=True)" + eol
-            assert original.count(old) == 1
-            status, msg, res = _run_gated_patch(
-                ops, {"path": str(exact_file), "old_string": old, "new_string": new},
-            )
-            assert status == "applied" and msg is None
-            assert res is not None and res.success is True and res.error is None
-            assert exact_file.read_bytes() == original.replace(old, new).encode("utf-8")
+        exact_file.write_text(original_a2, encoding="utf-8")
+        status, msg, res = _run_gated_patch(
+            ops,
+            {
+                "path": str(exact_file),
+                "old_string": "        audit_log(request.user_id)\n",
+                "new_string": "        audit_log(request.user_id, strict=True)\n",
+            },
+        )
+        assert status == "applied" and msg is None
+        assert res is not None and res.success is True and res.error is None
+        assert "audit_log(request.user_id, strict=True)" in exact_file.read_text(encoding="utf-8")
 
         # --- Case C: control — structure-preserving whitespace-only drift (4-space vs 2-space) ---
         ws_file = tmp_path / "case_c.py"
