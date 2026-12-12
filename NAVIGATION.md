@@ -17,6 +17,11 @@
 11. [run-record.md](run-record.md) — the canonical 40/8 run + the 40/40 composition check.
 12. [kernel/](kernel/) — historical [CEG validation](kernel/elephant-ceg-validation.json), [decision validation](kernel/elephant-decisions-validation.json), [exported digest pairs](bot/receipts/), [SHA-bound receipts](kernel/receipts.json), [run script](kernel/run.sh).
 
+The [ARK edition checksum](archive/ark-3.1.0-edition-1.sha256.txt) pins the correction map for 23 pairs at `b34eed2`.
+From the engine checkout run `python kernel/exports.py LEDGER` on this full Git worktree.
+Add `--build-edition` to materialize the map and corrected pairs under `archive/` locally.
+The previous receipt is available with `git show df63daf:kernel/receipts.json` in the ledger.
+
 ## The evidence pack
 
 - [evidence/xngg-1204-strategy.md](evidence/xngg-1204-strategy.md) — the practical recommendation: close small, fresh harness-neutral repo.

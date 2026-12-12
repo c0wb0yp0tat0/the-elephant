@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256",
-  "generated_at": "2026-12-12T05:11:40Z",
+  "generated_at": "2026-12-12T05:58:26Z",
   "files": {
     "STRATEGY.md": "d9c19a775ce049ea1b3af4cd12b2043cc559113bf01bb07039e1b3079fe2c2ef",
     "STACK.md": "7be68bf3efdac93695e2fc27d9fd87bbb9a0c1e55d2c7d94fac83b4be7435dfb",
@@ -11,7 +11,7 @@
     "PLAN.md": "5f5deca1685c3a580a719b58668f89519e70446554d34d725b4cc6412153c2b7",
     "ANSWER.md": "523af225a94e4dfa41a670673e1565fda50487e8a8509339144fc9379ad4d992",
     "README.md": "eb77fa4c37df7cf39026f2e1eda9180ffe7ee0cb0be34d42405979f076a94307",
-    "NAVIGATION.md": "573ef37de904b50d904cad04844257cd7f6ffbdcb95ad616c99fca6ed70fabab",
+    "NAVIGATION.md": "414ad89549a1e58c107551401a3ca6f1bd379646f0202d20ad6a76cdc1ba1253",
     "index.html": "9e163b4bafe8aad28d4df09ba5fdd922aaaeed603a2f17ede3cd833e7e1120e1",
     "run-record.md": "c7c572dd36b4ce7a15024073d636814a96d757abaf24162fbd6e79757b13e8ab",
     "capture.md": "91d3b074faed45207e1ef153cd4cc598429bfa46b312522818f541fa1333cef2",
