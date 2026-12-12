@@ -736,3 +736,313 @@ def test_standalone_derived_registry_rejects_registration_after_sweep(tmp_path):
     with pytest.raises(RevokedWrite):
         reg.register("post-upgrade-child", "embedding", "direct-swept")
 
+
+def test_guard_suppresses_tombstoned_index_matches(tmp_path):
+    """A failure record whose ref was later tombstoned must not resurrect through PreActionGuard."""
+    idx = FailureIndex()
+    idx.add("ValueError in parser.py:12", "old wrong fix", "tester", "revoked-card")
+    tomb = Tombstones(tmp_path / "tombstones.jsonl")
+    tomb.revoke("revoked-card", "fix was wrong", "user")
+    guard = PreActionGuard(idx, tomb)
+    decision = guard.check("ValueError in parser.py:12")
+    assert decision.action == "allow"
+    assert decision.matches == []
+    assert guard.stats()["revoked_matches_suppressed"] == 1
+
+    # Live fallback still surfaces when another card for the same stack signature is not revoked.
+    idx.add("ValueError in parser.py:99", "verified fix", "tester", "live-card")
+    decision_live = guard.check("ValueError in parser.py:12")
+    assert decision_live.action == "warn"
+    assert [m["ref"] for m in decision_live.matches] == ["live-card"]
+
+    # Swept derived refs are also suppressed when DerivedRegistry is wired into PreActionGuard.
+    reg = DerivedRegistry(tomb)
+    reg.register("derived-card", "summary", "source-card")
+    idx.add("KeyError in state.py:7", "derived fix", "tester", "derived-card")
+    reg.revoke_with(tomb, "source-card", "source retired", "user")
+    guard_derived = PreActionGuard(idx, tomb, derived=reg)
+    assert guard_derived.check("KeyError in state.py:7").action == "allow"
+    assert guard_derived.check("anything", ref="derived-card").action == "block"
+
+
+def test_hesiod_theorem_closed_form_matches_field_schedule():
+    import math
+    from fams.flywheel import HesiodModel
+
+    expected_field = [0.0, 0.333, 0.5, 0.6, 0.667, 0.714, 0.75, 0.778, 0.8, 0.818, 0.833, 0.846]
+    for k, exp in enumerate(expected_field, start=1):
+        assert round(HesiodModel.fidelity(k), 3) == exp
+
+    # Bare Hesiod cannot clear 0.90 by k=12 (0.8462 < 0.90); requires k*=19.
+    assert HesiodModel.fidelity(12) < 0.90
+    assert HesiodModel.cycles_to_bar(0.90) == 19
+    assert HesiodModel.fidelity(18) < 0.90 <= HesiodModel.fidelity(19)
+
+    # Stratified Latch + Hot-Set breaks the O(1/k) barrier at k*=10 (p_latch + p_hot = 0.45).
+    assert HesiodModel.cycles_to_bar(0.90, p_latch=0.10, p_hot=0.35) == 10
+    assert HesiodModel.stratified_fidelity(10, p_latch=0.10, p_hot=0.35) >= 0.90
+
+    # Complement tell: bounded reservation passes; degenerate wholesale reservation fails.
+    assert HesiodModel.complement_tell(2483, 84500, max_fraction=0.25)["ok"] is True
+    assert HesiodModel.complement_tell(84500, 84500, max_fraction=0.25)["ok"] is False
+    assert HesiodModel.complement_tell(300, 1000, max_fraction=0.25)["ok"] is False
+
+    # Bleed-stop phase transition: dN/dt > 0 at k=1 (bleed) -> dN/dt < 0 at k=10 (flywheel drain).
+    thresh = HesiodModel.bleed_stop_threshold(arrival_rate=10.0, base_throughput=6.0, eta=0.5)
+    assert math.isclose(thresh, 0.8)
+    assert HesiodModel.net_backlog_rate(1, 10.0, 6.0, 0.5, rho=0.95, p_latch=0.10, p_hot=0.35) > 0.0
+    assert HesiodModel.net_backlog_rate(10, 10.0, 6.0, 0.5, rho=0.95, p_latch=0.10, p_hot=0.35) < 0.0
+
+
+def test_latch_death_cell_protection_cap_and_two_way_door():
+    from fams.flywheel import Latch
+
+    latch = Latch(small_chars=50, age_threshold=5, cap=2)
+    latch.observe("tiny-1", "name=ryan", cycle=0)
+    latch.observe("tiny-2", "promise=zero-bleed", cycle=0)
+    latch.observe("tiny-3", "need=audit-first", cycle=0)
+    latch.observe("huge-1", "x" * 200, cycle=0)
+
+    # Before age threshold: nothing latched.
+    assert latch.reserve(current_cycle=4) == 0
+    assert latch.guard_eviction("tiny-1")[0] is True
+
+    # At age threshold: total cap=2 enforced, huge item skipped.
+    assert latch.reserve(current_cycle=5) == 2
+    assert latch.status()["active"] == 2
+    assert latch.is_latched("huge-1") is False
+    assert latch.guard_eviction("tiny-1")[0] is False
+
+    # Honest two-way door: release makes tiny-1 evictable and never re-latches it; frees slot for tiny-3.
+    assert latch.release("tiny-1") is True
+    assert latch.guard_eviction("tiny-1")[0] is True
+    assert latch.reserve(current_cycle=6) == 1
+    assert latch.is_latched("tiny-1") is False
+    assert latch.is_latched("tiny-3") is True
+
+
+def test_flywheel_comparative_ablations_and_compounding(tmp_path):
+    from fams.flywheel import FlywheelEngine, dedup_signature
+
+    # Dedup signature normalizes both stack line numbers and 40-hex commit SHAs.
+    assert dedup_signature("ValueError in app.py:10") == dedup_signature("ValueError in app.py:99")
+    assert dedup_signature("digest mismatch " + "a" * 40) == dedup_signature("digest mismatch " + "b" * 40)
+
+    # 1. Compounding vs fresh store across cycles.
+    tomb = Tombstones(tmp_path / "tomb-main.jsonl")
+    fw = FlywheelEngine(FailureIndex(), tomb)
+    corpus = [
+        ("TimeoutError in sync.py:14", "retry with backoff", "ops", "c1"),
+        ("PermissionError in gate.py:88", "check token scope", "ops", "c2"),
+        ("digest mismatch " + "a" * 40, "re-pin receipts", "ops", "c3"),
+    ]
+    rates = []
+    for i, item in enumerate(corpus, start=1):
+        fw.advance_cycle()
+        assert fw.admit(*item)["admitted"] is True
+        hits = sum(1 for sig, *_ in corpus if fw.check(sig).action == "warn")
+        rates.append(hits / len(corpus))
+    assert rates == [pytest.approx(1 / 3), pytest.approx(2 / 3), pytest.approx(1.0)]
+    fresh = FlywheelEngine(FailureIndex(), Tombstones(tmp_path / "tomb-fresh.jsonl"))
+    assert sum(1 for sig, *_ in corpus if fresh.check(sig).action == "warn") == 0
+
+    # 2. Comparative dedup ablation: dedup ON blocks duplicate floods; dedup OFF stores every duplicate.
+    fw_on = FlywheelEngine(FailureIndex(), Tombstones(tmp_path / "t-on.jsonl"), enable_dedup=True)
+    fw_off = FlywheelEngine(FailureIndex(), Tombstones(tmp_path / "t-off.jsonl"), enable_dedup=False)
+    for line in range(1, 6):
+        fw_on.admit(f"RuntimeError in worker.py:{line}", "fix", "ops", f"r{line}")
+        fw_off.admit(f"RuntimeError in worker.py:{line}", "fix", "ops", f"r{line}")
+    assert fw_on.metrics()["admitted"] == 1 and fw_on.metrics()["rejected_dedup"] == 4
+    assert fw_off.metrics()["admitted"] == 5 and fw_off.metrics()["rejected_dedup"] == 0
+
+    # Repair-after-revocation: revoking the bad card lets a fresh repair card admit under the same signature.
+    tomb_rep = Tombstones(tmp_path / "t-rep.jsonl")
+    fw_rep = FlywheelEngine(FailureIndex(), tomb_rep, enable_dedup=True, enable_veto=True)
+    assert fw_rep.admit("OSError in io.py:5", "bad fix", "ops", "bad-ref")["admitted"] is True
+    tomb_rep.revoke("bad-ref", "reverted", "user")
+    assert fw_rep.admit("OSError in io.py:5", "retry bad", "ops", "bad-ref")["gate"] == "veto"
+    assert fw_rep.admit("OSError in io.py:9", "good fix", "ops", "good-ref")["admitted"] is True
+    dec = fw_rep.check("OSError in io.py:12")
+    assert dec.action == "warn" and [m["ref"] for m in dec.matches] == ["good-ref"]
+
+    # 3. Comparative veto ablation: veto OFF resurrects revoked cards; veto ON enforces 0 resurrection.
+    tomb_ab = Tombstones(tmp_path / "t-ab.jsonl")
+    idx_ab = FailureIndex()
+    idx_ab.add("KeyError in cfg.py:3", "stale", "ops", "dead-ref")
+    tomb_ab.revoke("dead-ref", "obsolete", "user")
+    fw_veto_off = FlywheelEngine(idx_ab, tomb_ab, enable_veto=False)
+    fw_veto_on = FlywheelEngine(idx_ab, tomb_ab, enable_veto=True)
+    assert fw_veto_off.check("KeyError in cfg.py:3").action == "warn"
+    assert fw_veto_on.check("KeyError in cfg.py:3").action == "allow"
+    assert fw_veto_on.metrics()["revoked_matches_suppressed"] == 1
+
+
+def test_flywheel_and_guard_edge_cases(tmp_path):
+    from fams.flywheel import FlywheelEngine, HesiodModel, Latch
+
+    # 1. Revoked rows (>10 stack-key and >=3 FTS5) must never shadow a newer live row.
+    idx = FailureIndex()
+    tomb = Tombstones(tmp_path / "t-shadow.jsonl")
+    for i in range(12):
+        ref = f"rev-stack-{i}"
+        idx.add(f"ValueError in parser.py:{i + 1}", "bad", "ops", ref)
+        tomb.revoke(ref, "obsolete", "user")
+    idx.add("ValueError in parser.py:99", "good", "ops", "live-stack")
+    for i in range(5):
+        ref = f"rev-fts-{i}"
+        idx.add(f"timeout on db shard {i}", "bad", "ops", ref)
+        tomb.revoke(ref, "obsolete", "user")
+    idx.add("timeout on db shard 99", "good", "ops", "live-fts")
+    guard = PreActionGuard(idx, tomb)
+    d_stack = guard.check("ValueError in parser.py:200")
+    assert d_stack.action == "warn" and [m["ref"] for m in d_stack.matches] == ["live-stack"]
+    d_fts = guard.check("timeout on db")
+    assert d_fts.action == "warn" and [m["ref"] for m in d_fts.matches] == ["live-fts"]
+
+    # 2. cycles_to_bar exactness at tiny, exact-boundary, and near-1 tau values (no tolerance slip or hang).
+    for tau in (1e-13, 0.5, 0.90, 0.999999, 1.0 - 1e-13):
+        k = HesiodModel.cycles_to_bar(tau)
+        assert HesiodModel.stratified_fidelity(k) >= tau
+        if k > 1:
+            assert HesiodModel.stratified_fidelity(k - 1) < tau
+    k_edge = HesiodModel.cycles_to_bar(0.09, p_latch=0.01, p_hot=0.08)
+    assert HesiodModel.stratified_fidelity(k_edge, p_latch=0.01, p_hot=0.08) >= 0.09
+
+    # 3. SHA-normalized dedup and check() are symmetric, shared across engine instances, and not shadowed by FTS5.
+    tomb_sha = Tombstones(tmp_path / "t-sha.jsonl")
+    shared_idx = FailureIndex()
+    fw_sha = FlywheelEngine(shared_idx, tomb_sha)
+    assert fw_sha.admit("digest mismatch " + "a" * 40, "re-pin", "ops", "c1")["admitted"] is True
+    fw_sha_2 = FlywheelEngine(shared_idx, tomb_sha)
+    assert fw_sha_2.admit("digest mismatch " + "b" * 40, "re-pin", "ops", "c2")["gate"] == "dedup"
+    shared_idx.add("digest mismatch unrelated noise", "noise", "ops", "noise-ref")
+    d_sha = fw_sha_2.check("digest mismatch " + "b" * 40)
+    assert d_sha.action == "warn" and [m["ref"] for m in d_sha.matches] == ["c1"]
+
+    # 4. Revoked refs are released before Latch.reserve() so they never starve live slots.
+    tomb_l = Tombstones(tmp_path / "t-latch.jsonl")
+    fw_l = FlywheelEngine(FailureIndex(), tomb_l, latch=Latch(small_chars=200, age_threshold=2, cap=1))
+    fw_l.admit("short fail a", "fix a", "ops", "rev-ref", cycle=0)
+    fw_l.admit("short fail b", "fix b", "ops", "live-ref", cycle=0)
+    tomb_l.revoke("rev-ref", "wrong", "user")
+    fw_l.advance_cycle()
+    fw_l.advance_cycle()
+    assert fw_l.latch.is_latched("rev-ref") is False
+    assert fw_l.latch.is_latched("live-ref") is True
+    assert fw_l.latch.guard_eviction("rev-ref")[0] is True
+
+    # 5. Invalid empty ref fails before mutating index or counters.
+    with pytest.raises(ValueError, match="non-empty"):
+        fw_l.admit("ValueError in app.py:1", "fix", "ops", "")
+    assert fw_l.index.lookup("ValueError in app.py:1") == []
+    assert fw_l.metrics()["admitted"] == 2
+
+    # 6. Authority-backed DerivedRegistry does not self-deadlock on admit(), and concurrent check()+admit() does not AB-BA deadlock.
+    import threading
+    tomb_d = Tombstones(tmp_path / "t-derived.jsonl")
+    reg_d = DerivedRegistry(tomb_d)
+    idx_d = FailureIndex()
+    fw_d = FlywheelEngine(idx_d, tomb_d, derived=reg_d)
+    assert fw_d.admit("ValueError in app.py:1", "fix", "ops", "live-derived")["admitted"] is True
+
+    errors = []
+    guard_d = PreActionGuard(idx_d, tomb_d, derived=reg_d)
+
+    def _admitter():
+        try:
+            for i in range(15):
+                fw_d.admit(f"RuntimeError in mod{i}.py:{i}", "fix", "ops", f"conc-{i}")
+        except BaseException as exc:
+            errors.append(exc)
+
+    def _checker():
+        try:
+            for i in range(15):
+                guard_d.check(f"RuntimeError in mod{i}.py:{i}")
+        except BaseException as exc:
+            errors.append(exc)
+
+    t1 = threading.Thread(target=_admitter)
+    t2 = threading.Thread(target=_checker)
+    t1.start()
+    t2.start()
+    t1.join(10)
+    t2.join(10)
+    assert not t1.is_alive() and not t2.is_alive() and not errors
+
+    # 7. Sequential and disjoint revoked suppressions across exact + SHA-normalized + FTS5 checks count accurately.
+    tomb_cnt = Tombstones(tmp_path / "t-cnt.jsonl")
+    fw_cnt = FlywheelEngine(FailureIndex(), tomb_cnt)
+    fw_cnt.admit("ValueError in a.py:1", "fix1", "ops", "rev-1")
+    fw_cnt.admit("digest mismatch " + "a" * 40, "fix2", "ops", "rev-2")
+    fw_cnt.admit("digest mismatch " + "b" * 40 + " extra", "fix3", "ops", "rev-3")
+    tomb_cnt.revoke("rev-1", "bad", "user")
+    tomb_cnt.revoke("rev-2", "bad", "user")
+    tomb_cnt.revoke("rev-3", "bad", "user")
+    assert fw_cnt.check("ValueError in a.py:1").action == "allow"
+    assert fw_cnt.check("digest mismatch " + "b" * 40).action == "allow"
+    assert fw_cnt.metrics()["revoked_matches_suppressed"] == 3
+
+    # 8. Paginated filtered search crosses >32 revoked rows without losing live match.
+    idx_pg = FailureIndex()
+    tomb_pg = Tombstones(tmp_path / "t-pg.jsonl")
+    for i in range(40):
+        ref = f"pg-rev-{i}"
+        idx_pg.add(f"IndexError in page.py:{i + 1}", "stale", "ops", ref)
+        tomb_pg.revoke(ref, "obsolete", "user")
+    idx_pg.add("IndexError in page.py:999", "good", "ops", "pg-live")
+    d_pg = PreActionGuard(idx_pg, tomb_pg).check("IndexError in page.py:500")
+    assert d_pg.action == "warn" and [m["ref"] for m in d_pg.matches] == ["pg-live"]
+
+    # 9. Cross-authority opposite-pairing engines do not deadlock and honor derived authority revocations.
+    tomb_a = Tombstones(tmp_path / "t-auth-a.jsonl")
+    tomb_b = Tombstones(tmp_path / "t-auth-b.jsonl")
+    reg_a = DerivedRegistry(tomb_a)
+    reg_b = DerivedRegistry(tomb_b)
+    reg_b.register("derived-on-b", "summary", "src-on-b")
+    reg_b.revoke_with(tomb_b, "src-on-b", "retired", "user")
+    fw_ab = FlywheelEngine(FailureIndex(), tomb_a, derived=reg_b)
+    fw_ba = FlywheelEngine(FailureIndex(), tomb_b, derived=reg_a)
+    assert fw_ab.admit("ValueError in cross.py:1", "fix", "ops", "derived-on-b")["gate"] == "veto"
+    cross_errors = []
+
+    def _run_cross(engine, prefix):
+        try:
+            for i in range(10):
+                engine.admit(f"RuntimeError in {prefix}{i}.py:{i}", "fix", "ops", f"{prefix}-{i}")
+        except BaseException as exc:
+            cross_errors.append(exc)
+
+    ta = threading.Thread(target=_run_cross, args=(fw_ab, "ab"))
+    tb = threading.Thread(target=_run_cross, args=(fw_ba, "ba"))
+    ta.start()
+    tb.start()
+    ta.join(10)
+    tb.join(10)
+    assert not ta.is_alive() and not tb.is_alive() and not cross_errors
+
+    # 10. Concurrent veto-disabled engines sharing one FailureIndex admit a duplicate signature at most once.
+    shared_noveto = FailureIndex()
+    tomb_nv = Tombstones(tmp_path / "t-nv.jsonl")
+    fw_nv1 = FlywheelEngine(shared_noveto, tomb_nv, enable_veto=False, enable_dedup=True)
+    fw_nv2 = FlywheelEngine(shared_noveto, tomb_nv, enable_veto=False, enable_dedup=True)
+    barrier = threading.Barrier(2)
+    results_nv = []
+
+    def _race_admit(engine, ref):
+        barrier.wait()
+        results_nv.append(engine.admit("KeyError in race.py:1", "fix", "ops", ref))
+
+    tr1 = threading.Thread(target=_race_admit, args=(fw_nv1, "nv-1"))
+    tr2 = threading.Thread(target=_race_admit, args=(fw_nv2, "nv-2"))
+    tr1.start()
+    tr2.start()
+    tr1.join(10)
+    tr2.join(10)
+    assert sum(1 for r in results_nv if r["admitted"]) == 1
+    assert sum(1 for r in results_nv if r["gate"] == "dedup") == 1
+
+
+
+
+

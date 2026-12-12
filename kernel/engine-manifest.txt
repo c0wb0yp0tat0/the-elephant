@@ -33,6 +33,7 @@ proto/bench_index.py
 proto/fams/authority.py
 proto/fams/concurrency.py
 proto/fams/derived.py
+proto/fams/flywheel.py
 proto/fams/guard.py
 proto/fams/host.py
 proto/fams/index.py
