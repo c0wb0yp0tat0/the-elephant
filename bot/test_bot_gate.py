@@ -531,7 +531,9 @@ def test_304_after_retention_length_outage_flags_once_then_advances(monkeypatch,
     """A 304 cannot disprove events that arrived and expired during a >=89-day outage."""
     import datetime as dt
     today = dt.datetime.now(dt.timezone.utc).date()
-    for days_ago, expect_gap in ((100, True), (8, False), (None, True)):
+    for days_ago, expect_gap in ((100, True), (8, False), (None, False)):
+        # days_ago=None: pre-token legacy state is the documented upgrade-window
+        # exception — continuity tracking starts when the token first appears.
         last = (today - dt.timedelta(days=days_ago)).isoformat() if days_ago is not None else None
         env = _setup_offline_main(monkeypatch, tmp_path / f"d{days_ago}", state_data={
             "seen_event_ids": ["ancient-1"], **({"last_event_poll_day": last} if last else {}),

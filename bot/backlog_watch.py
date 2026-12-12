@@ -1139,10 +1139,13 @@ def main(argv: list[str] | None = None) -> int:
         # threshold can flag a 6-day-plus-minutes outage "early" — accepted: the
         # report says "possible" and a real outage of that length is already notable.
         retention_gap = days_since_poll is None or days_since_poll >= 7
-    if status == 304 and not args.replay_events and (days_since_poll is None or days_since_poll >= 89):
-        # A 304 after a retention-length outage (or with unknown continuity, where
-        # the outage length is unbounded) proves nothing: events could have arrived
-        # and expired unobserved. Flag once, then advance continuity below.
+    if status == 304 and not args.replay_events and days_since_poll is not None and days_since_poll >= 89:
+        # A 304 after a KNOWN retention-length outage proves nothing: events could
+        # have arrived and expired unobserved. Flag once, then advance below.
+        # A missing/corrupt token is deliberately NOT flagged here: continuity
+        # tracking begins when the token first appears, and pre-token history is
+        # unverifiable by design (flagging it would fire on every legacy state at
+        # upgrade time and force a full scope re-snapshot on a quiet repo).
         retention_gap = True
     if status in (200, 304) and not args.replay_events:
         # Continuity is quantized to the UTC day so quiet repos do not churn
