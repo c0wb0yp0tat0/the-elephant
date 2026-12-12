@@ -556,6 +556,60 @@ def test_304_after_retention_length_outage_flags_once_then_advances(monkeypatch,
         assert saved["last_event_poll_day"] == today.isoformat()
 
 
+def test_two_distinct_outages_each_flag_despite_unchanged_seen_set(monkeypatch, tmp_path):
+    """The gap identity carries the outage's last-poll day, so outage 2 is not deduped away."""
+    import datetime as dt
+    today = dt.datetime.now(dt.timezone.utc).date()
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={
+        "seen_event_ids": ["ancient-1"],
+        "last_event_poll_day": (today - dt.timedelta(days=200)).isoformat(),
+    })
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(
+        json.loads(env["state_path"].read_text())["items"]["54572"]))
+    monkeypatch.setattr(bw, "_newest_bot_post", lambda number: "")
+    out = env["root"] / "bot" / "outbox"
+    args = ["--state", str(env["state_path"]), "--out", str(out), "--no-issue"]
+    assert bw.main(args) == 0
+    first = json.loads((out / "latest.json").read_text())
+    first_gap = [c for c in first["changes"] if c["type"] == "event_gap"][0]
+    assert first_gap["since_poll"] == (today - dt.timedelta(days=200)).isoformat()
+    # A DISTINCT second outage: its last-poll day is the first outage's flag day,
+    # wound back 100 days — different evidence, so a different warning identity.
+    state = json.loads(env["state_path"].read_text())
+    state["last_event_poll_day"] = (today - dt.timedelta(days=100)).isoformat()
+    env["state_path"].write_text(json.dumps(state))
+    assert bw.main(args) == 0
+    second = json.loads((out / "latest.json").read_text())
+    second_gap = [c for c in second["changes"] if c["type"] == "event_gap"][0]
+    assert bw.change_fingerprint(first_gap, json.loads(env["state_path"].read_text())["items"]) != \
+        bw.change_fingerprint(second_gap, json.loads(env["state_path"].read_text())["items"])
+
+
+def test_200_with_overlap_after_retention_outage_still_flags(monkeypatch, tmp_path):
+    """Overlap does not disprove expired intervening events when the outage spans retention."""
+    import datetime as dt
+    poll = bw.conditional_events  # save the real one BEFORE the fixture mocks it
+    today = dt.datetime.now(dt.timezone.utc).date()
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={
+        "seen_event_ids": ["still-there"],
+        "last_event_poll_day": (today - dt.timedelta(days=100)).isoformat(),
+    })
+    rows = [{"id": "still-there", "type": "WatchEvent"}]
+
+    def api(cmd, **kwargs):
+        return subprocess.CompletedProcess(cmd, 0, 'HTTP/2 200 OK\nETag: "e"\n\n' + json.dumps(rows), "")
+
+    monkeypatch.setattr(bw, "conditional_events", poll)
+    monkeypatch.setattr(bw.subprocess, "run", api)
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(
+        json.loads(env["state_path"].read_text())["items"]["54572"]))
+    out = env["root"] / "bot" / "outbox"
+    assert bw.main(["--state", str(env["state_path"]), "--out", str(out), "--no-issue"]) == 0
+    digest = json.loads((out / "latest.json").read_text())
+    assert [c for c in digest["changes"] if c["type"] == "event_gap"]
+
+
 def test_packet_parse_owner_only_valid_actions():
     comments = _cmts(
         (1, "c0wb0yp0tat0", "/packet 54572 approve\n/packet 72269 stack"),

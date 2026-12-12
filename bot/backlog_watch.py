@@ -1127,9 +1127,10 @@ def main(argv: list[str] | None = None) -> int:
     seen = set(state.get("seen_event_ids", []))
     retention_gap = getattr(events, "retention_gap", False)
     today = datetime.datetime.now(datetime.timezone.utc).date()
+    prior_poll_day = state.get("last_event_poll_day")
     try:
-        days_since_poll = (today - datetime.date.fromisoformat(state["last_event_poll_day"])).days
-    except (KeyError, TypeError, ValueError):
+        days_since_poll = (today - datetime.date.fromisoformat(prior_poll_day)).days
+    except (TypeError, ValueError):
         days_since_poll = None
     if retention_gap and getattr(events, "pages", 10) < 3:
         # A short stream with zero overlap is expected when a continuously-polled
@@ -1139,14 +1140,17 @@ def main(argv: list[str] | None = None) -> int:
         # threshold can flag a 6-day-plus-minutes outage "early" — accepted: the
         # report says "possible" and a real outage of that length is already notable.
         retention_gap = days_since_poll is None or days_since_poll >= 7
-    if status == 304 and not args.replay_events and days_since_poll is not None and days_since_poll >= 89:
-        # A 304 after a KNOWN retention-length outage proves nothing: events could
-        # have arrived and expired unobserved. Flag once, then advance below.
+    if not args.replay_events and days_since_poll is not None and days_since_poll >= 89:
+        # A retention-length outage invalidates both signals: a 304 cannot disprove
+        # events that arrived and expired unobserved, and on a 200 even an
+        # overlapping (or initially empty) stream can hide expired intervening
+        # events. Flag once, then advance continuity below.
         # A missing/corrupt token is deliberately NOT flagged here: continuity
         # tracking begins when the token first appears, and pre-token history is
         # unverifiable by design (flagging it would fire on every legacy state at
         # upgrade time and force a full scope re-snapshot on a quiet repo).
-        retention_gap = True
+        if status in (200, 304):
+            retention_gap = True
     if status in (200, 304) and not args.replay_events:
         # Continuity is quantized to the UTC day so quiet repos do not churn
         # state.json; replay runs are diagnostics and must not advance it.
@@ -1174,7 +1178,10 @@ def main(argv: list[str] | None = None) -> int:
             seen.add(event["id"])
         if retention_gap:
             marker = hashlib.sha256("\n".join(sorted(state.get("seen_event_ids", []))).encode()).hexdigest()[:12]
-            changes.append({"type": "event_gap", "number": 0, "prior_seen": marker})
+            # Identity includes the outage's last-poll day: two distinct outages with an
+            # unchanged seen set must each announce (same marker alone would dedupe).
+            changes.append({"type": "event_gap", "number": 0, "prior_seen": marker,
+                            "since_poll": prior_poll_day})
             for number in scope:
                 touched.setdefault(number, [])
         if state.get("issue_number") is None and not args.no_issue:
