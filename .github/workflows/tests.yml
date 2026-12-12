@@ -1,34 +1,65 @@
 name: tests
 on:
   push:
-    branches: [main]
+    branches: [main, mac/verified-recut]
   pull_request:
+  merge_group:
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  witness:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ['3.12']
+        include:
+          - {os: ubuntu-latest, python: '3.11'}
+          - {os: ubuntu-latest, python: '3.13'}
+          - {os: ubuntu-latest, python: '3.14'}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
     steps:
+      - if: runner.os == 'Windows'
+        run: git config --global core.autocrlf true
       - uses: actions/checkout@v4
-      - name: Partner plugin (pinned ref) for the plugin-dependent test
-        uses: actions/checkout@v4
         with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python kernel/check_pins.py
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
           repository: kvnloo/hermes-memory-chain
           ref: 54225890294f35b7a5c9e13372a192929689a9de
           path: hermes-memory-chain
-      - name: Pinned Hermes host for real plugin validation and hook dispatch tests
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           repository: NousResearch/hermes-agent
           ref: a97930ecec60363a236a436391b7092df86aee40
-          fetch-depth: 1
           path: hermes-agent
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Run the suite (proto + conversions + bot)
+      - name: Native core, pinned host and zero-skip check
+        shell: bash
+        env:
+          KVNLOO_PLUGIN_CORE: ${{ github.workspace }}/hermes-memory-chain/memory-chain
+          HERMES_AGENT_ROOT: ${{ github.workspace }}/hermes-agent
         run: |
-          pip install -q -r requirements.txt
-          KVNLOO_PLUGIN_CORE="$GITHUB_WORKSPACE/hermes-memory-chain/memory-chain" \
-            HERMES_AGENT_ROOT="$GITHUB_WORKSPACE/hermes-agent" \
-            python3 -m pytest proto conversions/54572-fuzzy-guard bot -q --no-header -p no:cacheprovider
+          python -m pip install -q -r requirements.txt
+          args=(proto conversions/54572-fuzzy-guard kernel/test_pins.py kernel/test_ci.py)
+          if [[ "$RUNNER_OS" == Linux && '${{ matrix.python }}' == '3.12' ]]; then
+            python -m pip install -q academic-research-kernel==3.1.0
+            args+=(bot kernel/test_exports.py)
+          fi
+          python -m pytest -q "${args[@]}" --junitxml=observations.xml
+          python -c 'import xml.etree.ElementTree as ET; root=ET.parse("observations.xml"); assert root.findall(".//testcase") and not root.findall(".//skipped"), "missing or skipped evidence"'
+  test:
+    if: always()
+    needs: witness
+    runs-on: ubuntu-latest
+    steps:
+      - run: test '${{ needs.witness.result }}' = success

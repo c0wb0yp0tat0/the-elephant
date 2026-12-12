@@ -28,6 +28,9 @@ import tempfile
 import operations
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from kernel.exports import publish_pair
+
 ARK = os.environ.get("ARK", "academic-research-kernel")
 MAP = os.environ.get(
     "ELEPHANT_PROCESS_MAP",
@@ -116,7 +119,8 @@ def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict, pr
                           "provenance": json.dumps(provenance, sort_keys=True)}}
     artifact, claim, decision = f"comment-{short}-{scope}", f"c-{short}-{scope}", f"d-{short}-{scope}"
     def run(*a):
-        subprocess.run([ARK, "ledger", "--db", str(db), *a], check=True, capture_output=True, text=True, timeout=180)
+        return subprocess.run([ARK, "ledger", "--db", str(db), *a], check=True, capture_output=True,
+                              text=True, timeout=180).stdout
     if not completed_record(db, artifact, claim, decision, payload, url):
         run("--action", "register-artifact", "--artifact-id", artifact, "--artifact-kind", "computation_artifact",
             "--locator", url, "--payload-json", json.dumps(payload))
@@ -128,10 +132,8 @@ def kernel_record(comment_path: Path, sha: str, url: str, measurements: dict, pr
             "--title", f"Post comment {short}", "--rationale", "Measured by 40/8 trio and recorded in the kernel before posting.",
             "--status", "active", "--verdict", "positive")
     prefix = f"comment-{short}-{scope}"
-    run("--action", "export-ceg", "--output", str(ROOT / "bot" / "receipts" / f"{prefix}-ceg.json"))
-    run("--action", "validate-ceg", "--output", str(ROOT / "bot" / "receipts" / f"{prefix}-validation.json"))
-    run("--action", "export-decisions", "--output", str(ROOT / "bot" / "receipts" / f"{prefix}-decisions.json"))
-    run("--action", "validate-decisions", "--output", str(ROOT / "bot" / "receipts" / f"{prefix}-decisions-validation.json"))
+    bundle = publish_pair(run, ROOT / "bot" / "receipts", prefix)
+    print(f"[kernel] validated final bytes in {bundle['directory']}")
     print(f"[kernel] recorded {short} in {db.name}")
 
 

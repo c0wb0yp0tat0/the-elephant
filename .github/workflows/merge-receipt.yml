@@ -1,0 +1,77 @@
+name: Merge receipts
+on:
+  push:
+    branches: [main, mac/verified-recut]
+  pull_request:
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bind the proposed tree and replay in a network namespace
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_OID: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          merge=$GITHUB_SHA
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_NAME" == mac/verified-recut ]]; then
+            # Local integration witness on a published candidate, not a GitHub PR merge.
+            BASE=1ea30bfb7baaa93eb759e6866c1107f3a4c550bd
+            HEAD_OID=$GITHUB_SHA
+            git merge-base --is-ancestor "$BASE" "$HEAD_OID"
+            merge=$(git -c user.name=CI -c user.email=ci@example.invalid commit-tree "$HEAD_OID^{tree}" -p "$BASE" -p "$HEAD_OID" -m 'candidate rehearsal')
+          elif [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            # Do not guess a merge for linear histories or multi-PR groups.
+            read -r first second extra <<<"$(git show -s --format=%P "$merge")"
+            test -n "$second" && test -z "$extra" || exit 1
+            if [[ -n "$BASE" ]]; then test "$BASE" = "$first"; fi
+            BASE=$first
+            HEAD_OID=$second
+          fi
+          out="$RUNNER_TEMP/receipt"
+          isolated=(env -i "PATH=$PATH" "HOME=$RUNNER_TEMP" GIT_CONFIG_NOSYSTEM=1 unshare -Urn --)
+          "${isolated[@]}" python kernel/merge_receipt.py --base "$BASE" --candidate "$HEAD_OID" --merge "$merge" --out "$out"
+          "${isolated[@]}" python kernel/merge_receipt.py --verify --out "$out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: replay-${{ github.sha }}
+          path: ${{ runner.temp }}/receipt
+          if-no-files-found: error
+          retention-days: 14
+  ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check exact ledger bytes before rendering
+        run: |
+          ledger=$(cat kernel/ledger-ref.txt)
+          [[ "$ledger" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git fetch --no-tags origin "$ledger"
+          git worktree add --detach "$RUNNER_TEMP/ledger" "$ledger"
+          python -m pip install -q -r requirements.txt academic-research-kernel==3.1.0
+          python kernel/exports.py "$RUNNER_TEMP/ledger"
+          python render_site.py --ledger "$RUNNER_TEMP/ledger" --out "$RUNNER_TEMP/site"
+          test -s "$RUNNER_TEMP/site/index.html"
+  merge-receipt:
+    if: always()
+    needs: [replay, ledger]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test '${{ needs.replay.result }}' = success && test '${{ needs.ledger.result }}' = success
