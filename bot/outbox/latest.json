@@ -2,31 +2,73 @@
   "baseline": false,
   "changes": [
     {
-      "number": 168422,
+      "number": 168480,
       "state": "open",
-      "title": "[Bug] Editing a named custom provider's base_url/api_key breaks existing sessions (chat turns and /compress)",
+      "title": "plugin-catalog/hindsight.yaml pins a plugin commit whose default OpenAI model (gpt-5-nano) is retired; new installs silently lose all memory saves",
       "type": "new"
     },
     {
-      "number": 168423,
+      "number": 168515,
       "state": "open",
-      "title": "[Bug] Rotating /compress leaks pruned tool stubs after parent's final reply, causing v1.0.0 'Worked for' fold to swallow the previous answer",
+      "title": "[Bug]: Gateway /context displays the session model but looks up its window on the default provider when no agent is resident",
       "type": "new"
     },
     {
-      "number": 168426,
+      "number": 168519,
       "state": "open",
-      "title": "[Windows/MSIX Store] Every Store update rotates the PM install key, so plugin dependency envs are never rebuilt (memory provider silently unavailable)",
+      "title": "[Bug]: Desktop drops a settled reply at turn completion when a mid-turn compaction renumbered its row (guard checks only rowId <= page max)",
+      "type": "new"
+    },
+    {
+      "number": 168523,
+      "state": "open",
+      "title": "[Bug]: compression silently skipped when SessionDB lacks the cooldown raw-row reader",
+      "type": "new"
+    },
+    {
+      "number": 168545,
+      "state": "open",
+      "title": "[Bug]: fact_store tool-call arguments arrive as well-formed JSON missing the required `content` field (provider-dependent; suggest partial-argument detection)",
+      "type": "new"
+    },
+    {
+      "number": 168600,
+      "state": "open",
+      "title": "[Bug]: The 300 s ws-orphan reap releases a desktop/webapp chat's agent before the cache-edge scan can see it \u2014 edge compaction never runs",
+      "type": "new"
+    },
+    {
+      "number": 168661,
+      "state": "open",
+      "title": "Desktop chat pane: messages render reverse-chronological and recent turns vanish after context compression",
+      "type": "new"
+    },
+    {
+      "number": 168827,
+      "state": "open",
+      "title": "Desktop webapp: preview.act stranded after compression rotates the runtime session id (mirror of #121609, window.read only)",
+      "type": "new"
+    },
+    {
+      "number": 168841,
+      "state": "open",
+      "title": "[Feature]: Persistent agents within one profile, with per-agent models and scoped memory",
+      "type": "new"
+    },
+    {
+      "number": 168855,
+      "state": "open",
+      "title": "--ignore-rules` does not skip memory: default toolset re-enables MEMORY.md/USER.md injection (privacy)",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-12T04:46:52Z",
-  "item_count": 120,
+  "generated_at": "2026-12-12T20:18:17Z",
+  "item_count": 130,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.06s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -37,7 +79,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 62,
-  "sha256": "ced8f431e2d60dcfd69f9b979535bf72bdef1a277bca24ce764049b3efc113ed",
+  "search_count": 71,
+  "sha256": "4aa44843ac918b8663d52e35f02bc3dd0a33a8280165c9f04a4995ee3ed8bf39",
   "tracked_count": 10
 }
