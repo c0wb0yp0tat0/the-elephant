@@ -24,11 +24,8 @@ Two distinct seams live here:
      - Zero matches, structural indentation mismatch, or ambiguous matches
        (``> 1`` with ``replace_all=False``) -> block with
        ``{"action": "block", "message": ...}``.
-   - Pass-throughs (returning ``None``):
-     - Non-``patch`` tools (silent pass-through).
-     - V4A ``patch`` calls (``patch`` key), unknown/incomplete ``patch`` shapes,
-       and unreadable/missing/non-UTF-8 files -> pass through and log once per
-       reason so Hermes emits its native behavior/errors without log spam.
+   - Remote/hosted paths, overlapping candidates and V4A updates are blocked.
+   - Missing files and malformed arguments are left to the host.
 
 2. ``apply_guard(strategy_name, matches, content, old_string)`` — the advisory /
    PR #54575 reference seam for callers studying or patching
@@ -39,9 +36,11 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from typing import Any, Optional
 
 from .fuzzy_guard_core import (
+    SIMILARITY_STRATEGIES,
     _find_whitespace_only_matches_checked,
     find_whitespace_only_matches,
     guard_matches,
@@ -64,25 +63,46 @@ def _reset_passthrough_log_state() -> None:
     _LOGGED_PASSTHROUGH_REASONS.clear()
 
 
+def _v4a_has_update(body: str) -> bool:
+    # Hermes uses the last Begin before the first End; both are optional.
+    has_update = False
+    for line in body.split("\n"):
+        if re.fullmatch(r"\*\*\*\s*End\s+Patch\s*", line):
+            break
+        if re.fullmatch(r"\*\*\*\s*Begin\s+Patch\s*", line):
+            has_update = False
+        elif re.match(r"\*\*\*\s*Update\s+File:", line):
+            has_update = True
+    return has_update
+
+
+def _local_path(path, task_id):
+    """Resolve the same local path as the host, or raise ValueError to block."""
+    try:
+        from terminal_backends.workspace_paths import _resolve_path_for_task, _terminal_env_type_for_task
+        from terminal_backends.hosted_scope import hosted_scope
+    except ModuleNotFoundError as exc:
+        if exc.name == "terminal_backends" and os.path.isabs(path) and os.getenv("TERMINAL_ENV", "local") == "local":
+            return path  # Standalone caller with an absolute local path.
+        raise ValueError("Workspace resolver unavailable.") from exc
+    except ImportError as exc:
+        raise ValueError("Unsupported workspace resolver.") from exc
+    try:
+        if hosted_scope() is None and _terminal_env_type_for_task(task_id) == "local":
+            return _resolve_path_for_task(path, task_id)
+    except Exception as exc:
+        raise ValueError("Cannot resolve target in the task workspace.") from exc
+    raise ValueError("Cannot inspect a non-local workspace.")
+
+
 def preflight_patch_call(
-    tool_name: str = "", args: Optional[dict[str, Any]] = None
+    tool_name: str = "", args: Optional[dict[str, Any]] = None, *, task_id: str = "default"
 ) -> Optional[dict[str, str]]:
     """Preflight a Hermes ``patch`` tool call at ``pre_tool_call`` time (Option 1).
 
-    Returns ``{"action": "block", "message": ...}`` when a replace-mode
-    ``patch`` call has neither a valid exact match nor a valid structure-preserving
-    whitespace-only match (or matches ambiguously with ``replace_all`` false).
-    Returns ``None`` to allow the call through:
-    - for any tool other than ``patch``,
-    - for V4A multi-file ``patch`` calls (logged once),
-    - for non-dict or unknown/incomplete ``patch`` arg shapes (logged once),
-    - when the target file cannot be read as UTF-8 (logged once, so Hermes's
-      ``patch`` tool emits its native error),
-    - when ``old_string`` has a valid exact match (``count == 1``, or
-      ``count >= 1`` when ``replace_all`` is truthy),
-    - when ``count == 0`` and ``old_string`` has a unique structure-preserving
-      whitespace-only match (or ``>= 1`` with ``replace_all`` truthy and no
-      structurally-mismatched stripped collisions).
+    Return a block directive for unsafe matches or unsupported namespaces;
+    return None to defer other tools, native argument/read errors, and safe
+    matches to Hermes. Preflight is a snapshot, not a lock on the later write.
     """
     if tool_name != "patch":
         return None
@@ -96,37 +116,35 @@ def preflight_patch_call(
 
     path = args.get("path")
     old_string = args.get("old_string")
-    has_replace_fields = (
-        isinstance(path, str) and bool(path)
-        and isinstance(old_string, str) and bool(old_string)
-    )
-
-    # V4A mode (multi-file '*** Begin Patch' diffs) is explicitly passed through:
-    # this preflight only inspects single-file replace-mode patch calls.
     patch_body = args.get("patch")
     if isinstance(patch_body, str) and patch_body.strip():
-        if not has_replace_fields or args.get("mode") == "patch":
-            _log_passthrough_once(
-                "v4a_patch",
-                "V4A multi-file patch call is not preflighted by fuzzy-guard; passing through",
-            )
+        mode = args.get("mode")
+        if (path or old_string) and mode not in ("replace", "patch"):
+            return None  # The host rejects mixed arguments without an explicit mode.
+        if not (path or old_string) or mode == "patch":
+            if _v4a_has_update(patch_body):
+                return {"action": "block", "message": "[fuzzy-guard] V4A update hunks require replace-mode preflight."}
+            _log_passthrough_once("v4a_patch", "V4A call without update hunks")
             return None
 
-    if not has_replace_fields:
+    if not isinstance(path, str) or not path or not isinstance(old_string, str) or not old_string:
         _log_passthrough_once(
             "unknown_shape",
             "patch call missing non-empty string path/old_string; passing through",
         )
         return None
 
-    resolved = os.path.expanduser(path)
     try:
-        with open(resolved, "r", encoding="utf-8", newline="") as fh:
+        resolved = _local_path(path, task_id)
+    except ValueError as exc:
+        return {"action": "block", "message": f"[fuzzy-guard] {exc}"}
+    try:
+        with open(resolved, "r", encoding="utf-8-sig", errors="surrogateescape", newline="") as fh:
             content = fh.read()
-    except (OSError, UnicodeDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         _log_passthrough_once(
             "unreadable_file",
-            f"cannot read target file as UTF-8 ({type(exc).__name__}); passing through for native host error",
+            f"cannot read target file ({type(exc).__name__}); passing through for native host error",
         )
         return None
 
@@ -148,9 +166,20 @@ def preflight_patch_call(
             ),
         }
 
-    # count == 0: check O(N) strictly structure-preserving whitespace-only match.
+    # Hermes corrects escape drift before choosing a region. Never authorize
+    # a whitespace match if the host would instead use a different anchor.
+    new_string = args["new_string"] if isinstance(args.get("new_string"), str) else ""
+    if "\\" in old_string:
+        try:
+            from tools.escape_drift_autocorrect import maybe_correct_escape_drift
+            anchor, _, _ = maybe_correct_escape_drift(old_string, new_string, content)
+        except (ImportError, ValueError):
+            return {"action": "block", "message": "[fuzzy-guard] Cannot verify escaped anchor. Use exact text."}
+        if anchor != old_string:
+            return {"action": "block", "message": "[fuzzy-guard] Escape correction changes the anchor. Use exact text."}
+
     ws_matches, structural_mismatches = _find_whitespace_only_matches_checked(
-        content, old_string
+        content, old_string, new_string
     )
     if not ws_matches:
         return {
