@@ -157,10 +157,20 @@ jobs:
           for name in ("state.json", "batch-state.json"):
               src = pathlib.Path("_ops_state/bot") / name
               dst = pathlib.Path("bot") / name
-              if src.exists():
-                  dst.write_bytes(src.read_bytes())
-              elif name == "batch-state.json" and not dst.exists():
-                  dst.write_text("{}\n", encoding="utf-8")
+              present = src.exists()
+              if present:
+                  restored = src.read_bytes()
+                  dst.write_bytes(restored)
+              elif name == "batch-state.json":
+                  restored = b"{}\n"
+                  if dst.exists() and dst.read_bytes() != restored:
+                      raise RuntimeError("batch-state missing on ledger; restore in a clean workspace")
+                  dst.write_bytes(restored)
+              if name == "batch-state.json":
+                  pathlib.Path(".batch-state-base").write_bytes(restored)
+              else:
+                  # Record absence separately from cached state on a cold start.
+                  pathlib.Path(".watch-state-base").write_bytes(b"1" + restored if present else b"0")
           receipts = pathlib.Path("_ops_state/bot/receipts")
           if receipts.is_dir():
               shutil.copytree(receipts, pathlib.Path("bot/receipts"), dirs_exist_ok=True)
@@ -193,13 +203,11 @@ jobs:
       - name: Sync ledger artifacts into the ops-state checkout
         run: |
           python3 - <<'PY'
-          import importlib.util, pathlib, sys
-          if pathlib.Path("bot/backlog_watch.py").exists():
-              sys.path.insert(0, "bot")
-          if pathlib.Path("_ops_state/.git").exists() and importlib.util.find_spec("backlog_watch") is not None:
-              import backlog_watch as bw
-              bw.load_committed_approval_ids(pathlib.Path("bot/receipts"), strict=True)
-              bw.remote_approval_ids(pathlib.Path("."))
+          import pathlib, sys
+          sys.path.insert(0, "bot")
+          import backlog_watch as bw
+          bw.load_committed_approval_ids(pathlib.Path("bot/receipts"), strict=True)
+          bw.remote_approval_ids(pathlib.Path("."))
           # Single implementation in the bot: sync + stale-log prune.
           bw.sync_ledger_artifacts(pathlib.Path("."), pathlib.Path("_ops_state/bot"), pathlib.Path("bot/state.json"))
           PY
@@ -211,13 +219,18 @@ jobs:
           git -C _ops_state add bot/
           if git -C _ops_state diff --cached --quiet; then
             echo "No digest or receipt changes to commit."
-            exit 0
+          else
+            git -C _ops_state commit -m "chore(bot): backlog watch digest"
           fi
-          git -C _ops_state commit -m "chore(bot): backlog watch digest"
           for attempt in 1 2 3; do
             if git -C _ops_state pull --rebase --autostash origin ops-state; then
               if git -C _ops_state push origin HEAD:ops-state; then
-                exit 0
+                head=$(git -C _ops_state rev-parse HEAD)
+                if remote=$(git -C _ops_state ls-remote --exit-code origin refs/heads/ops-state) &&
+                   [[ "$remote" == "$head"$'\t'refs/heads/ops-state ]]; then
+                  exit 0
+                fi
+                echo "Cannot confirm local HEAD $head on origin/ops-state" >&2
               fi
             else
               git -C _ops_state rebase --abort 2>/dev/null || true

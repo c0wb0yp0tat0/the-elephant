@@ -8,6 +8,88 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+from pathlib import Path
+
+
+EMPTY_BATCH = b"{}\n"  # The restore step's representation of an absent batch.
+
+
+def capture_cli_batch_base(root: Path) -> None:
+    """Capture the CLI's starting point before the watch can edit batch-state."""
+    ops = root / "_ops_state"
+    baseline = root / ".batch-state-base"
+    source = root / "bot/batch-state.json"
+    if baseline.exists() or not (ops / ".git").exists() or not source.exists():
+        return
+    target = ops / "bot" / source.name
+    if target.exists():
+        base = target.read_bytes()
+        if source.read_bytes() != base:
+            raise RuntimeError("missing batch-state baseline for a different ledger; retry from a fresh restore")
+    else:
+        base = EMPTY_BATCH
+    baseline.write_bytes(base)
+
+
+def capture_cli_state_base(root: Path, source: Path) -> None:
+    ops = root / "_ops_state"
+    marker = root / ".watch-state-base"
+    if marker.exists() or not (ops / ".git").exists():
+        return
+    target = ops / "bot/state.json"
+    if target.exists():
+        base = target.read_bytes()
+        if not source.exists() or source.read_bytes() != base:
+            raise RuntimeError("state.json differs from ledger; retry from a fresh restore")
+        marker.write_bytes(b"1" + base)
+    else:
+        marker.write_bytes(b"0")
+
+
+def pending_state(root: Path, source: Path, target: Path) -> bytes | None:
+    """Compare the restored state before staging either mutable file."""
+    local = source.read_bytes()
+    ledger = target.read_bytes() if target.exists() else None
+    if local == ledger:
+        return None
+    marker = root / ".watch-state-base"
+    if not marker.exists():
+        if ledger is not None or (root / ".batch-state-base").exists():
+            raise RuntimeError("missing state.json restore point; retry from a fresh restore")
+        return local  # Standalone writer without workflow restore.
+    raw = marker.read_bytes()
+    if raw != b"0" and not raw.startswith(b"1"):
+        raise RuntimeError("invalid state.json restore point")
+    base = None if raw == b"0" else raw[1:]
+    if local == base:
+        return None
+    if ledger != base:
+        raise RuntimeError("state.json changed in both the runner and ledger; retry from a fresh restore")
+    return local
+
+
+def stage_batch_state(root: Path, dst: Path, *, required: bool = False) -> None:
+    """Stage the edit since restore, never an unchanged snapshot over a newer ledger."""
+    source = root / "bot/batch-state.json"
+    if not required and not source.exists():
+        return
+    local = source.read_bytes()
+    target = dst / source.name
+    ledger = target.read_bytes() if target.exists() else None
+    if local == ledger:
+        return
+    baseline = root / ".batch-state-base"
+    if baseline.exists():
+        base = baseline.read_bytes()
+        if local == base:
+            return
+        if base != (EMPTY_BATCH if ledger is None else ledger):
+            raise RuntimeError("batch-state.json changed in both the runner and ledger; retry from a fresh restore")
+    elif ledger is not None:
+        raise RuntimeError("missing batch-state baseline for a different ledger; retry from a fresh restore")
+    elif required and local == EMPTY_BATCH:
+        return
+    target.write_bytes(local)
 
 
 def validate_comment_page(rows, page, seen):

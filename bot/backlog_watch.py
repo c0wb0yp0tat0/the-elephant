@@ -297,12 +297,18 @@ def render_markdown(digest: dict) -> str:
     if card_path.exists():
         card = json.loads(card_path.read_text(encoding="utf-8"))
         mech = card.get("mechanisms", {})
+        mech = mech if isinstance(mech, dict) else {}
+        fired, required = mech.get("fired"), mech.get("required", 40)
+        measured = type(fired) is int and type(required) is int and required > 0 and 0 <= fired <= required
+        composition = f"{fired}/{required} fired" if measured else "not measured"
+        record = card.get("run_record")
+        source = f" (`{record}`)" if record else ""
         kern = card.get("kernel", {})
         lines += [
             "",
             "## Verification card",
             "",
-            f"- 40/8 composition: **{mech.get('fired', 0)}/{mech.get('required', 40)} fired** (`{card.get('run_record', 'run-record.md')}`)",
+            f"- 40/8 composition: **{composition}**{source}",
             f"- Kernel: CEG **{'valid' if kern.get('ceg_valid') else 'INVALID'}**, decisions **{'valid' if kern.get('decisions_valid') else 'INVALID'}** ({kern.get('decision_count')} decisions / {kern.get('event_count')} events)",
             f"- Digest sha256: `{card.get('digest_sha256', '')[:16]}…`",
         ]
@@ -395,16 +401,18 @@ def stage_verify_logs(bundle: Path, receipts_dir: Path, receipts_file: Path) -> 
             (receipts_dir / log).unlink()
 
 
-def sync_ledger_artifacts(root: Path, dst: Path, state_path: Path | None = None) -> None:
+def sync_ledger_artifacts(root: Path, dst: Path, state_path: Path | None = None, *, required: bool = True) -> None:
     """Copy bot/ artifacts into the ops-state checkout, pruning the ledger's stale
     *.log files the run did not produce (copytree is additive and never prunes)."""
     src = root / "bot"
     dst.mkdir(parents=True, exist_ok=True)
     chosen = state_path if state_path is not None else src / "state.json"
-    if chosen.exists():
-        (dst / "state.json").write_bytes(chosen.read_bytes())  # the state this run actually selected, not the default path
-    if (src / "batch-state.json").exists():
-        (dst / "batch-state.json").write_bytes((src / "batch-state.json").read_bytes())
+    target = dst / "state.json"
+    pending = operations.pending_state(root, chosen, target) if required or chosen.exists() else None
+    operations.stage_batch_state(root, dst, required=required)
+    if pending is not None:
+        target.write_bytes(pending)
+
     for sub in ("receipts", "outbox", "reports", "batches"):
         sub_src = src / sub
         if sub_src.exists():
@@ -482,7 +490,7 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
         else:
             load_committed_approval_ids(root / "bot" / "receipts", strict=True)
             remote_approval_ids(root)
-            sync_ledger_artifacts(root, dst, state_path=chosen)
+            sync_ledger_artifacts(root, dst, state_path=chosen, required=False)
             to_add = "bot/"
         if git("add", "--", to_add).returncode != 0:
             rollback_approval()
@@ -501,18 +509,28 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
                 abort_rebase_if_active()
             pushed = git("push", "origin", "HEAD:ops-state") if pulled.returncode == 0 else pulled
             if pushed.returncode == 0:
-                head = git("rev-parse", "HEAD").stdout.strip()
-                remote = git("ls-remote", "origin", "refs/heads/ops-state").stdout.split()
-                if head and remote and remote[0] == head:
+                head = git("rev-parse", "HEAD")
+                ref = "refs/heads/ops-state"
+                remote = git("ls-remote", "--exit-code", "origin", ref)
+                if head.returncode == remote.returncode == 0 and remote.stdout.split() == [head.stdout.strip(), ref]:
                     if approval_receipt is not None:
                         approval_receipt.write_bytes((ops / relative).read_bytes())
                         return True
                     if (dst / "state.json").exists():
                         chosen.parent.mkdir(parents=True, exist_ok=True)
-                        chosen.write_bytes((dst / "state.json").read_bytes())
-                    if (dst / "batch-state.json").exists():
+                        restored_state = (dst / "state.json").read_bytes()
+                        chosen.write_bytes(restored_state)
+                        (root / ".watch-state-base").write_bytes(b"1" + restored_state)
+                    elif (root / ".watch-state-base").exists() and chosen.exists():
+                        # Do not delete a caller-selected file or revive deleted state.
+                        raise RuntimeError("ledger state disappeared; retry from a fresh restore")
+                    batch = dst / "batch-state.json"
+                    base = root / ".batch-state-base"
+                    if batch.exists() or base.exists():
+                        restored = batch.read_bytes() if batch.exists() else operations.EMPTY_BATCH
                         (root / "bot").mkdir(parents=True, exist_ok=True)
-                        (root / "bot" / "batch-state.json").write_bytes((dst / "batch-state.json").read_bytes())
+                        (root / "bot" / batch.name).write_bytes(restored)
+                        base.write_bytes(restored)
                     for sub in ("receipts", "outbox", "reports", "batches"):
                         if (dst / sub).exists():
                             shutil.copytree(dst / sub, root / "bot" / sub, dirs_exist_ok=True)
@@ -1149,6 +1167,14 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(receipts, indent=2, sort_keys=True))
         return 0
 
+    if args.durable_ops_state:
+        try:
+            operations.capture_cli_batch_base(ROOT)
+            operations.capture_cli_state_base(ROOT, args.state)
+        except (OSError, RuntimeError) as exc:
+            print(f"[ops-state] cannot establish restore point: {exc}", file=sys.stderr)
+            return 4
+
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).date().isoformat()
     state = load_state(args.state)
     previous_items = state.get("items", {})
@@ -1339,9 +1365,11 @@ def main(argv: list[str] | None = None) -> int:
             meta = f"\n\n{digest_marker(key)}\n" + (f"<!-- backlog-watch-changes:{','.join(fingerprints)} -->\n" if fingerprints else "") + (f"{events_marker(event_ids)}\n" if event_ids else "")
             marked = fit_for_github(body, report_path, len(meta)) + meta
             truncated = len(body) + len(meta) > _GITHUB_BODY_LIMIT
-            if truncated and args.durable_ops_state and not _commit_ops_state(state_path=args.state):
+            if truncated and args.durable_ops_state and (
+                not _commit_ops_state(state_path=args.state) or load_state(args.state) != state_before
+            ):
                 # The post would name a report that exists only on this runner; publish nothing and retry whole.
-                print("[ops-state] report not durable; not posting a truncated digest", file=sys.stderr)
+                print("[ops-state] report not durable or state advanced; not posting a truncated digest", file=sys.stderr)
                 return 4
             if state.get("issue_number") is None:
                 state["issue_number"] = find_watch_issue()
