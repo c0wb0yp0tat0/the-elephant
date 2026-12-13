@@ -103,43 +103,43 @@ def test_sync_after_ledger_checkout_advanced(tmp_path, writer, local_edit):
     assert json.loads(_bare(origin, "show", f"ops-state:{BATCH}")) == newer
 
 
-@pytest.mark.parametrize("job", ["verify", "watch"])
-@pytest.mark.parametrize("case", ["logs", "empty", "copy-error"])
-def test_workflow_log_transfer(tmp_path, job, case):
-    bot = tmp_path / "bot"
-    bot.mkdir()
-    temp = tmp_path / "job-tmp"
-    temp.mkdir()
-    bundle = temp / "verify-bundle"
-    if job == "verify":
-        # Stand in for the instruments; run the workflow's actual packaging shell.
-        (bot / "backlog_watch.py").write_text(
-            "import sys\nfrom pathlib import Path\nPath(sys.argv[-1]).write_text('{}')\n")
-        source, dest = bot / "receipts", bundle / "logs"
-        prefix = "Run read-only verification instruments"
-        receipt = bundle / "verify-receipts.json"
-    else:
-        bundle.mkdir()
-        (bundle / "verify-receipts.json").write_text("{}")
-        source, dest = bundle / "logs", bot / "receipts"
-        prefix = "Stage verify receipts"
-        receipt = temp / "verify-receipts.json"
+@pytest.mark.parametrize("case", ["logs", "empty", "skipped", "orphan", "verify-error", "watch-error"])
+def test_workflow_log_transfer(tmp_path, case):
+    # Run both real staging steps. Only the artifact transport is local.
+    verify, watch = tmp_path / "verify", tmp_path / "watch"
+    logs, dest = verify / "bot/receipts", watch / "bot/receipts"
+    temp = verify / "job-tmp"
+    temp.mkdir(parents=True)
+    logs.mkdir(parents=True)
+    dest.mkdir(parents=True)
+    (dest / "old.log").write_bytes(b"stale")
+    receipt = {} if case == "orphan" else {"proto output": {"exit": None if case in ("skipped", "empty") else 0}}
+    payload = json.dumps(receipt).encode()
+    (temp / "verify-receipts.json").write_bytes(payload)
     name = "proto output.log"
     if case != "empty":
-        source.mkdir()
-        (source / name).write_bytes(b"evidence\r\n")
-    if case == "copy-error":
-        (dest / name).mkdir(parents=True)  # cp cannot overwrite a directory with a file
-    result = step(tmp_path, prefix, job=job, check=False)
-    if case == "copy-error":
+        (logs / name).write_bytes(b"evidence\r\n")
+    bundle = temp / "verify-bundle"
+    if case == "verify-error":
+        (bundle / "logs" / name).mkdir(parents=True)
+    result = step(verify, "Stage verify bundle", job="verify", check=False)
+    if case == "verify-error":
         assert result.returncode != 0 and name in result.stderr
-    else:
-        assert result.returncode == 0, result.stderr
-        assert receipt.read_bytes() == b"{}"
-        if case == "logs":
-            assert (dest / name).read_bytes() == b"evidence\r\n"
-        else:
-            assert not dest.exists()
+        return
+    assert result.returncode == 0, result.stderr
+    (watch / "job-tmp").mkdir()
+    bundle.rename(watch / "job-tmp/verify-bundle")
+    if case == "watch-error":
+        (dest / name).mkdir()
+    result = step(watch, "Stage verify receipts", check=False)
+    if case == "watch-error":
+        assert result.returncode != 0 and name in result.stderr
+        assert (dest / "old.log").read_bytes() == b"stale"
+        return
+    assert result.returncode == 0, result.stderr
+    assert (watch / "job-tmp/verify-receipts.json").read_bytes() == payload
+    expected = {name: b"evidence\r\n"} if case == "logs" else {}
+    assert {p.name: p.read_bytes() for p in dest.glob("*.log")} == expected
 
 
 @pytest.mark.parametrize("split_remote", [False, True])
@@ -173,6 +173,13 @@ def test_batch_without_restore_base(tmp_path, required):
     dst.mkdir()
     target = dst / src.name
     if required:
+        # A reused runner must not reintroduce a deleted batch as a new edit.
+        stale = tmp_path / "reused"
+        bw.write_json(stale / BATCH, {"processed": {"1": {}}})
+        (stale / "_ops_state/bot").mkdir(parents=True)
+        restore = step(stale, "Restore state and batch-state", check=False)
+        assert restore.returncode != 0 and "batch-state" in restore.stderr
+        assert not (stale / ".batch-state-base").exists()
         with pytest.raises(FileNotFoundError):
             bw.operations.stage_batch_state(tmp_path, dst, required=True)
     else:

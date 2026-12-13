@@ -296,10 +296,10 @@ def render_markdown(digest: dict) -> str:
     card_path = ROOT / "bot" / "receipts" / "latest-card.json"
     if card_path.exists():
         card = json.loads(card_path.read_text(encoding="utf-8"))
-        mech = card.get("mechanisms") or {}
+        mech = card.get("mechanisms", {})
+        mech = mech if isinstance(mech, dict) else {}
         fired, required = mech.get("fired"), mech.get("required", 40)
-        measured = (type(fired) is int and type(required) is int and required > 0
-                    and 0 <= fired <= required)
+        measured = type(fired) is int and type(required) is int and required > 0 and 0 <= fired <= required
         composition = f"{fired}/{required} fired" if measured else "not measured"
         record = card.get("run_record")
         source = f" (`{record}`)" if record else ""
@@ -344,6 +344,84 @@ def save_state(path: Path, state: dict) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     os.replace(tmp, path)
+
+
+def stage_verify_bundle(receipts_file: Path, bundle: Path, receipts_dir: Path) -> None:
+    """Stage the verify job's receipts and instrument logs into the upload bundle.
+
+    The bundle is the artifact the watch job consumes; a copy failure must fail
+    loudly (never silently drop the evidence); the no-log case (all instruments
+    skipped) is the guard.
+    """
+    (bundle / "logs").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(receipts_file, bundle / "verify-receipts.json")
+    for log in sorted(receipts_dir.glob("*.log")):
+        if not log.is_file():
+            raise RuntimeError(f"instrument log {log.name} is not a regular file; refusing to stage")
+        shutil.copyfile(log, bundle / "logs" / log.name)
+
+
+def stage_verify_logs(bundle: Path, receipts_dir: Path, receipts_file: Path) -> None:
+    """Stage the verify bundle's receipts and instrument logs into the workspace.
+
+    The bundle is the current run's evidence; the workspace's log set must match it
+    exactly. A copy failure fails loudly (never silently destroys restored evidence);
+    logs present for instruments the receipts say were skipped, and logs with no
+    receipt at all, are pruned with a warning; malformed exits are warned.
+    """
+    receipts_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(bundle / "verify-receipts.json", receipts_file)
+    bundle_logs = bundle / "logs"
+    for log in sorted(bundle_logs.glob("*.log")):
+        if not log.is_file():
+            raise RuntimeError(f"bundle log {log.name} is not a regular file; refusing to stage")
+        shutil.copyfile(log, receipts_dir / log.name)
+    # Prune the workspace's logs the bundle does not carry (stale restored evidence).
+    for f in sorted(receipts_dir.glob("*.log")):
+        if f.is_file() and not (bundle_logs / f.name).is_file():
+            f.unlink()
+    receipts = json.loads(receipts_file.read_text(encoding="utf-8"))
+    ws_logs = {p.name for p in receipts_dir.glob("*.log") if p.is_file()}
+    for name, r in receipts.items():
+        if not isinstance(r, dict):
+            print(f"::warning::Receipt for {name} is not an object; cannot validate its log")
+            continue
+        log = f"{name}.log"
+        exit_code = r.get("exit")
+        if isinstance(exit_code, int) and log not in ws_logs:
+            print(f"::warning::Instrument {name} ran (exit {exit_code}) but its log is missing from {receipts_dir}")
+        elif exit_code is None and log in ws_logs:
+            print(f"::warning::Log {log} is present for an instrument the receipts say was skipped; pruning it")
+            (receipts_dir / log).unlink()
+        elif not isinstance(exit_code, (int, type(None))):
+            print(f"::warning::Instrument {name} has a malformed exit {exit_code!r}; cannot validate its log")
+    for log in sorted(ws_logs):
+        if log not in {f"{n}.log" for n in receipts}:
+            print(f"::warning::Log {log} has no receipt; pruning it")
+            (receipts_dir / log).unlink()
+
+
+def sync_ledger_artifacts(root: Path, dst: Path, state_path: Path | None = None, *, required: bool = True) -> None:
+    """Copy bot/ artifacts into the ops-state checkout, pruning the ledger's stale
+    *.log files the run did not produce (copytree is additive and never prunes)."""
+    src = root / "bot"
+    dst.mkdir(parents=True, exist_ok=True)
+    chosen = state_path if state_path is not None else src / "state.json"
+    operations.stage_batch_state(root, dst, required=required)
+    if required or chosen.exists():
+        (dst / "state.json").write_bytes(chosen.read_bytes())  # the state this run actually selected, not the default path
+
+    for sub in ("receipts", "outbox", "reports", "batches"):
+        sub_src = src / sub
+        if sub_src.exists():
+            shutil.copytree(sub_src, dst / sub, dirs_exist_ok=True)
+        if sub == "receipts":
+            # copytree is additive and the workspace may lack the dir entirely:
+            # the ledger's log set must match the workspace's either way, so the
+            # prune runs unconditionally.
+            for stale in (dst / sub).glob("*.log"):
+                if not (sub_src / stale.name).exists():
+                    stale.unlink()
 
 
 def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = None,
@@ -410,13 +488,7 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
         else:
             load_committed_approval_ids(root / "bot" / "receipts", strict=True)
             remote_approval_ids(root)
-            dst.mkdir(parents=True, exist_ok=True)
-            if chosen.exists():
-                (dst / "state.json").write_bytes(chosen.read_bytes())  # the state this run actually selected, not the default path
-            operations.stage_batch_state(root, dst)
-            for sub in ("receipts", "outbox", "reports", "batches"):
-                if (root / "bot" / sub).exists():
-                    shutil.copytree(root / "bot" / sub, dst / sub, dirs_exist_ok=True)
+            sync_ledger_artifacts(root, dst, state_path=chosen, required=False)
             to_add = "bot/"
         if git("add", "--", to_add).returncode != 0:
             rollback_approval()
@@ -435,9 +507,10 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
                 abort_rebase_if_active()
             pushed = git("push", "origin", "HEAD:ops-state") if pulled.returncode == 0 else pulled
             if pushed.returncode == 0:
-                head = git("rev-parse", "HEAD").stdout.strip()
-                remote = git("ls-remote", "origin", "refs/heads/ops-state").stdout.split()
-                if head and remote and remote[0] == head:
+                head = git("rev-parse", "HEAD")
+                ref = "refs/heads/ops-state"
+                remote = git("ls-remote", "--exit-code", "origin", ref)
+                if head.returncode == remote.returncode == 0 and remote.stdout.split() == [head.stdout.strip(), ref]:
                     if approval_receipt is not None:
                         approval_receipt.write_bytes((ops / relative).read_bytes())
                         return True
@@ -447,10 +520,10 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
                     batch = dst / "batch-state.json"
                     base = root / ".batch-state-base"
                     if batch.exists() or base.exists():
-                        restored = batch.read_bytes() if batch.exists() else b"{}\n"
+                        restored = batch.read_bytes() if batch.exists() else operations.EMPTY_BATCH
                         (root / "bot").mkdir(parents=True, exist_ok=True)
                         (root / "bot" / batch.name).write_bytes(restored)
-                        base.write_bytes(restored)  # verified restore point for the next local edit
+                        base.write_bytes(restored)
                     for sub in ("receipts", "outbox", "reports", "batches"):
                         if (dst / sub).exists():
                             shutil.copytree(dst / sub, root / "bot" / sub, dirs_exist_ok=True)
@@ -1086,6 +1159,13 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(json.dumps(receipts, indent=2, sort_keys=True))
         return 0
+
+    if args.durable_ops_state:
+        try:
+            operations.capture_cli_batch_base(ROOT)
+        except (OSError, RuntimeError) as exc:
+            print(f"[ops-state] cannot establish batch restore point: {exc}", file=sys.stderr)
+            return 4
 
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).date().isoformat()
     state = load_state(args.state)
