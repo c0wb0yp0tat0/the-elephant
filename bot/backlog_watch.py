@@ -340,6 +340,84 @@ def save_state(path: Path, state: dict) -> None:
     os.replace(tmp, path)
 
 
+def stage_verify_bundle(receipts_file: Path, bundle: Path, receipts_dir: Path) -> None:
+    """Stage the verify job's receipts and instrument logs into the upload bundle.
+
+    The bundle is the artifact the watch job consumes; a copy failure must fail
+    loudly (never silently drop the evidence); the no-log case (all instruments
+    skipped) is the guard.
+    """
+    (bundle / "logs").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(receipts_file, bundle / "verify-receipts.json")
+    for log in sorted(receipts_dir.glob("*.log")):
+        if not log.is_file():
+            raise RuntimeError(f"instrument log {log.name} is not a regular file; refusing to stage")
+        shutil.copyfile(log, bundle / "logs" / log.name)
+
+
+def stage_verify_logs(bundle: Path, receipts_dir: Path, receipts_file: Path) -> None:
+    """Stage the verify bundle's receipts and instrument logs into the workspace.
+
+    The bundle is the current run's evidence; the workspace's log set must match it
+    exactly. A copy failure fails loudly (never silently destroys restored evidence);
+    logs present for instruments the receipts say were skipped, and logs with no
+    receipt at all, are pruned with a warning; malformed exits are warned.
+    """
+    receipts_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(bundle / "verify-receipts.json", receipts_file)
+    bundle_logs = bundle / "logs"
+    for log in sorted(bundle_logs.glob("*.log")):
+        if not log.is_file():
+            raise RuntimeError(f"bundle log {log.name} is not a regular file; refusing to stage")
+        shutil.copyfile(log, receipts_dir / log.name)
+    # Prune the workspace's logs the bundle does not carry (stale restored evidence).
+    for f in sorted(receipts_dir.glob("*.log")):
+        if f.is_file() and not (bundle_logs / f.name).is_file():
+            f.unlink()
+    receipts = json.loads(receipts_file.read_text(encoding="utf-8"))
+    ws_logs = {p.name for p in receipts_dir.glob("*.log") if p.is_file()}
+    for name, r in receipts.items():
+        if not isinstance(r, dict):
+            print(f"::warning::Receipt for {name} is not an object; cannot validate its log")
+            continue
+        log = f"{name}.log"
+        exit_code = r.get("exit")
+        if isinstance(exit_code, int) and log not in ws_logs:
+            print(f"::warning::Instrument {name} ran (exit {exit_code}) but its log is missing from {receipts_dir}")
+        elif exit_code is None and log in ws_logs:
+            print(f"::warning::Log {log} is present for an instrument the receipts say was skipped; pruning it")
+            (receipts_dir / log).unlink()
+        elif not isinstance(exit_code, (int, type(None))):
+            print(f"::warning::Instrument {name} has a malformed exit {exit_code!r}; cannot validate its log")
+    for log in sorted(ws_logs):
+        if log not in {f"{n}.log" for n in receipts}:
+            print(f"::warning::Log {log} has no receipt; pruning it")
+            (receipts_dir / log).unlink()
+
+
+def sync_ledger_artifacts(root: Path, dst: Path, state_path: Path | None = None) -> None:
+    """Copy bot/ artifacts into the ops-state checkout, pruning the ledger's stale
+    *.log files the run did not produce (copytree is additive and never prunes)."""
+    src = root / "bot"
+    dst.mkdir(parents=True, exist_ok=True)
+    chosen = state_path if state_path is not None else src / "state.json"
+    if chosen.exists():
+        (dst / "state.json").write_bytes(chosen.read_bytes())  # the state this run actually selected, not the default path
+    if (src / "batch-state.json").exists():
+        (dst / "batch-state.json").write_bytes((src / "batch-state.json").read_bytes())
+    for sub in ("receipts", "outbox", "reports", "batches"):
+        sub_src = src / sub
+        if sub_src.exists():
+            shutil.copytree(sub_src, dst / sub, dirs_exist_ok=True)
+        if sub == "receipts":
+            # copytree is additive and the workspace may lack the dir entirely:
+            # the ledger's log set must match the workspace's either way, so the
+            # prune runs unconditionally.
+            for stale in (dst / sub).glob("*.log"):
+                if not (sub_src / stale.name).exists():
+                    stale.unlink()
+
+
 def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = None,
                       approval_receipt: Path | None = None, retries: int = 3, sleep=time.sleep) -> bool:
     """Make the current bot/ artifacts durable on origin/ops-state. True only once the pushed tip equals local HEAD.
@@ -404,14 +482,7 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
         else:
             load_committed_approval_ids(root / "bot" / "receipts", strict=True)
             remote_approval_ids(root)
-            dst.mkdir(parents=True, exist_ok=True)
-            if chosen.exists():
-                (dst / "state.json").write_bytes(chosen.read_bytes())  # the state this run actually selected, not the default path
-            if (root / "bot" / "batch-state.json").exists():
-                (dst / "batch-state.json").write_bytes((root / "bot" / "batch-state.json").read_bytes())
-            for sub in ("receipts", "outbox", "reports", "batches"):
-                if (root / "bot" / sub).exists():
-                    shutil.copytree(root / "bot" / sub, dst / sub, dirs_exist_ok=True)
+            sync_ledger_artifacts(root, dst, state_path=chosen)
             to_add = "bot/"
         if git("add", "--", to_add).returncode != 0:
             rollback_approval()
