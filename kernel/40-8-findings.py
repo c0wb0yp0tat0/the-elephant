@@ -23,24 +23,13 @@ import sys
 from pathlib import Path
 
 import os
-def _strict_count() -> str:
-    """Measured strict-composition count from 40-8-reply-strict.py, or '?' when unavailable."""
-    try:
-        out = subprocess.run(
-            [sys.executable, str(Path(__file__).resolve().parent / "40-8-reply-strict.py")],
-            capture_output=True, text=True, timeout=120,
-        )
-        m = re.search(r"([0-9]+)/40", out.stdout)
-        return m.group(1) if m else "?"
-    except Exception:
-        return "?"
+from strict_measurement import strict_count
 
 
 ROOT = Path(__file__).resolve().parents[1]
 ARK = os.environ.get("ARK", str(ROOT.parent / "academic-research-kernel" / ".venv" / "bin" / "academic-research-kernel"))
 DB = str(ROOT / "kernel" / "40-8-findings-ledger.db")
 REPLY = Path(os.environ.get("ELEPHANT_REPLY", str(ROOT.parent.parent / "drop" / "rfc143379-20261125-reply-stage" / "RFC-REPLY-FULL-TREATMENT-20261206.md")))
-EVIDENCE = json.load(open(ROOT / "kernel" / "40-8-evidence.json"))
 NOW = "2026-12-06T20:10:00Z"
 
 # mechanism -> (family, claim text, home of the mechanism when dormant)
@@ -97,6 +86,8 @@ def run(*args: str) -> str:
 
 
 def main() -> int:
+    measured = strict_count()
+    evidence = json.loads((ROOT / "kernel" / "40-8-evidence.json").read_bytes())
     # Fresh ledger per run — same rebuild contract as kernel/run.sh.
     Path(DB).unlink(missing_ok=True)
 
@@ -110,7 +101,7 @@ def main() -> int:
             "verified": True, "backend": "sha256sum", "inputs": {"staged_at": NOW}}))
 
     # Stage 2: 40 evidence anchors
-    for mid, ev in EVIDENCE.items():
+    for mid, ev in evidence.items():
         anchor_id = f"ev-{mid}"
         if ev["fired"]:
             payload = {
@@ -141,7 +132,7 @@ def main() -> int:
     # Stage 3: 40 claims — fired ones support, dormant ones are findings
     for mid, (text, home) in MECH.items():
         family = family_of(mid)
-        if EVIDENCE[mid]["fired"]:
+        if evidence[mid]["fired"]:
             stance = "supports"
             claim_text = f"[{family}] {text}"
         else:
@@ -153,7 +144,7 @@ def main() -> int:
 
     # Stage 4: the composition decision — findings framing
     run("--action", "record-decision", "--decision-id", "d1",
-        "--title", f"{_strict_count()}/40 mechanisms fire in the reply (measured by the strict cross-check); the rest are dormant in the reply and fire in the work it reports — recorded as findings, not failures",
+        "--title", f"{measured}/40 mechanisms fire in the reply (measured by the strict cross-check); the rest are dormant in the reply and fire in the work it reports — recorded as findings, not failures",
         "--rationale", "Doctrine: a dormant mechanism is a finding, not a reason to manufacture a positive result. Each dormant mechanism names its home.",
         "--status", "active", "--verdict", "positive")
 
@@ -165,7 +156,7 @@ def main() -> int:
     print(f"CEG valid: {ceg.get('valid')}")
     print(f"Decisions valid: {dec.get('valid')}")
     if ceg.get("valid") and dec.get("valid"):
-        print(f"40/8 WITHIN KERNEL (findings framing): PASS — {_strict_count()}/40 measured by the strict cross-check; the rest dormant-in-reply/fired-in-work, each a finding with its home")
+        print(f"40/8 WITHIN KERNEL (findings framing): PASS — {measured}/40 measured by the strict cross-check; the rest dormant-in-reply/fired-in-work, each a finding with its home")
         return 0
     print("40/8 WITHIN KERNEL (findings framing): FAIL", file=sys.stderr)
     return 1
