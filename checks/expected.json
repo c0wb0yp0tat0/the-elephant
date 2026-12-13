@@ -1,6 +1,6 @@
 {
   "base": {
-    "bot.test_bot_gate": 182,
+    "bot.test_bot_gate": 200,
     "bot.test_kernel_merge_receipt": 4,
     "bot.test_kernel_probes": 12,
     "bot.test_pins": 6,
