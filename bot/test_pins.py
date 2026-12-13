@@ -1,4 +1,5 @@
 """The Git inventory and checkout must agree, including the pin sheets."""
+import hashlib
 import subprocess
 import sys
 from pathlib import Path
@@ -37,6 +38,19 @@ def test_pins_reject_drift_and_extra_paths(tmp_path):
     git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'extra')
     assert 'inventory' in run(tmp_path).stderr
 
+    # A child adds its own sheet. Refresh must retain inactive baseline rows.
+    sheet.rename(folder / 'base.sha256')
+    base = folder / 'base.sha256'
+    base.write_bytes(b'# sample\n' + base.read_bytes())
+    original = base.read_bytes()
+    file.write_bytes(b'child\n')
+    sheet.write_bytes(b'-  sample\n')
+    assert run(tmp_path, '--refresh').returncode == 0
+    assert base.read_bytes() == original
+    assert sheet.read_bytes().startswith(hashlib.sha256(b'child\n').hexdigest().encode())
+    sheet.rename(folder / 'other.sha256')
+    assert 'duplicate' in run(tmp_path, '--refresh').stderr
+
 
 @pytest.mark.parametrize('name', ['CAFÉ.md', 'cafe\u0301.md', 'café.md'])
 def test_pins_reject_aliases(tmp_path, name):
@@ -62,9 +76,7 @@ def test_historical_receipt_uses_reviewed_sheets(tmp_path):
                    cwd=tmp_path, check=True)
     receipt = json.loads((tmp_path / 'receipts.json').read_bytes())
     assert receipt['algorithm'] == 'sha256' and receipt['generated_at'].endswith('Z')
-    expected = {}
-    for sheet in (ROOT / 'checks/pins').glob('*.sha256'):
-        for line in sheet.read_text(encoding='utf-8').splitlines():
-            digest, name = line.split('  ', 1)
-            expected[name] = digest
+    files = subprocess.check_output(['git','ls-files','-z'], cwd=ROOT).decode().split('\0')[:-1]
+    expected = {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
+                for name in files if not name.startswith('checks/pins/')}
     assert receipt['files'] == expected

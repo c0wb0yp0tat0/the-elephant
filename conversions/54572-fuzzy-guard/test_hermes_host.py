@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -54,11 +53,40 @@ def _isolate_sys_path_and_modules(monkeypatch) -> None:
     assert str(PLUGIN_DIR.resolve()) not in sys.path
 
 
+def _git_root(executable):
+    root = Path(executable).resolve().parent.parent
+    return root.parent if root.name.lower() in {"mingw32", "mingw64", "clangarm64", "ucrt64", "usr"} else root
+
+
+def test_fg05_portable_git(tmp_path):
+    bash = tmp_path / "Portable Git/bin/bash.exe"
+    bash.parent.mkdir(parents=True)
+    bash.touch()
+    for layout in ("cmd", "mingw64/bin", "clangarm64/bin", "ucrt64/bin"):
+        git = bash.parent.parent / layout / "git.exe"
+        git.parent.mkdir(parents=True)
+        git.touch()
+        assert Path(_git_bash(git)) == bash.resolve()
+
+
+def _git_bash(git) -> str:
+    roots = [_git_root(git)] if git else []
+    roots.extend(Path(os.environ[key]) / "Git" for key in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)")
+                 if os.environ.get(key))
+    for root in roots:
+        for subdir in ("bin", "usr/bin"):
+            bash = root / subdir / "bash.exe"
+            if bash.is_file():
+                return str(bash)
+    raise AssertionError("Git for Windows Bash required; cmd.exe and WSL are not compatible")
+
+
 def test_real_hermes_validate_plugin_dir(tmp_path, monkeypatch):
     """Run Hermes's real `validate_plugin_dir` admission checks against PLUGIN_DIR."""
     _require_hermes_root()
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes_home"))
 
+    import re
     from hermes_cli.plugin_validate import validate_plugin_dir
 
     report = validate_plugin_dir(PLUGIN_DIR)
@@ -272,29 +300,20 @@ def test_real_hermes_pre_tool_call_directive_dispatch(tmp_path, monkeypatch, eol
 
 
 def test_fg01_workspace_resolution(tmp_path, monkeypatch):
-    _require_hermes_root()
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("_workspace_guard", PLUGIN_DIR / "__init__.py")
-    assert spec is not None and spec.loader is not None
-    plugin = importlib.util.module_from_spec(spec)
-    monkeypatch.setitem(sys.modules, spec.name, plugin)
-    spec.loader.exec_module(plugin)
-    on_pre_tool_call = plugin.on_pre_tool_call
-
-    monkeypatch.chdir(tmp_path)
-    workspace = tmp_path / "workspace"
-    workspace.mkdir()
-    (tmp_path / "sample").write_text("cwd copy")
-    (workspace / "sample").write_text("workspace copy")
-    monkeypatch.setenv("TERMINAL_CWD", str(workspace))
-    args = {"path": "sample", "old_string": "cwd copy", "new_string": "updated"}
-    blocked = on_pre_tool_call(tool_name="patch", args=args, task_id="fg-workspace")
-    assert blocked and blocked["action"] == "block"
-    args["old_string"] = "workspace copy"
-    assert on_pre_tool_call(tool_name="patch", args=args, task_id="fg-workspace") is None
-    monkeypatch.setenv("TERMINAL_ENV", "ssh")
-    blocked = on_pre_tool_call(tool_name="patch", args=args, task_id="fg-workspace")
-    assert blocked and blocked["action"] == "block"
+    with _loaded_guard(tmp_path, monkeypatch) as (plugins, _, _):
+        directive = plugins.get_pre_tool_call_directive
+        monkeypatch.chdir(tmp_path)
+        workspace = tmp_path / "workspace"
+        workspace.mkdir()
+        (tmp_path / "sample").write_text("cwd copy")
+        (workspace / "sample").write_text("workspace copy")
+        monkeypatch.setenv("TERMINAL_CWD", str(workspace))
+        args = {"path": "sample", "old_string": "cwd copy", "new_string": "updated"}
+        assert directive("patch", args, task_id="fg-workspace")[0] == "block"
+        args["old_string"] = "workspace copy"
+        assert directive("patch", args, task_id="fg-workspace") == (None, None)
+        monkeypatch.setenv("TERMINAL_ENV", "ssh")
+        assert directive("patch", args, task_id="fg-workspace")[0] == "block"
 
 
 @pytest.mark.parametrize("text,old,new,unguarded", [
@@ -323,40 +342,6 @@ def test_host_unchanged_escaped_anchor(tmp_path, monkeypatch):
             assert plugins.get_pre_tool_call_directive("patch", args) == (None, None)
 
 
-def _test_bash():
-    if os.name != "nt":
-        return shutil.which("bash") or pytest.fail("bash required for host transport")
-    return _git_bash(shutil.which("git.exe"))
-
-
-def test_fg05_portable_git(tmp_path):
-    bash = tmp_path / "Portable Git/bin/bash.exe"
-    bash.parent.mkdir(parents=True)
-    bash.touch()
-    for layout in ("cmd", "mingw64/bin", "clangarm64/bin", "ucrt64/bin"):
-        git = bash.parent.parent / layout / "git.exe"
-        git.parent.mkdir(parents=True)
-        git.touch()
-        assert Path(_git_bash(git)) == bash.resolve()
-
-
-def _git_bash(git) -> str:
-    roots = []
-    if git:
-        root = Path(git).resolve().parent.parent
-        if root.name.lower() in {"mingw32", "mingw64", "clangarm64", "ucrt64", "usr"}:
-            root = root.parent
-        roots.append(root)
-    roots.extend(Path(os.environ[key]) / "Git" for key in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)")
-                 if os.environ.get(key))
-    for root in roots:
-        for subdir in ("bin", "usr/bin"):
-            bash = root / subdir / "bash.exe"
-            if bash.is_file():
-                return str(bash)
-    raise AssertionError("Git for Windows Bash required; cmd.exe and WSL are not compatible")
-
-
 class _LocalSubprocessEnv:
     """Minimal subprocess terminal backend for Hermes's real ShellFileOperations."""
 
@@ -370,13 +355,12 @@ class _LocalSubprocessEnv:
         timeout: Optional[int] = None,
         stdin_data: Optional[str] = None,
     ) -> dict[str, Any]:
-        bash = _test_bash()
         env = os.environ.copy()
         if os.name == "nt":
-            root = Path(bash).parent.parent
-            if root.name.lower() == "usr":
-                root = root.parent
-            env["PATH"] = str(root / "usr" / "bin") + os.pathsep + env.get("PATH", "")
+            bash = _git_bash(shutil.which("git.exe"))
+            env["PATH"] = str(_git_root(bash) / "usr/bin") + os.pathsep + env.get("PATH", "")
+        else:
+            bash = shutil.which("bash") or pytest.fail("bash required for host transport")
         proc = subprocess.run(
             [bash, "-c", command],
             env=env,
@@ -396,8 +380,7 @@ def test_fg05_shell_transport(tmp_path):
     work = tmp_path / "space \u8def\u5f84"
     work.mkdir()
     (work / "sample file").write_bytes(b"hello")
-    env = _LocalSubprocessEnv(str(work))
-    result = env.execute("test -n \"$BASH_VERSION\" && base64 < 'sample file'")
+    result = _LocalSubprocessEnv(str(work)).execute("test -n \"$BASH_VERSION\" && base64 < 'sample file'")
     assert result["returncode"] == 0
     assert result["output"].strip() == "aGVsbG8="
 

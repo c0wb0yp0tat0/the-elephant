@@ -435,26 +435,26 @@ def test_preflight_blocks_whitespace_drift_when_structurally_different_copy_exis
     assert "differing indentation structure" in blocked["message"]
 
 
+def _preflight_bytes(path, data, old, new, **options):
+    path.write_bytes(data)
+    return preflight_patch_call("patch", {"path": str(path), "old_string": old, "new_string": new, **options})
+
+
 @pytest.mark.parametrize("file_text,old,new", [
     ("        x\n    y\n", "    x\ny", "    X\nY"),
     ("\talpha\n\t\tbeta\n", "    alpha\n        beta", "    A\n        B"),
     ("        alpha\n            beta\n", "    alpha\n        beta", "    A\nB"),
 ])
 def test_fg02_literal_reanchor(tmp_path, file_text, old, new):
-    target = tmp_path / "indent.txt"
-    target.write_bytes(file_text.encode())
-    result = preflight_patch_call("patch", {"path": str(target), "old_string": old, "new_string": new})
+    result = _preflight_bytes(tmp_path / "indent.txt", file_text.encode(), old, new)
     assert result and result["action"] == "block"
 
 
 def test_fg03_replace_all_disjoint(tmp_path):
     path = tmp_path / "items"
-    args = {"path": str(path), "old_string": "a\na", "new_string": "item", "replace_all": True}
-    path.write_bytes(b"  a\n  a\n  a\n")
-    result = preflight_patch_call("patch", args)
+    result = _preflight_bytes(path, b"  a\n  a\n  a\n", "a\na", "item", replace_all=True)
     assert result and result["action"] == "block"
-    path.write_bytes(b"  a\n  a\n-\n  a\n  a\n")
-    assert preflight_patch_call("patch", args) is None
+    assert _preflight_bytes(path, b"  a\n  a\n-\n  a\n  a\n", "a\na", "item", replace_all=True) is None
 
 
 def test_fg03_replacement_prefixes_checked_once(monkeypatch):
@@ -479,10 +479,7 @@ def test_fg03_shared_empty_boundary_is_disjoint(tmp_path):
     content = "\n  a \n\n  a \n"
     old = "\n  a\n"
     assert find_whitespace_only_matches(content, old) == [(0, 6), (6, 12)]
-    path = tmp_path / "items"
-    path.write_bytes(content.encode())
-    assert preflight_patch_call("patch", {"path": str(path), "old_string": old,
-                                         "new_string": "item", "replace_all": True}) is None
+    assert _preflight_bytes(tmp_path / "items", content.encode(), old, "item", replace_all=True) is None
 
 
 @pytest.mark.parametrize("body", [
@@ -521,9 +518,7 @@ def test_fg03_repeated_anchor_scaling(m):
     (b"alpha \nbeta\nnext\n", "alpha\nbeta\n", False),
 ])
 def test_fg04_matching_view(tmp_path, data, old, allowed):
-    path = tmp_path / "sample"
-    path.write_bytes(data)
-    result = preflight_patch_call("patch", {"path": str(path), "old_string": old, "new_string": "new"})
+    result = _preflight_bytes(tmp_path / "sample", data, old, "new")
     assert (result is None) == allowed
 
 

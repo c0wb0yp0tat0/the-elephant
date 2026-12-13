@@ -77,12 +77,11 @@ def main():
     args = parser.parse_args()
     if sys.flags.optimize:
         raise RuntimeError('assertions must be enabled')
-    sources = git('ls-files','-z','--','*.py').rstrip('\0').split('\0')
-    paths = sorted(p for p in sources if Path(p).match('test_*.py') or Path(p).match('*_test.py'))
-    modules = {str(p[:-3]).replace('/', '.') for p in paths}
+    tracked = set(git('ls-files','-z').rstrip('\0').split('\0'))
+    paths = sorted(p for p in tracked if Path(p).match('test_*.py') or Path(p).match('*_test.py'))
+    modules = {p[:-3].replace('/', '.') for p in paths}
     if not {'bot.test_bot_gate', 'proto.test_proto', 'conversions.54572-fuzzy-guard.test_hermes_host'} <= modules:
         raise ValueError('incomplete checkout')
-    tracked = set(git('ls-files','-z').rstrip('\0').split('\0'))
     expectations = json.loads(Path('checks/expected.json').read_bytes())
     expected = Counter(expectations['base'])
     for marker, delta in expectations['components'].items():

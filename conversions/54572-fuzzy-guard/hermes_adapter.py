@@ -11,11 +11,21 @@ Two distinct seams live here:
    ``{"action": "block", "message": "<non-empty>"}``, ``"approve"``, or
    ``"modify"``.
 
-   Replace-mode calls use the task's local workspace and the host's BOM-free
-   byte-decoded view of the file. Exact matches take precedence. Fallback
-   requires safe, disjoint whole-line matches; remote namespaces and V4A
-   update hunks cannot be inspected safely by this hook and are blocked.
-   Ambiguous shapes are left to the host's argument validator.
+   Preflight policy for replace-mode ``patch`` calls:
+   - Fast O(N) C-level exact match check (``content.count(old_string)``):
+     - ``replace_all=True`` and ``count >= 1`` -> allow (``None``).
+     - ``replace_all=False`` and ``count == 1`` -> allow (``None``).
+     - ``replace_all=False`` and ``count > 1`` -> block.
+   - When ``count == 0``: O(N) line-level structure-preserving whitespace-only
+     check (``find_whitespace_only_matches``):
+     - Unique match (or ``>= 1`` with ``replace_all=True`` and zero structurally
+       mismatched stripped collisions) -> allow (``None``) so legitimate
+       indentation/whitespace-only drift still applies via Hermes's ``patch``.
+     - Zero matches, structural indentation mismatch, or ambiguous matches
+       (``> 1`` with ``replace_all=False``) -> block with
+       ``{"action": "block", "message": ...}``.
+   - Remote/hosted paths, overlapping candidates and V4A updates are blocked.
+   - Missing files and malformed arguments are left to the host.
 
 2. ``apply_guard(strategy_name, matches, content, old_string)`` — the advisory /
    PR #54575 reference seam for callers studying or patching
@@ -29,10 +39,11 @@ import os
 import re
 from typing import Any, Optional
 
-from .fuzzy_guard_core import SIMILARITY_STRATEGIES, guard_matches
-from .guard_matching import (
+from .fuzzy_guard_core import (
+    SIMILARITY_STRATEGIES,
     _find_whitespace_only_matches_checked,
     find_whitespace_only_matches,
+    guard_matches,
 )
 
 logger = logging.getLogger(__name__)
@@ -65,6 +76,25 @@ def _v4a_has_update(body: str) -> bool:
     return has_update
 
 
+def _local_path(path, task_id):
+    """Resolve the same local path as the host, or raise ValueError to block."""
+    try:
+        from terminal_backends.workspace_paths import _resolve_path_for_task, _terminal_env_type_for_task
+        from terminal_backends.hosted_scope import hosted_scope
+    except ModuleNotFoundError as exc:
+        if exc.name == "terminal_backends" and os.path.isabs(path) and os.getenv("TERMINAL_ENV", "local") == "local":
+            return path  # Standalone caller with an absolute local path.
+        raise ValueError("Workspace resolver unavailable.") from exc
+    except ImportError as exc:
+        raise ValueError("Unsupported workspace resolver.") from exc
+    try:
+        if hosted_scope() is None and _terminal_env_type_for_task(task_id) == "local":
+            return _resolve_path_for_task(path, task_id)
+    except Exception as exc:
+        raise ValueError("Cannot resolve target in the task workspace.") from exc
+    raise ValueError("Cannot inspect a non-local workspace.")
+
+
 def preflight_patch_call(
     tool_name: str = "", args: Optional[dict[str, Any]] = None, *, task_id: str = "default"
 ) -> Optional[dict[str, str]]:
@@ -86,15 +116,13 @@ def preflight_patch_call(
 
     path = args.get("path")
     old_string = args.get("old_string")
-    body = args.get("patch")
-    if isinstance(body, str) and body.strip():
-        replace_signal = bool(path) or bool(old_string)
+    patch_body = args.get("patch")
+    if isinstance(patch_body, str) and patch_body.strip():
         mode = args.get("mode")
-        if replace_signal and mode not in ("replace", "patch"):
-            # Ambiguous shape: Hermes rejects it without touching any file.
-            return None
-        if not replace_signal or mode == "patch":
-            if _v4a_has_update(body):
+        if (path or old_string) and mode not in ("replace", "patch"):
+            return None  # The host rejects mixed arguments without an explicit mode.
+        if not (path or old_string) or mode == "patch":
+            if _v4a_has_update(patch_body):
                 return {"action": "block", "message": "[fuzzy-guard] V4A update hunks require replace-mode preflight."}
             _log_passthrough_once("v4a_patch", "V4A call without update hunks")
             return None
@@ -107,25 +135,12 @@ def preflight_patch_call(
         return None
 
     try:
-        from terminal_backends.workspace_paths import _resolve_path_for_task, _terminal_env_type_for_task
-        from terminal_backends.hosted_scope import hosted_scope
-    except ModuleNotFoundError as exc:
-        # Standalone cold API: only an absolute local path is self-identifying.
-        if exc.name != "terminal_backends" or not os.path.isabs(path) or os.getenv("TERMINAL_ENV", "local") != "local":
-            return {"action": "block", "message": "[fuzzy-guard] Workspace resolver unavailable."}
-        resolved = path
-    except ImportError:
-        return {"action": "block", "message": "[fuzzy-guard] Unsupported workspace resolver."}
-    else:
-        try:
-            if hosted_scope() is not None or _terminal_env_type_for_task(task_id) != "local":
-                return {"action": "block", "message": "[fuzzy-guard] Cannot inspect a non-local workspace."}
-            resolved = _resolve_path_for_task(path, task_id)
-        except Exception:
-            return {"action": "block", "message": "[fuzzy-guard] Cannot resolve target in the task workspace."}
+        resolved = _local_path(path, task_id)
+    except ValueError as exc:
+        return {"action": "block", "message": f"[fuzzy-guard] {exc}"}
     try:
-        with open(resolved, "rb") as fh:
-            content = fh.read().decode("utf-8-sig", "surrogateescape")
+        with open(resolved, "r", encoding="utf-8-sig", errors="surrogateescape", newline="") as fh:
+            content = fh.read()
     except (OSError, ValueError) as exc:
         _log_passthrough_once(
             "unreadable_file",
