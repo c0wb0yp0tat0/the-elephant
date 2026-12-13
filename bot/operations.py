@@ -31,6 +31,43 @@ def capture_cli_batch_base(root: Path) -> None:
     baseline.write_bytes(base)
 
 
+def capture_cli_state_base(root: Path, source: Path) -> None:
+    ops = root / "_ops_state"
+    marker = root / ".watch-state-base"
+    if marker.exists() or not (ops / ".git").exists():
+        return
+    target = ops / "bot/state.json"
+    if target.exists():
+        base = target.read_bytes()
+        if not source.exists() or source.read_bytes() != base:
+            raise RuntimeError("state.json differs from ledger; retry from a fresh restore")
+        marker.write_bytes(b"1" + base)
+    else:
+        marker.write_bytes(b"0")
+
+
+def pending_state(root: Path, source: Path, target: Path) -> bytes | None:
+    """Compare the restored state before staging either mutable file."""
+    local = source.read_bytes()
+    ledger = target.read_bytes() if target.exists() else None
+    if local == ledger:
+        return None
+    marker = root / ".watch-state-base"
+    if not marker.exists():
+        if ledger is not None or (root / ".batch-state-base").exists():
+            raise RuntimeError("missing state.json restore point; retry from a fresh restore")
+        return local  # Standalone writer without workflow restore.
+    raw = marker.read_bytes()
+    if raw != b"0" and not raw.startswith(b"1"):
+        raise RuntimeError("invalid state.json restore point")
+    base = None if raw == b"0" else raw[1:]
+    if local == base:
+        return None
+    if ledger != base:
+        raise RuntimeError("state.json changed in both the runner and ledger; retry from a fresh restore")
+    return local
+
+
 def stage_batch_state(root: Path, dst: Path, *, required: bool = False) -> None:
     """Stage the edit since restore, never an unchanged snapshot over a newer ledger."""
     source = root / "bot/batch-state.json"

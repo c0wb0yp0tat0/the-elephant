@@ -407,9 +407,11 @@ def sync_ledger_artifacts(root: Path, dst: Path, state_path: Path | None = None,
     src = root / "bot"
     dst.mkdir(parents=True, exist_ok=True)
     chosen = state_path if state_path is not None else src / "state.json"
+    target = dst / "state.json"
+    pending = operations.pending_state(root, chosen, target) if required or chosen.exists() else None
     operations.stage_batch_state(root, dst, required=required)
-    if required or chosen.exists():
-        (dst / "state.json").write_bytes(chosen.read_bytes())  # the state this run actually selected, not the default path
+    if pending is not None:
+        target.write_bytes(pending)
 
     for sub in ("receipts", "outbox", "reports", "batches"):
         sub_src = src / sub
@@ -516,7 +518,12 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
                         return True
                     if (dst / "state.json").exists():
                         chosen.parent.mkdir(parents=True, exist_ok=True)
-                        chosen.write_bytes((dst / "state.json").read_bytes())
+                        restored_state = (dst / "state.json").read_bytes()
+                        chosen.write_bytes(restored_state)
+                        (root / ".watch-state-base").write_bytes(b"1" + restored_state)
+                    elif (root / ".watch-state-base").exists() and chosen.exists():
+                        # Do not delete a caller-selected file or revive deleted state.
+                        raise RuntimeError("ledger state disappeared; retry from a fresh restore")
                     batch = dst / "batch-state.json"
                     base = root / ".batch-state-base"
                     if batch.exists() or base.exists():
@@ -1163,8 +1170,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.durable_ops_state:
         try:
             operations.capture_cli_batch_base(ROOT)
+            operations.capture_cli_state_base(ROOT, args.state)
         except (OSError, RuntimeError) as exc:
-            print(f"[ops-state] cannot establish batch restore point: {exc}", file=sys.stderr)
+            print(f"[ops-state] cannot establish restore point: {exc}", file=sys.stderr)
             return 4
 
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).date().isoformat()
@@ -1357,9 +1365,11 @@ def main(argv: list[str] | None = None) -> int:
             meta = f"\n\n{digest_marker(key)}\n" + (f"<!-- backlog-watch-changes:{','.join(fingerprints)} -->\n" if fingerprints else "") + (f"{events_marker(event_ids)}\n" if event_ids else "")
             marked = fit_for_github(body, report_path, len(meta)) + meta
             truncated = len(body) + len(meta) > _GITHUB_BODY_LIMIT
-            if truncated and args.durable_ops_state and not _commit_ops_state(state_path=args.state):
+            if truncated and args.durable_ops_state and (
+                not _commit_ops_state(state_path=args.state) or load_state(args.state) != state_before
+            ):
                 # The post would name a report that exists only on this runner; publish nothing and retry whole.
-                print("[ops-state] report not durable; not posting a truncated digest", file=sys.stderr)
+                print("[ops-state] report not durable or state advanced; not posting a truncated digest", file=sys.stderr)
                 return 4
             if state.get("issue_number") is None:
                 state["issue_number"] = find_watch_issue()

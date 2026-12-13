@@ -47,6 +47,7 @@ conversions/54572-fuzzy-guard/conversion-54572-ledger.db
 bot/state.json
 bot/batch-state.json
 /.batch-state-base
+/.watch-state-base
 bot/outbox/
 bot/receipts/
 bot/reports/

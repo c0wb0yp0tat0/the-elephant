@@ -81,17 +81,25 @@ def test_accepted_post_failed_commit_then_cold_retry(tmp_path, monkeypatch, comm
 @pytest.mark.parametrize("writer", ["workflow", "watcher"])
 @pytest.mark.parametrize("local_edit", [False, True])
 def test_sync_after_ledger_checkout_advanced(tmp_path, writer, local_edit):
+    for path in (BATCH, "bot/state.json"):
+        case = tmp_path / Path(path).stem
+        case.mkdir()
+        _exercise_advance(case, writer, local_edit, path)
+
+
+def _exercise_advance(tmp_path, writer, local_edit, path):
     origin, seed = _ops_fixture(tmp_path)
     assert bw._commit_ops_state(seed)
     root = fresh(origin, tmp_path / "runner")
     step(root, "Sync ledger artifacts")  # first pass, before another writer advances the branch
-    newer = {"batches": {"9": {"packets": [54572]}}}
-    bw.write_json(seed / BATCH, newer)
+    newer = {"batches": {"9": {"packets": [54572]}}} if path == BATCH else {"seen_event_ids": ["1", "2"]}
+    bw.write_json(seed / path, newer)
     assert bw._commit_ops_state(seed)
     # A pull/rebase advanced the ledger checkout after restore, not the workspace.
     _git(root / "_ops_state", "pull", "--rebase", "origin", "ops-state")
     if local_edit:
-        bw.write_json(root / BATCH, {"processed": {"12": {"status": "approved"}}})
+        edit = {"processed": {"12": {"status": "approved"}}} if path == BATCH else {"seen_event_ids": ["1", "3"]}
+        bw.write_json(root / path, edit)
     if writer == "watcher":
         success = bw._commit_ops_state(root, retries=1)
     else:
@@ -100,7 +108,7 @@ def test_sync_after_ledger_checkout_advanced(tmp_path, writer, local_edit):
         if success:
             step(root, "Commit ledger to ops-state")
     assert success == (not local_edit)  # preserve untouched remote or fail on divergent edits
-    assert json.loads(_bare(origin, "show", f"ops-state:{BATCH}")) == newer
+    assert json.loads(_bare(origin, "show", f"ops-state:{path}")) == newer
 
 
 @pytest.mark.parametrize("case", ["logs", "empty", "skipped", "orphan", "verify-error", "watch-error"])

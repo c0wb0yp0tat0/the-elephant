@@ -157,7 +157,8 @@ jobs:
           for name in ("state.json", "batch-state.json"):
               src = pathlib.Path("_ops_state/bot") / name
               dst = pathlib.Path("bot") / name
-              if src.exists():
+              present = src.exists()
+              if present:
                   restored = src.read_bytes()
                   dst.write_bytes(restored)
               elif name == "batch-state.json":
@@ -167,6 +168,9 @@ jobs:
                   dst.write_bytes(restored)
               if name == "batch-state.json":
                   pathlib.Path(".batch-state-base").write_bytes(restored)
+              else:
+                  # Record absence separately from cached state on a cold start.
+                  pathlib.Path(".watch-state-base").write_bytes(b"1" + restored if present else b"0")
           receipts = pathlib.Path("_ops_state/bot/receipts")
           if receipts.is_dir():
               shutil.copytree(receipts, pathlib.Path("bot/receipts"), dirs_exist_ok=True)
