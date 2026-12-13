@@ -35,7 +35,7 @@ df6d6ecd481bc79f8f93c780706200fe39f6a21b74d871bc006a0258d5d74ab3  requirements.t
 # publish
 eb1b5eeb63f3c8ec8c430b19591c9376c0a4bbde17f575f8887a0375285f5bef  bot/gate_post.py
 551c76daaa5d071a02c1b5939a6a245dd5a89b673ab5e823794c8983c60c13a4  bot/record_digest.py
-d56d0ef11a1098f368e0dd2d1812261a40ce601b83370e60843be5715a069387  bot/test_bot_gate.py
+8134cb2ae2423bbfe7a561a049c2bba7d87cbf214c4ef55dfd968ea25ed462c3  bot/test_bot_gate.py
 # edition
 24a85e84f9cef4d3ee184e4ccf1b38e97910edc6c678be407c69feb41c5099af  .github/workflows/site.yml
 # replay

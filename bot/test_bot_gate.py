@@ -645,8 +645,17 @@ def test_watch_job_stages_verify_logs_for_durable_sync():
             return _unescape(" ".join(words[1:]))
         return " ".join(words[1:])
     def _norm_paths(text):
-        """Idempotent path normalization: quotes out, 2+ slashes to one,
-        POSIX dot segments collapsed, $IFS to a space."""
+        """Idempotent path normalization: comments out (quote-aware), quotes
+        out, 2+ slashes to one, POSIX dot segments collapsed, $IFS to a
+        space."""
+        held = []
+        def _hold(m):
+            held.append(m.group(0))
+            return "\x00%d\x00" % (len(held) - 1)
+        text = _re.sub(r"'[^'\n]*'|\"[^\"\n]*\"", _hold, text)
+        text = _re.sub(r"#[^\n]*", "", text)
+        for i, q in enumerate(held):
+            text = text.replace("\x00%d\x00" % i, q)
         text = text.replace('"', "").replace("'", "")
         for _ in range(4):
             text2 = _re.sub(r"/{2,}", "/", text)
@@ -686,14 +695,24 @@ def test_watch_job_stages_verify_logs_for_durable_sync():
     # The single-implementation property: each staging function appears exactly
     # once across all run steps, in its pinned step — no duplicated call sites.
     def _py_resolve(text):
-        """Normalize python code: quotes and string-concat pluses out,
-        continuations joined, escape sequences decoded, whitespace collapsed,
-        so 'shu'+'til' and 'bot/'+'receipts' resolve to their literals."""
+        """Normalize python code: comments out (quote-aware), quotes and
+        string-concat pluses out, continuations joined, escape sequences
+        decoded, parens collapsed to fixpoint, whitespace collapsed, so
+        'shu'+'til' and 'bot/'+'receipts' resolve to their literals."""
         text = text.replace('"', "").replace("'", "").replace("+", "").replace("\\\n", "")
         text = _re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)), text)
         text = _re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
         text = _re.sub(r"\\U([0-9a-fA-F]{8})", lambda m: chr(int(m.group(1), 16)), text)
         text = _re.sub(r"\\0?([0-7]{1,3})", lambda m: chr(int(m.group(1), 8)), text)
+        while True:
+            collapsed, n = _re.subn(r"\([^()]*\n[^()]*\)", lambda m: m.group(0).replace("\n", ""), text)
+            if n > 0:
+                text = collapsed
+                continue
+            collapsed2, n2 = _re.subn(r"\([^()]*\([^()]*\)", lambda m: m.group(0)[0] + m.group(0)[1:-1].replace("(", "", 1), text)
+            if n2 == 0:
+                break
+            text = collapsed2
         return _re.sub(r"[ \t]+", "", text)
     staging_counts = {}
     for job_name, step_name, step_run in all_run_steps:
@@ -713,7 +732,9 @@ def test_watch_job_stages_verify_logs_for_durable_sync():
     _check_exprs(yaml.safe_dump(doc), "workflow")
     # Non-run-step surfaces pinned: triggers, permissions, concurrency,
     # runners, timeouts, and the with-keys of the action steps.
-    on_triggers = doc.get("on") or doc.get(True)
+    on_a, on_b = doc.get("on"), doc.get(True)
+    assert on_a is None or on_b is None or on_a == on_b, f"on: shadowed: {on_a} vs {on_b}"
+    on_triggers = on_a if on_a is not None else on_b
     assert isinstance(on_triggers, dict) and set(on_triggers.keys()) == {"schedule", "workflow_dispatch"} and on_triggers.get("schedule") == [{"cron": "7,37 * * * *"}], f"workflow triggers drifted: {on_triggers}"
     assert doc.get("permissions") == {}, f"workflow permissions drifted: {doc.get('permissions')}"
     conc = doc.get("concurrency") or {}
@@ -760,9 +781,21 @@ def test_watch_job_stages_verify_logs_for_durable_sync():
             assert resolved_run.count("||") == 1 and "rebase--abort2>/dev/null||true" in resolved_run, f"{job_name}/{step_name} lost its pinned rebase guard"
         else:
             assert "||" not in resolved_run, f"{job_name}/{step_name} has an unguarded ||: {resolved_run[resolved_run.find('||')-40:resolved_run.find('||')+40]}"
-        for line in resolved_run.splitlines():
-            if ";" in line and not _re.search(r";\s*(then\b|do\b|done\b|fi\b|esac\b|elif\b|else\b)", line):
-                assert line.strip() in known_resolved or not _re.search(r";\s*(/|nohup\b|dd\b|echo\b|true\b|:\b|printf\b|exit\b|cat\b|sleep\b|head\b|sh\b|bash\b|env\b|command\b|exec\b)", line), f"{job_name}/{step_name} swallows via ;: {line.strip()[:80]}"
+        for line in step_run.splitlines():
+            if ";" not in line:
+                continue
+            if line.strip() in known_good.get(step_name, []):
+                continue
+            if line.strip() == 'print(f"::warning::Verification instrument {name} {result}; inspect the verify-receipts artifact.")':
+                continue
+            # Quote-aware for every line, not just echo/printf/print: a
+            # semicolon inside a quoted string (shell or inline Python) is
+            # never a statement separator, so strip quoted spans first.
+            check_line = _re.sub(r'"[^"]*"|\'[^\']*\'', "", line)
+            for seg in check_line.split(";")[1:]:
+                seg = seg.strip()
+                if seg and seg not in ("then", "do", "done", "fi", "esac", "elif", "else"):
+                    assert False, f"{job_name}/{step_name} swallows via ;: {line.strip()[:80]}"
         # Swallows: any 2> /dev/null variant (spacing included) is forbidden
         # outside the commit's single rebase-abort cleanup.
         if step_name == "Commit ledger to ops-state (main stays clean)":
@@ -784,10 +817,29 @@ def test_watch_job_stages_verify_logs_for_durable_sync():
         assert "getattr(" not in py_code and "__import__(" not in py_code and "importlib.import_module" not in py_code, f"{job_name}/{step_name} uses dynamic dispatch"
         assert "__builtins__" not in py_code and "vars(" not in py_code, f"{job_name}/{step_name} uses dictionary dispatch"
         assert "subprocess" not in py_code and not _re.search(r"\beval\b", py_code) and "exec(" not in py_code, f"{job_name}/{step_name} executes dynamic code"
-        assert not _re.search(r"os\.system\(|os\.spawn|os\.posix_spawn|os\.exec|pty\.spawn|pty\.fork|compile\(|runpy|ctypes|io\.open\(|codecs\.open\(|builtins\.open\(", py_code), f"{job_name}/{step_name} executes or opens via primitives"
+        assert not _re.search(r"os\.system\(|os\.spawn|os\.posix_spawn|os\.exec|pty\.spawn|pty\.fork|compile\(|runpy|ctypes|io\.open\(|codecs\.open\(|builtins\.open\(|\bposix_spawn\b|\bspawnv\b|from os import", py_code), f"{job_name}/{step_name} executes or opens via primitives"
+        assert not _re.search(r"from os import|\bposix_spawn\b", _re.sub(r"\s+", " ", step_run)), f"{job_name}/{step_name} imports or spawns via os (raw)"
         assert "%" not in py_code, f"{job_name}/{step_name} formats strings (opaque construction)"
+        if step_name == "Summarize verification instruments":
+            pinned_f_lines = {
+                'print(f"::error::Cannot read verification receipts: {error}")',
+                'f"failed (exit {status})" if valid_exit else "unavailable or invalid"',
+                'lines.append(f"- {name}: {result}")',
+                'print(f"::warning::Verification instrument {name} {result}; inspect the verify-receipts artifact.")',
+            }
+            for pl in pinned_f_lines:
+                assert pl in step_run, f"{job_name}/{step_name} lost a pinned f-string line: {pl[:60]}"
+            for line in step_run.splitlines():
+                if _re.search(r'(?i)(?<![a-zA-Z0-9_])(?:fr|rf|f)(["\']|\\)', line):
+                    assert line.strip() in pinned_f_lines, f"{job_name}/{step_name} has an unpinned f-string: {line.strip()[:80]}"
+        else:
+            assert not _re.search(r'(?i)(?<![a-zA-Z0-9_])(?:fr|rf|f)(["\']|\\)', step_run), f"{job_name}/{step_name} uses f-strings (opaque construction)"
         assert not _re.search(r"base64\s*\$?-d|base64\s*\$?--decode|xxd\s*\$?-r|<<<|openssl\s+enc|perl\s+-M|gzip\s+-dc|uudecode|\|\s*(?:/bin/sh|/bin/bash|env\s+sh|xargs\s+sh|sh|bash)\b", _shell_resolve(step_run, env_ctx).replace("${IFS}", " ")), f"{job_name}/{step_name} decodes opaque payloads"
-        assert ".join([" not in py_code and ".join(list([" not in py_code, f"{job_name}/{step_name} constructs names via char lists"
+        assert ".join([" not in py_code and ".join(list([" not in py_code and ".join((" not in py_code and ".format" not in py_code, f"{job_name}/{step_name} constructs names via char lists or format"
+        for _m in _re.finditer(r"\[(\d*):(\d*)(?::\d+)?\]", py_code):
+            _start = _m.group(1) or "0"
+            _end = _m.group(2)
+            assert not (_end and _start == _end), f"{job_name}/{step_name} uses an empty slice"
         assert "unlink(" not in py_code and "os.remove(" not in py_code and "rmdir(" not in py_code and "rglob(" not in py_code and "glob(" not in py_code, f"{job_name}/{step_name} destroys via python primitives"
         arith_stripped = _re.sub(r"\$\(\([^)]*\)\)", "", _shell_resolve(step_run, env_ctx))
         assert "*" not in arith_stripped, f"{job_name}/{step_name} uses glob paths"
@@ -818,13 +870,13 @@ def test_watch_job_stages_verify_logs_for_durable_sync():
                 if "cp -a" in line:
                     assert line.rstrip().endswith('"$HOME/.wasmedge/"') or line.rstrip().endswith("$HOME/.wasmedge/"), f"wasmedge cp -a must end in $HOME/.wasmedge: {line}"
             stripped = step_run.replace("cp -a", "cp-a")
-            assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|$)", stripped), "wasmedge step has a non-install copy command"
+            assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|,|$)", stripped), "wasmedge step has a non-install copy command"
         elif step_name in ("Install verification Python deps", "Install academic-research-kernel"):
             # pip install is a package install, not a file copy.
             stripped = _shell_resolve(step_run, env_ctx).replace("pip install", "pip-install")
             assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|,|$)", stripped), f"{job_name}/{step_name} has a copy command"
         else:
-            assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|$)", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} has a copy command"
+            assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|,|$)", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} has a copy command"
     # The cross-job edge is pinned: the watch job consumes the verify job's
     # artifact only through needs.
     assert doc["jobs"]["watch"].get("needs") in ("verify", ["verify"]), f"watch job needs drifted: {doc['jobs']['watch'].get('needs')}"
@@ -979,7 +1031,7 @@ def test_watch_job_stages_verify_logs_for_durable_sync():
     expected_bundle = "python3 -c \"import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_bundle(pathlib.Path('/tmp/verify-receipts.json'), pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'))\""
     assert bundle_lines[1] == expected_bundle, f"unexpected producer call line: {bundle_lines[1]}"
     assert "2>/dev/null || true" not in bundle_step["run"]
-    assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|$)", bundle_step["run"])
+    assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|,|$)", bundle_step["run"])
     # The sync call line must be exact too: no appended duplicates after it.
     sync_lines = [ln.strip() for ln in sync["run"].splitlines()
                   if ln.strip() and not ln.strip().startswith("#")]
@@ -998,7 +1050,7 @@ def test_watch_job_stages_verify_logs_for_durable_sync():
     expected = "python3 -c \"import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_logs(pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'), pathlib.Path('/tmp/verify-receipts.json'))\""
     assert call == expected, f"unexpected call line: {call}"
     assert "shutil" not in stage["run"]
-    assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|$)", stage["run"])
+    assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|,|$)", stage["run"])
 
 
 def _stage_step_run() -> str:
