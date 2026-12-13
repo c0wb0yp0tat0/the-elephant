@@ -761,8 +761,10 @@ def test_watch_job_stages_verify_logs_for_durable_sync():
         # Swallows: any 2> /dev/null variant (spacing included) is forbidden
         # outside the commit's single rebase-abort cleanup.
         if step_name == "Commit ledger to ops-state (main stays clean)":
-            assert len(_re.findall(r"(?:[12]?>|&>)\s*[^;\n|]*?null", resolved_run)) == 1 and "rebase --abort 2>/dev/null || true" in step_run, f"commit step swallow drifted: {_re.findall(r'(?:[12]?>|&>)\s*[^;\n|]*?null', resolved_run)}"
-            assert len(_re.findall(r"\|\|\s*(?:true|:|echo|printf|exit\s*0|sh\s*-c|bash\s*-c|xargs|env\s+true|env\s+-i\s+true|/bin/true|/usr/bin/true|command\s+true|exec\s+true)", _shell_resolve(step_run, env_ctx), _re.IGNORECASE)) == 1, f"commit step has more than the rebase-abort || true: {_re.findall(r'\|\|\s*(?:true|:|echo|printf|exit\s*0|sh\s*-c|bash\s*-c|xargs|env\s+true|env\s+-i\s+true|/bin/true|/usr/bin/true|command\s+true|exec\s+true)', _shell_resolve(step_run, env_ctx), _re.IGNORECASE)}"
+            null_redirects = _re.findall(r"(?:[12]?>|&>)\s*[^;\n|]*?null", resolved_run)
+            assert len(null_redirects) == 1 and "rebase --abort 2>/dev/null || true" in step_run, f"commit step swallow drifted: {null_redirects}"
+            ignored_failures = _re.findall(r"\|\|\s*(?:true|:|echo|printf|exit\s*0|sh\s*-c|bash\s*-c|xargs|env\s+true|env\s+-i\s+true|/bin/true|/usr/bin/true|command\s+true|exec\s+true)", _shell_resolve(step_run, env_ctx), _re.IGNORECASE)
+            assert len(ignored_failures) == 1, f"commit step has more than the rebase-abort || true: {ignored_failures}"
         else:
             assert not _re.search(r"(?:[12]?>|&>)\s*[^;\n|]*?null", resolved_run), f"{job_name}/{step_name} has a swallowed command"
             assert not _re.search(r"\|\|\s*(?:true|:|echo|printf|exit\s*0|sh\s*-c|bash\s*-c|xargs|env\s+true|env\s+-i\s+true|/bin/true|/usr/bin/true|command\s+true|exec\s+true)", _shell_resolve(step_run, env_ctx), _re.IGNORECASE), f"{job_name}/{step_name} has a general || true"
