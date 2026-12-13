@@ -24,7 +24,12 @@ import gate_post  # noqa: E402
 import operations  # noqa: E402
 
 
-pytestmark = pytest.mark.usefixtures("gate_process_env")
+@pytest.fixture(autouse=True)
+def gate_process_env(monkeypatch, tmp_path_factory):
+    # Keep real Git hooks and subprocess output independent of user settings.
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path_factory.getbasetemp() / "empty.gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("PYTHONIOENCODING", "utf-8")
 
 
 def _executable(path, text):
@@ -33,7 +38,7 @@ def _executable(path, text):
     path.chmod(0o755)
 
 
-def _workflow(script, *, cwd, env=None, stubs=None, **kwargs):
+def _workflow(script, *, cwd, env=None, stubs=None, check=False):
     # Actions runs a script file. Do not pass multiline shell source through
     # Windows command-line quoting, or inject native paths into that source.
     env = {**os.environ, **(env or {})}
@@ -49,7 +54,7 @@ def _workflow(script, *, cwd, env=None, stubs=None, **kwargs):
         step = Path(temp) / "step.sh"
         step.write_bytes(script.encode("utf-8"))
         shell = env["GIT_BASH_EXE"] if os.name == "nt" else "bash"
-        return subprocess.run([shell, "-e", step.as_posix()], cwd=cwd, env=env, **kwargs)
+        return subprocess.run([shell, "-e", step.as_posix()], cwd=cwd, env=env, check=check, capture_output=True, text=True)
 
 
 def _run_main(args):
@@ -1014,7 +1019,7 @@ def _run_staging(script, workspace, bundle, receipts_file):
     # Do not interpolate the runner's native temp path into quoted Python source.
     for name, path in (("verify-bundle", bundle), ("verify-receipts.json", receipts_file)):
         script = script.replace("/tmp/" + name, Path(os.path.relpath(path, workspace)).as_posix())
-    return _workflow(script, cwd=workspace, capture_output=True, text=True)
+    return _workflow(script, cwd=workspace)
 
 
 def test_stage_step_cleans_stale_logs_when_bundle_has_none(tmp_path):
@@ -1156,7 +1161,7 @@ def test_sync_prunes_stale_ledger_logs(tmp_path):
     doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
     steps = doc["jobs"]["watch"]["steps"]
     sync = next(s for s in steps if s.get("name") == "Sync ledger artifacts into the ops-state checkout")
-    out = _workflow(sync["run"], cwd=workspace, capture_output=True, text=True)
+    out = _workflow(sync["run"], cwd=workspace)
     assert out.returncode == 0, out.stderr
     # Commit and push, then inspect the pushed tip's log set.
     _gitx("-C", str(ops), "add", "-A", cwd=tmp_path)
@@ -1299,9 +1304,9 @@ def test_workflow_commit_step_stages_deletions_to_pushed_tip(tmp_path):
     steps = doc["jobs"]["watch"]["steps"]
     sync = next(s for s in steps if s.get("name") == "Sync ledger artifacts into the ops-state checkout")
     commit = next(s for s in steps if s.get("name") == "Commit ledger to ops-state (main stays clean)")
-    out = _workflow(sync["run"], cwd=workspace, capture_output=True, text=True)
+    out = _workflow(sync["run"], cwd=workspace)
     assert out.returncode == 0, out.stderr
-    out = _workflow(commit["run"], cwd=workspace, capture_output=True, text=True)
+    out = _workflow(commit["run"], cwd=workspace)
     assert out.returncode == 0, out.stderr
     tip = _gitx("ls-tree", "-r", "--name-only", "origin/ops-state", "--", "bot/receipts", cwd=ops)
     tip_logs = sorted(p.split("/")[-1] for p in tip.stdout.splitlines() if p.endswith(".log"))
@@ -1640,8 +1645,7 @@ def test_packet_cold_runner_recovers_with_real_ledger_remote(monkeypatch, tmp_pa
         assert result == 0
         _workflow(script("Sync ledger artifacts"), cwd=directory, check=True,
                        env={"PYTHONPATH": str(Path(operations.__file__).parent)})
-        _workflow(script("Commit ledger to ops-state"), cwd=directory, check=True,
-                       capture_output=True)
+        _workflow(script("Commit ledger to ops-state"), cwd=directory, check=True)
 
     with pytest.raises(RuntimeError, match="runner lost"):
         runner("interrupted")
@@ -2635,7 +2639,7 @@ def test_site_workflow_stops_before_tip_when_render_fails(tmp_path):
         for name, body in (("python3", 'case "$*" in *render_site.py*) echo ran > renderer-ran; exit 3;; esac; exit 0'), ("pip", "exit 0")):
             _executable(stubs / name, "#!/bin/sh\n" + body + "\n")
         script = re.sub(r"\$\{\{[^}]*\}\}", "key", run)
-        done = _workflow(script, cwd=work, stubs=stubs, capture_output=True, text=True)
+        done = _workflow(script, cwd=work, stubs=stubs)
         assert (work / "renderer-ran").is_file()  # the failure came from the renderer, not an earlier command
         assert done.returncode == 3
         assert not (work / "_site" / "tip.txt").exists()
@@ -2862,7 +2866,9 @@ def test_verify_job_installs_every_module_its_test_run_imports():
     dependencies = (Path(__file__).resolve().parents[1] / "requirements.txt").read_text(encoding="utf-8")
     packages = {re.split(r"[<>=!~;\s]", line.strip())[0].lower() for line in dependencies.splitlines()
                 if line.strip() and not line.lstrip().startswith("#")}
-    assert {"pytest", "markdown", "bleach", "pyyaml", "academic-research-kernel"} <= packages
+    assert {"pytest", "markdown", "bleach", "pyyaml"} <= packages
+    if (Path(__file__).resolve().parents[1] / "kernel/ark.py").exists():
+        assert "academic-research-kernel" in packages
 
 
 def test_main_posts_once_even_when_the_state_commit_is_lost(monkeypatch, tmp_path):
@@ -3515,8 +3521,7 @@ def test_durable_commit_refreshes_a_concurrently_updated_batch_before_later_sync
     steps = workflow["jobs"]["watch"]["steps"]
     for name in ("Sync ledger artifacts into the ops-state checkout", "Commit ledger to ops-state (main stays clean)"):
         script = next(step["run"] for step in steps if step.get("name") == name)
-        _workflow(script, cwd=root, check=True, capture_output=True, text=True,
-                       env={"PYTHONPATH": str(Path(operations.__file__).parent)})
+        _workflow(script, cwd=root, check=True, env={"PYTHONPATH": str(Path(operations.__file__).parent)})
     assert _bare(origin, "show", "ops-state:bot/batch-state.json") == newer.strip()
 
 
@@ -3723,7 +3728,7 @@ def test_workflow_sync_reconciles_remote_receipts_and_commit_retries_rebase_fail
     stubs = tmp_path / "bin"
     stubs.mkdir()
     _executable(stubs / "sleep", "#!/bin/sh\nexit 0\n")
-    proc = _workflow(commit_script, cwd=root, stubs=stubs, capture_output=True, text=True)
+    proc = _workflow(commit_script, cwd=root, stubs=stubs)
     assert proc.returncode != 0
     assert "retrying after rebase" in proc.stderr
     assert "failed after 3" in proc.stderr
@@ -4061,7 +4066,7 @@ def _site_gate(tmp_path, event, key, live, curl_rc=0):
     gh_out.write_text("", encoding="utf-8")
     env = {"FAKE_LIVE": live, "CURL_RC": str(curl_rc), "GITHUB_OUTPUT": gh_out.name, "RUNNER_TEMP": ".", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1",
            "GITHUB_REPOSITORY": "alice/the-elephant", "GITHUB_REPOSITORY_OWNER": "alice"}
-    _workflow(run, cwd=tmp_path, stubs=bin_dir, env=env, check=True, capture_output=True)
+    _workflow(run, cwd=tmp_path, stubs=bin_dir, env=env, check=True)
     assert (tmp_path / "urls").is_file()
     return gh_out.read_text(encoding="utf-8").strip()
 
@@ -4198,7 +4203,7 @@ def test_deploy_skips_a_superseded_build_and_rejects_bad_lookups(tmp_path):
         out.write_text("")
         env = {"GITHUB_OUTPUT": out.name, "GITHUB_REPOSITORY": "o/r", "GITHUB_REF_NAME": ref,
                "BUILT_OPS": built_ops, "BUILT_SHA": built_main, "DEFAULT": "main", "FAKE_OPS": ops, "FAKE_MAIN": main}
-        result = _workflow(fresh["run"], cwd=tmp_path, stubs=tmp_path, env=env, capture_output=True, text=True)
+        result = _workflow(fresh["run"], cwd=tmp_path, stubs=tmp_path, env=env)
         return result.returncode, out.read_text().strip()
 
     assert run(built_ops, built_main) == (0, "fresh=true")
@@ -4239,7 +4244,7 @@ def test_ci_surfaces_failed_and_missing_instruments_without_blocking(tmp_path):
     def run(values):
         receipts.write_text(json.dumps(values), encoding="utf-8")
         summary.write_text("", encoding="utf-8")
-        result = _workflow(step["run"], cwd=tmp_path, env=env, capture_output=True, text=True)
+        result = _workflow(step["run"], cwd=tmp_path, env=env)
         assert result.returncode == 0
         return result.stdout, summary.read_text(encoding="utf-8")
 
@@ -4253,11 +4258,11 @@ def test_ci_surfaces_failed_and_missing_instruments_without_blocking(tmp_path):
     output, _ = run({**green, "proto": {"exit": False}})
     assert "::warning" in output and "proto" in output
     receipts.unlink()
-    result = _workflow(step["run"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    result = _workflow(step["run"], cwd=tmp_path, env=env)
     assert result.returncode != 0 and "::error::" in result.stdout
     assert all(name in result.stdout for name in green)
     receipts.write_text("{", encoding="utf-8")
-    result = _workflow(step["run"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    result = _workflow(step["run"], cwd=tmp_path, env=env)
     assert result.returncode != 0 and "::error::" in result.stdout
 
 
@@ -4310,9 +4315,9 @@ def test_freshness_is_checked_after_live_tip_probe(tmp_path):
            "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REPOSITORY": "alice/the-elephant",
            "GITHUB_REPOSITORY_OWNER": "alice", "BUILT_OPS": ops, "BUILT_SHA": main, "DEFAULT": "main"}
     gate_script = steps[gate]["run"].replace("${{ github.event_name }}", "push").replace("${{ needs.build.outputs.key }}", "site-key")
-    _workflow(gate_script, cwd=tmp_path, stubs=tmp_path, env=env, check=True, capture_output=True)
+    _workflow(gate_script, cwd=tmp_path, stubs=tmp_path, env=env, check=True)
     assert tip.read_text() == newer
-    _workflow(steps[fresh]["run"], cwd=tmp_path, stubs=tmp_path, env=env, check=True, capture_output=True)
+    _workflow(steps[fresh]["run"], cwd=tmp_path, stubs=tmp_path, env=env, check=True)
     assert output.read_text().splitlines() == ["deploy=true", "fresh=false"]
 
 
@@ -4327,7 +4332,7 @@ def test_freshness_lookup_failure_never_authorizes_a_stale_deployment(tmp_path):
     out.write_text("", encoding="utf-8")
     env = {"GITHUB_OUTPUT": out.name, "GITHUB_REPOSITORY": "o/r",
            "GITHUB_REF_NAME": "main", "BUILT_OPS": "o1", "BUILT_SHA": "m1", "DEFAULT": "main"}
-    result = _workflow(fresh["run"], cwd=tmp_path, stubs=tmp_path, env=env, capture_output=True, text=True)
+    result = _workflow(fresh["run"], cwd=tmp_path, stubs=tmp_path, env=env)
     assert result.returncode != 0
     assert "fresh=true" not in out.read_text(encoding="utf-8")
 
