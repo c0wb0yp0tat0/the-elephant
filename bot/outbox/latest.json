@@ -2,73 +2,19 @@
   "baseline": false,
   "changes": [
     {
-      "number": 168480,
+      "number": 168961,
       "state": "open",
-      "title": "plugin-catalog/hindsight.yaml pins a plugin commit whose default OpenAI model (gpt-5-nano) is retired; new installs silently lose all memory saves",
-      "type": "new"
-    },
-    {
-      "number": 168515,
-      "state": "open",
-      "title": "[Bug]: Gateway /context displays the session model but looks up its window on the default provider when no agent is resident",
-      "type": "new"
-    },
-    {
-      "number": 168519,
-      "state": "open",
-      "title": "[Bug]: Desktop drops a settled reply at turn completion when a mid-turn compaction renumbered its row (guard checks only rowId <= page max)",
-      "type": "new"
-    },
-    {
-      "number": 168523,
-      "state": "open",
-      "title": "[Bug]: compression silently skipped when SessionDB lacks the cooldown raw-row reader",
-      "type": "new"
-    },
-    {
-      "number": 168545,
-      "state": "open",
-      "title": "[Bug]: fact_store tool-call arguments arrive as well-formed JSON missing the required `content` field (provider-dependent; suggest partial-argument detection)",
-      "type": "new"
-    },
-    {
-      "number": 168600,
-      "state": "open",
-      "title": "[Bug]: The 300 s ws-orphan reap releases a desktop/webapp chat's agent before the cache-edge scan can see it \u2014 edge compaction never runs",
-      "type": "new"
-    },
-    {
-      "number": 168661,
-      "state": "open",
-      "title": "Desktop chat pane: messages render reverse-chronological and recent turns vanish after context compression",
-      "type": "new"
-    },
-    {
-      "number": 168827,
-      "state": "open",
-      "title": "Desktop webapp: preview.act stranded after compression rotates the runtime session id (mirror of #121609, window.read only)",
-      "type": "new"
-    },
-    {
-      "number": 168841,
-      "state": "open",
-      "title": "[Feature]: Persistent agents within one profile, with per-agent models and scoped memory",
-      "type": "new"
-    },
-    {
-      "number": 168855,
-      "state": "open",
-      "title": "--ignore-rules` does not skip memory: default toolset re-enables MEMORY.md/USER.md injection (privacy)",
+      "title": "fix(cron): make prompt regex dependency explicit",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-12T20:18:17Z",
-  "item_count": 130,
+  "generated_at": "2026-12-13T08:48:25Z",
+  "item_count": 131,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.10s"
+      "signal": "33 passed in 0.06s"
     },
     "read-restore": {
       "exit": 0,
@@ -79,7 +25,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 71,
-  "sha256": "4aa44843ac918b8663d52e35f02bc3dd0a33a8280165c9f04a4995ee3ed8bf39",
+  "search_count": 72,
+  "sha256": "27dd4793318302f553e89e239e43e17c1997193a8ccf00e19f132682da779581",
   "tracked_count": 10
 }
