@@ -65,6 +65,12 @@ def test_site_checks_the_exact_ledger_before_upload():
     assert 'render_site.py --ledger _ops_state' in steps[render]['run']
     assert any(s.get('with',{}).get('fetch-depth')==0 for s in steps[:verify])
 
+    # The preview must render the checked tip too, even after the first edition.
+    job = yaml.safe_load((Path(__file__).resolve().parents[1]/'.github/workflows/edition.yml').read_bytes())
+    script, = [s['run'] for s in job['jobs']['ledger']['steps'] if 'checks.delivery' in s.get('run', '')]
+    assert 'render_site.py --ledger "$RUNNER_TEMP/ledger-tip"' in script
+    assert 'kernel/exports.py "$ledger" --build-edition' in script
+
 
 @pytest.mark.parametrize('fault', ['none', 'historical', 'tip-pair', 'tip-bundle'])
 def test_delivery_checks_both_snapshots(tmp_path, monkeypatch, fault):

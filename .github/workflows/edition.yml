@@ -25,7 +25,7 @@ jobs:
           git fetch --no-tags origin refs/heads/ops-state
           python -m checks.delivery FETCH_HEAD "$RUNNER_TEMP"
           ledger="$RUNNER_TEMP/ledger"
-          python render_site.py --ledger "$ledger" --out "$RUNNER_TEMP/site"
+          python render_site.py --ledger "$RUNNER_TEMP/ledger-tip" --out "$RUNNER_TEMP/site"
           test -s "$RUNNER_TEMP/site/index.html"
           python kernel/exports.py "$ledger" --build-edition
           (cd "$ledger/archive" && sha256sum -c ark-3.1.0-edition-1.sha256.txt)
