@@ -22,7 +22,7 @@ def step(root, prefix, *, job="watch", check=True):
     steps = yaml.safe_load((ENGINE / ".github/workflows/backlog-watch.yml").read_text())["jobs"][job]["steps"]
     script = next(s["run"] for s in steps if s.get("name", "").startswith(prefix))
     script = script.replace("/tmp/verify-", "./job-tmp/verify-")
-    return _workflow(script, cwd=root, capture_output=True, text=True,
+    return _workflow(script, cwd=root,
                      env=dict(os.environ, PYTHONPATH=str(ENGINE / "bot")), check=check)
 
 
