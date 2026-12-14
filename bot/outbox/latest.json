@@ -2,19 +2,85 @@
   "baseline": false,
   "changes": [
     {
-      "number": 168961,
+      "number": 168901,
       "state": "open",
-      "title": "fix(cron): make prompt regex dependency explicit",
+      "title": "[Bug]: machinery-turn replies that open with [SILENT] are delivered; a degenerate [SILENT]buffer run is replayed until the stream dies",
+      "type": "new"
+    },
+    {
+      "number": 169167,
+      "state": "open",
+      "title": "[Bug]: claude-fable-5-2 instant first-turn cyber refusals on benign prompts (Dec 12 onset, memory-cluster correlated)",
+      "type": "new"
+    },
+    {
+      "number": 169173,
+      "state": "open",
+      "title": "[Compression] Cumulative compaction carriers all fold into the absorbed head row's display_order group \u2014 oldest-first display reads project the last carrier first and hide the original question",
+      "type": "new"
+    },
+    {
+      "number": 169218,
+      "state": "open",
+      "title": "[Bug]: Compressed chats expose physical tip ids \u2014 canonical clients get \"invalid session snapshot\"",
+      "type": "new"
+    },
+    {
+      "number": 169236,
+      "state": "open",
+      "title": "Memory sync re-redacts the whole transcript every turn, holding the GIL for seconds on long sessions",
+      "type": "new"
+    },
+    {
+      "number": 169242,
+      "state": "open",
+      "title": "kanban: worker context truncates long task bodies without pointing to kanban_show for the full text",
+      "type": "new"
+    },
+    {
+      "number": 169295,
+      "state": "open",
+      "title": "[Bug]: Kanban memory hooks flatten operator-authored card text into the dispatcher prompt",
+      "type": "new"
+    },
+    {
+      "number": 169342,
+      "state": "open",
+      "title": "Fixture text becomes durable user memory: an invented medication survived 8 months, 4 stores and 5 models",
+      "type": "new"
+    },
+    {
+      "number": 169351,
+      "state": "open",
+      "title": "Desktop live voice re-speaks earlier answers after an in-place context compaction during a call",
+      "type": "new"
+    },
+    {
+      "number": 169395,
+      "state": "open",
+      "title": "Missing context-length pin is silent: probe re-runs every turn, the user is never told to pin it, and real usage is never used to learn a floor",
+      "type": "new"
+    },
+    {
+      "number": 169434,
+      "state": "open",
+      "title": "Compaction re-states user turns into the session store as duplicate rows (image-carrying messages; #131104 fixes incomplete)",
+      "type": "new"
+    },
+    {
+      "number": 169436,
+      "state": "open",
+      "title": "[Bug]: Ollama /api/show parser ignores serving_context_length and fails on scientific-notation num_ctx (e.g. 1.048576e+06)",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-13T08:48:25Z",
-  "item_count": 131,
+  "generated_at": "2026-12-14T00:19:58Z",
+  "item_count": 143,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.06s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -25,7 +91,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 72,
-  "sha256": "27dd4793318302f553e89e239e43e17c1997193a8ccf00e19f132682da779581",
+  "search_count": 84,
+  "sha256": "31685bb5b8ecc4376878ca7844956fa0a2db5e44c3b57b6e579989641ef648df",
   "tracked_count": 10
 }
