@@ -52,9 +52,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install -q pytest pyyaml ruamel.yaml markdown bleach
-          python -m pip install -q --no-deps academic-research-kernel==3.1.0 jsonschema
-          python -m pip install -q jsonschema
+          python -m pip install -q -r requirements.txt --only-binary=:all:
+          python -m pip check
           python -I checks/full_suite.py
   test:
     if: always()
