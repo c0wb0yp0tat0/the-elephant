@@ -2,43 +2,69 @@
   "baseline": false,
   "changes": [
     {
-      "number": 169545,
+      "number": 169875,
       "state": "open",
-      "title": "[Feature]: Allow background_review.defer on custom/LAN local servers + configurable idle wait time)",
+      "title": "Iterative compaction summary snowballs: previous summary re-injected up to 160K chars with \"PRESERVE all\", no output telemetry, and the first user message is cut to 4K",
       "type": "new"
     },
     {
-      "number": 169568,
+      "number": 169987,
       "state": "open",
-      "title": "[Bug]: Messaging gateway bypasses the compaction queue guard in steer mode",
+      "title": "Human messages queue behind bot chatter: need a priority/interrupt lane for busy or compressing sessions",
       "type": "new"
     },
     {
-      "number": 169585,
+      "number": 170071,
       "state": "open",
-      "title": "[Feature]: Public storage API for a bounded cross-session, cross-source recent-message read",
+      "title": "[Bug]: /compress on a resident gateway session ignores a context-engine plugin whose engine subclasses ContextCompressor",
       "type": "new"
     },
     {
-      "number": 169609,
+      "number": 170084,
       "state": "open",
-      "title": "Gateway-injected machine messages still delivered as role=user (residual of #52694): background completions, compaction restatement, duplicate rows",
+      "title": "[Bug]: A dispatched turn's memory query is the whole envelope, so a provider with a query cap returns no recall",
       "type": "new"
     },
     {
-      "number": 169804,
+      "number": 170107,
       "state": "open",
-      "title": "Memory provider bank selection (per-repo .hindsight/config.toml) dead in desktop/gateway sessions: provider initializes before session workdir binds",
+      "title": "[Bug]: Slack [Thread context] re-injects own assistant replies after every user message and leaves inline <@U...> user mentions as raw IDs",
       "type": "new"
+    },
+    {
+      "number": 170111,
+      "state": "open",
+      "title": "[Bug]: memory tool patch ops fail under strict tool-call modes \u2014 schema marks content optional, validator requires it",
+      "type": "new"
+    },
+    {
+      "number": 170303,
+      "state": "open",
+      "title": "[Bug]: Desktop \u2014 transcript hydration/pagination drops text on >120-row turns, compacted sessions (id vs display_order inversion), and memory-window eviction wiping cursorBacked/nextCursor",
+      "type": "new"
+    },
+    {
+      "at": "2026-12-15T11:46:23Z",
+      "number": 164568,
+      "type": "updated"
+    },
+    {
+      "action": "created",
+      "event": "pr-review",
+      "event_id": "23533854320",
+      "number": 164568,
+      "title": "",
+      "type": "activity",
+      "user": "teknium1"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-14T14:39:14Z",
-  "item_count": 148,
+  "generated_at": "2026-12-15T11:46:50Z",
+  "item_count": 155,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.08s"
+      "signal": "33 passed in 0.07s"
     },
     "read-restore": {
       "exit": 0,
@@ -49,7 +75,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 89,
-  "sha256": "0efbd0ebfff9f3e9c5e66a17c42146dc532ea3647df8bcf057f03f8fc65c74b4",
+  "search_count": 95,
+  "sha256": "a1e416493776ae48f014b12f2e47edab7772b60ee130e90aab1db040aa9a39c4",
   "tracked_count": 10
 }
