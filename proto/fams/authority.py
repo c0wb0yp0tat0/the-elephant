@@ -65,8 +65,18 @@ class Tombstones:
         ).fetchall()
 
     def revoked_in(self, db, ref):
+        return self._revoked(db, ref, None)
+
+    def revoked_with_snapshot(self, db, ref, tombs):
+        # Existing overrides own their own policy and may not accept a snapshot.
+        if type(self).revoked_in is not Tombstones.revoked_in:
+            return self.revoked_in(db, ref)
+        return self._revoked(db, ref, tombs)
+
+    def _revoked(self, db, ref, tombs):
         ancestors = self.ancestors_in(db, ref)
-        tombs = {row["ref"] for row in self.rows()}
+        if tombs is None:
+            tombs = {row["ref"] for row in self.rows()}
         return any(swept or name in tombs for name, swept in ancestors)
 
     def is_revoked(self, ref: str) -> bool:
@@ -97,6 +107,7 @@ def union_revoked(
     *,
     extra_edges: dict | None = None,
     extra_revoked: frozenset = frozenset(),
+    tombs=None,
 ) -> bool:
     """Fixpoint revocation across every authority store plus in-memory edges.
 
@@ -107,7 +118,12 @@ def union_revoked(
     ``extra_edges`` parent link from each newly discovered ancestor. Absent stores
     are skipped without creating files.
     """
-    edges = dict(extra_edges or {})
+    # A single recursive query already covers the whole chain in this store.
+    if len(pairs) == 1 and not extra_edges and not extra_revoked:
+        auth, db = pairs[0]
+        if db is not None:
+            return auth.revoked_with_snapshot(db, ref, tombs)
+    edges = extra_edges or {}
     seen = {ref}
     swept: set[str] = set()
     queue = [ref]
@@ -132,8 +148,6 @@ def union_revoked(
             if name not in seen:
                 seen.add(name)
                 queue.append(name)
-    tombs: set[str] = set()
-    for auth, _ in pairs:
-        if auth.store_exists():
-            tombs |= {row["ref"] for row in auth.rows()}
+    if tombs is None:
+        tombs = {row["ref"] for auth, _ in pairs if auth.store_exists() for row in auth.rows()}
     return any(a in tombs or a in swept or a in extra_revoked for a in seen)

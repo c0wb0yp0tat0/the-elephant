@@ -1,6 +1,7 @@
 """Pre-action failure-origin guard (probe)."""
 from __future__ import annotations
 
+from contextlib import ExitStack, contextmanager
 import threading
 from dataclasses import dataclass, field
 
@@ -35,18 +36,50 @@ class PreActionGuard:
             "revoked_matches_suppressed": 0,
         }
 
-    def _authority_pairs(self) -> list:
-        pairs: dict[str, Tombstones] = {str(self.tombstones.path.resolve()): self.tombstones}
-        if self.derived is not None and self.derived.authority is not None:
-            pairs.setdefault(str(self.derived.authority.path.resolve()), self.derived.authority)
-        return [(pairs[k], None) for k in sorted(pairs)]
+    @contextmanager
+    def revocations(self, *, writing=False):
+        """One lazy view per decision. Lock stores in the same order as admission."""
+        with self._lock, ExitStack() as stack:
+            # Keep reusable connections, not a writer reservation across callbacks.
+            primary = self.tombstones.path.resolve()
+            other = None
+            stores = [self.tombstones]
+            opened = {}
+            stamps, tombs = None, set()
 
-    def _is_revoked(self, ref: str) -> bool:
-        edges: dict = {}
-        mem_revoked: frozenset = frozenset()
-        if self.derived is not None and self.derived.authority is None:
-            edges, mem_revoked = self.derived.standalone_state()
-        return union_revoked(self._authority_pairs(), ref, extra_edges=edges, extra_revoked=mem_revoked)
+            def revoked(ref):
+                nonlocal other, stores, stamps, tombs
+                edges, memory = {}, frozenset()
+                if self.derived is not None:
+                    if self.derived.authority is None:
+                        edges, memory = self.derived.standalone_state()
+                    elif other is not self.derived.authority:
+                        other = self.derived.authority
+                        by_path = {other.path.resolve(): other, primary: self.tombstones}
+                        stores = [by_path[k] for k in sorted(by_path)]
+                pairs = []
+                try:
+                    for a in stores:
+                        db = opened.get(a)
+                        if db is None:
+                            if not writing and not a.store_exists():
+                                continue
+                            db = opened[a] = stack.enter_context(a.transaction())
+                        elif not db.in_transaction:
+                            db.execute("BEGIN IMMEDIATE")
+                        pairs.append((a, db))
+                    # Tombstones are append-only and protected by the same transactions.
+                    current = tuple((a, a.path.stat().st_size if a.path.exists() else None) for a, _ in pairs)
+                    if current != stamps:
+                        tombs = {r["ref"] for a, _ in pairs for r in a.rows()}
+                        stamps = current
+                    return union_revoked(pairs, ref, extra_edges=edges, extra_revoked=memory, tombs=tombs)
+                finally:
+                    if not writing:
+                        for _, db in reversed(pairs):
+                            db.commit()
+
+            yield revoked
 
     def check(
         self,
@@ -55,9 +88,13 @@ class PreActionGuard:
         *,
         _suppressed_out: set[tuple[str | None, str | None]] | None = None,
     ) -> Decision:
+        with self.revocations() as revoked:
+            return self._check(signature, ref, revoked, _suppressed_out)
+
+    def _check(self, signature, ref, revoked, _suppressed_out=None):
         with self._lock:
             self._stats["checks"] += 1
-            if ref and self._is_revoked(ref):
+            if ref and revoked(ref):
                 self._stats["blocks"] += 1
                 return Decision("block", "tombstoned", [])
 
@@ -65,7 +102,7 @@ class PreActionGuard:
 
             def _is_excluded(match: dict) -> bool:
                 match_ref = match.get("ref")
-                if isinstance(match_ref, str) and self._is_revoked(match_ref):
+                if isinstance(match_ref, str) and revoked(match_ref):
                     suppressed_keys.add((match.get("signature"), match_ref))
                     return True
                 return False

@@ -1,0 +1,9 @@
+{
+  "finding": "PERF-REVOCATION-WORK",
+  "source": "proto/fams/authority.py",
+  "also": [
+    "proto/fams/derived.py",
+    "proto/fams/guard.py",
+    "proto/fams/flywheel.py"
+  ]
+}
