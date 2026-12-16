@@ -2,6 +2,7 @@
 import ast
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -40,6 +41,62 @@ def layers():
     return result
 
 
+def python_target(argv):
+    """Return the module or script operand, not options or script arguments."""
+    if not isinstance(argv, (ast.List, ast.Tuple)) or not argv.elts:
+        return
+    exe, *args = argv.elts
+    if ast.unparse(exe) != 'sys.executable':
+        if not isinstance(exe, ast.Constant) or not isinstance(exe.value, str):
+            return
+        if not re.fullmatch(r'python(?:\d+(?:\.\d+)?)?(?:\.exe)?', Path(exe.value).name, re.I):
+            return
+    args = iter(args)
+    for arg in args:
+        flag = arg.value if isinstance(arg, ast.Constant) else None
+        if flag == '-m':
+            module = next(args, None)
+            assert isinstance(module, ast.Constant) and isinstance(module.value, str), 'unresolved module'
+            yield module.value
+            return
+        if flag in ('-c', '-'):
+            return
+        if flag in ('-W', '-X', '--check-hash-based-pycs'):
+            next(args, None)
+        elif flag == '--':
+            yield from script_names(next(args, None))
+            return
+        elif not isinstance(flag, str) or not flag.startswith('-'):
+            yield from script_names(arg)
+            return
+
+
+def script_names(expr):
+    if expr is not None:
+        for node in ast.walk(expr):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith('.py'):
+                yield Path(node.value).stem
+
+
+def command_values(expr, tree, parents):
+    """Check literal argument vectors, including assignments in the calling scope."""
+    if not isinstance(expr, ast.Name):
+        yield expr
+        return
+
+    def scope(node):
+        while node in parents and not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            node = parents[node]
+        return node
+
+    owner = scope(expr)
+    for stmt in ast.walk(tree):
+        if isinstance(stmt, (ast.Assign, ast.AnnAssign)) and scope(stmt) in (tree, owner):
+            bound = stmt.targets if isinstance(stmt, ast.Assign) else [stmt.target]
+            if any(isinstance(t, ast.Name) and t.id == expr.id for t in bound):
+                yield stmt.value
+
+
 def targets(name, source, levels):
     modules = {Path(p).stem: p for p in levels if p.endswith('.py') and not p.endswith('/__init__.py')}
     if name == GUARD + 'plugin.yaml':
@@ -51,27 +108,43 @@ def targets(name, source, levels):
         if 'from pins import' in source:
             yield 'checks/pins.py'
         return
-    for node in ast.walk(ast.parse(source)):
+    tree = ast.parse(source)
+    parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    aliases = {a.asname or a.name: f'{n.module}.{a.name}' for n in ast.walk(tree)
+               if isinstance(n, ast.ImportFrom) and n.module in ('subprocess', 'importlib', 'runpy', 'importlib.util')
+               for a in n.names}
+    aliases.update({a.asname: a.name for n in ast.walk(tree) if isinstance(n, ast.Import)
+                    for a in n.names if a.asname})
+    for node in ast.walk(tree):
         names = []
         if isinstance(node, ast.Import):
             names = [a.name for a in node.names]
         elif isinstance(node, ast.ImportFrom):
             names = [node.module or ''] + [a.name for a in node.names]
         elif isinstance(node, ast.Call):
-            fn = ast.unparse(node.func).split('.')[-1]
+            first, dot, rest = ast.unparse(node.func).partition('.')
+            call = aliases.get(first, first) + dot + rest
+            fn = call.split('.')[-1]
+            kw = {k.arg: k.value for k in node.keywords}
+            arg = node.args[0] if node.args else kw.get('name')
             if fn in ('__import__', 'import_module', 'spec_from_file_location'):
-                assert isinstance(node.args[0], ast.Constant), (name, 'unresolved import')
-                names = [node.args[0].value]
-            if fn == 'run_path':
-                paths = [a.value for a in ast.walk(node.args[0]) if isinstance(a, ast.Constant)
-                         and isinstance(a.value, str) and a.value.endswith('.py')]
-                assert len(paths) == 1 and Path(paths[0]).stem in modules, (name, 'unresolved script')
+                assert isinstance(arg, ast.Constant) and isinstance(arg.value, str), (name, 'unresolved import')
+                names = [arg.value]
+                if fn == 'spec_from_file_location':
+                    names.extend(script_names(node.args[1] if len(node.args) > 1 else kw.get('location')))
+            elif fn == 'run_path':
+                names = list(script_names(arg or kw.get('path_name')))
+                assert len(names) == 1 and names[0] in modules, (name, 'unresolved script')
+            elif call in ('subprocess.run', 'subprocess.Popen', 'subprocess.call',
+                          'subprocess.check_call', 'subprocess.check_output'):
+                argv = node.args[0] if node.args else kw.get('args')
+                for command in command_values(argv, tree, parents):
+                    names.extend(python_target(command))
         elif isinstance(node, ast.Constant) and isinstance(node.value, str):
             value = node.value
             if value.rsplit('/', 1)[-1] in {'run-record.md', 'STRATEGY.md', 'index.html'}:
                 yield 'render_site.py'
-            if value.endswith('.py') or value == 'bot.bundles':
-                names = [value.rsplit('/', 1)[-1].removesuffix('.py')]
+
         for dep in filter(None, names):
             short = dep.split('.')[-1]
             if short in modules:
@@ -91,7 +164,20 @@ def dependencies(levels, read):
 
 
 def test_runtime_layers():
-    dependencies(layers(), lambda p: (ROOT / p).read_text(encoding='utf-8'))
+    levels = layers()
+    dependencies(levels, lambda p: (ROOT / p).read_text(encoding='utf-8'))
+    # A script name in a label or a non-Python command is not an invocation.
+    for example in ('label = "render_site.py"', 'subprocess.run(["echo", "render_site.py"])',
+                    'subprocess.run(["git", "commit", "-m", "bot.gate_post"])'):
+        assert not set(targets('kernel/ark.py', example, levels)), example
+    for example in ('from importlib import import_module as load; load("bot.gate_post")',
+                    'subprocess.run([sys.executable, "-I", "-m", "bot.gate_post"])',
+                    'from subprocess import run as launch; launch(("python3", "-m", "bot.gate_post"))',
+                    'cmd = [sys.executable, "render_site.py"]; subprocess.run(cmd)',
+                    'argv = ("python3", "-m", "bot.gate_post"); subprocess.Popen(args=argv)',
+                    'subprocess.run(["python", "-m", name])'):
+        with pytest.raises(AssertionError):
+            dependencies(levels, lambda p: example if p == 'kernel/ark.py' else '')
 
 
 @pytest.mark.parametrize('snippet', ['from bot import operations', 'import hermes_adapter',
