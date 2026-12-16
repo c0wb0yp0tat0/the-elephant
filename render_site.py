@@ -211,6 +211,12 @@ def render_hub(source: Path, out: Path, revisions: dict) -> None:
         ("bot/receipts/index.html", "Ledger receipts"),
         ("verification/index.html", "Verification records"),
     ) if (out / path).is_file())
+    if ledger:
+        # Link case summaries, not directory listings of the underlying records.
+        for packet in sorted(out.glob("conversions/*/PACKET.html")):
+            if packet.is_file() and not packet.parent.name.startswith("."):
+                href = url_quote(packet.relative_to(out).as_posix())
+                links += f'<li><a href="{href}">Conversion: {html.escape(packet.parent.name)}</a></li>'
     heading = "Public build" if ledger else "Offline preview · revisions unverified"
     body = (f"<aside><strong>{heading}</strong>"
             f"<dl><dt>Engine revision</dt><dd><code>{engine or 'unavailable'}</code></dd>"

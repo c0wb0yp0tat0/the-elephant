@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -34,9 +35,16 @@ def check(root, normal):
             raise RuntimeError("fixture did not render")
         if normal:
             return "Archive" in hub
-        return ("Private repository" not in hub and "ANSWER" not in hub
-                and not (out / "ANSWER.txt.html").exists()
-                and "Historical record" in page and "40/40" not in page)
+        if ("Private repository" in hub or "ANSWER" in hub or (out / "ANSWER.txt.html").exists()
+                or "Historical record" not in page or "40/40" in page):
+            return False
+        # Exercise the public hub with an already rendered summary, without Markdown.
+        packet = out / "conversions/sample/PACKET.html"
+        packet.parent.mkdir(parents=True)
+        packet.write_text("Summary", encoding="utf-8")
+        render_hub = runpy.run_path(str(renderer))["render_hub"]
+        render_hub(ledger / "index.html", out, dict(engine_sha="a" * 40, ledger_sha="b" * 40))
+        return 'href="conversions/sample/PACKET.html"' in (out / "index.html").read_text(encoding="utf-8")
 
 
 if __name__ == "__main__":

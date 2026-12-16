@@ -175,12 +175,20 @@ def test_public_build_keeps_authored_sections_and_live_links(build, monkeypatch)
                 b'<li><a href="missing.html">Moved</a></li>'
                 b'<li><a href="ANSWER.html">Withheld</a> (word-gated)</li></ul></main></html>')
     (ledger / "index.html").write_bytes(original)
+    case = ledger / "conversions" / "sample & case"
+    case.mkdir(parents=True)
+    (case / "PACKET.md").write_text("# Public conversion", encoding="utf-8")
+    (case / "record.json").write_text("{}", encoding="utf-8")
     argv[-1] = commit_fixture(ledger)
     assert site.main() == 0
     home = (out / "index.html").read_text(encoding="utf-8")
     assert "Author title" in home and "Track one" in home and "Historical claim" in home
     assert '<a href="STRATEGY.html">Read strategy</a>' in home and "Moved" in home
     assert not any(s in home for s in ("Private", "Withheld", "word-gated", "ANSWER", "missing.html", "40/40"))
+    assert (out / case.relative_to(ledger) / "PACKET.html").is_file()
+    assert 'href="conversions/sample%20%26%20case/PACKET.html"' in home
+    assert "sample &amp; case" in home and "record.json" not in home
+    assert 'href="conversions/sample%20%26%20case/index.html"' not in home
     assert (ledger / "index.html").read_bytes() == original
     monkeypatch.setattr(sys, "argv", argv + ["--verify-only"])
     assert site.main() == 0
