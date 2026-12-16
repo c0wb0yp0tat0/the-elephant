@@ -170,6 +170,36 @@ def test_batch_unknown_result_waits_for_visibility_and_reuses_timestamp(remote, 
     assert not (tmp_path / "batches/batch-20261203T000000Z.md").exists()
     assert len(writes) == 1
 
+    # An indexed export stays a copy of the preparation, even after a decision
+    # and an upstream edit. It must not run ARK or send another POST.
+    state = batch.load_state()
+    state["processed"]["2"]["status"] = "approved"
+    batch.save_state(state)
+    saved = batch.STATE_PATH.read_bytes()
+    fetch = batch.fetch_issue
+    monkeypatch.setattr(batch, "fetch_issue", lambda n: dict(fetch(n), title="changed upstream"))
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("unexpected ARK registration"))
+    source = tmp_path / "batches"
+    digest = state["batches"]["1000"]["digest_sha256"]
+    names = (f"digest-{digest}.json", "batch-20261201T000000Z.json", "batch-20261201T000000Z.md",
+             "latest.json", "latest.md")
+    expected = {name: (source / name).read_bytes() for name in names}
+    export = tmp_path / "copy"
+    monkeypatch.setattr(sys, "argv", ["batch_prep", "--numbers", "1", "2", "--out", str(export)])
+    assert batch.main() == 0
+    assert {p.name: p.read_bytes() for p in export.glob("*")} == expected
+    for ext in ("md", "json"):
+        (export / f"latest.{ext}").write_bytes(b"newer")
+    assert batch.main() == 0
+    assert all((export / f"latest.{ext}").read_bytes() == b"newer" for ext in ("md", "json"))
+    (export / "batch-20261201T000000Z.md").write_bytes(b"conflict")
+    with pytest.raises(RuntimeError, match="conflicting batch input"):
+        batch.main()
+    monkeypatch.setattr(sys, "argv", ["batch_prep", "--numbers", "1", "2"])
+    assert batch.main() == 0
+    assert not list((batch.ROOT / batch.BATCHES_DIR).glob("latest.*"))
+    assert batch.STATE_PATH.read_bytes() == saved and len(writes) == len(remote) == 1
+
 
 def test_filtered_candidates_do_not_define_batch_identity(remote, tmp_path, monkeypatch):
     batch.save_state({})  # The restore step's empty ledger.

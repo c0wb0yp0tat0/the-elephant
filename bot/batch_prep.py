@@ -438,11 +438,14 @@ def verify_indexed(canonical, saved):
         raise RuntimeError("batch archive does not match the published issue")
     stamp = saved["created_at"].replace(":", "").replace("-", "")
     pair = {"json": raw, "md": render_batch(doc["changes"], saved["created_at"]).encode()}
+    files = {archive.name: raw}
     for suffix, data in pair.items():
         path = canonical / f"batch-{stamp}.{suffix}"
         if path.is_symlink() or not path.is_file() or path.read_bytes() != data:
             raise RuntimeError(f"missing or changed batch archive: {path.name}")
+        files[path.name] = data
     verify_record(archive, sha, doc)
+    return files, pair
 
 
 def main() -> int:
@@ -509,8 +512,16 @@ def main() -> int:
             saved = state.get("batches", {}).get(str(reuse))
             if saved:
                 if "marker" in saved:
-                    verify_indexed(canonical, saved)
+                    originals, pair = verify_indexed(canonical, saved)
                     publication_state.record(ROOT, saved["marker"], author, saved["body_sha256"], str(reuse))
+                    if args.out.resolve() != canonical.resolve():
+                        copies = {args.out / name: data for name, data in originals.items()}
+                        latest = {args.out / f"latest.{ext}": data for ext, data in pair.items()}
+                        # An existing latest pair may belong to a newer batch.
+                        # Only seed a missing pair or complete a matching partial one.
+                        if not all(p.is_file() and not p.is_symlink() for p in latest):
+                            copies.update(latest)
+                        archive_inputs(copies)
                 if any(meta["packets"] != prior_index[no] for no, meta in state["batches"].items()):
                     save_state(state)
                 print(f"[batch issue: reusing #{reuse} from {generated_at}]")

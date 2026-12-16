@@ -57,6 +57,17 @@ def observe(tree, allow):
                 if (f"`{locator}`" not in issues[0]["body"] or not (root / locator).is_file()
                         or (root / locator).read_bytes() != (root / "1/batches/latest.md").read_bytes()):
                     return False
+                # The recorder is doubled in this probe; exercise indexed export
+                # separately from the real ARK verification in the publication test.
+                export = root / "indexed"
+                sys.argv[-1] = str(export)
+                with patch.object(batch, "verify_record", return_value=None):
+                    if batch.main() != 0:
+                        return False
+                source = root / "1/batches"
+                if ({p.name: p.read_bytes() for p in export.glob("*")}
+                        != {p.name: p.read_bytes() for p in source.iterdir()}):
+                    return False
                 # Either file can survive a stopped write. A conflicting retry
                 # must leave the missing companion available to the original.
                 batch.now_utc = lambda: "2026-12-01T00:00:00Z"
