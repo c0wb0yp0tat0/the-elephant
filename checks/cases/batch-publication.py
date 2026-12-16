@@ -68,6 +68,17 @@ def observe(tree, allow):
                 if ({p.name: p.read_bytes() for p in export.glob("*")}
                         != {p.name: p.read_bytes() for p in source.iterdir()}):
                     return False
+                # Two names alone do not prove that the last export completed.
+                torn = export / "latest.md"
+                torn.write_bytes(torn.read_bytes()[:7])
+                try:
+                    with patch.object(batch, "verify_record", return_value=None):
+                        batch.main()
+                except RuntimeError as exc:
+                    if "conflicting batch input" not in str(exc):
+                        return False
+                else:
+                    return False
                 # Either file can survive a stopped write. A conflicting retry
                 # must leave the missing companion available to the original.
                 batch.now_utc = lambda: "2026-12-01T00:00:00Z"

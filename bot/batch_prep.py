@@ -27,6 +27,7 @@ import re
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 try:
     from . import operations, publication_state
@@ -383,16 +384,23 @@ def archive_inputs(files: dict[Path, bytes]) -> None:
         if path.is_symlink() or path.read_bytes() != data:
             raise RuntimeError(f"conflicting batch input: {path.name}")
 
+    missing = {}
     for path, data in files.items():
         if path.exists() or path.is_symlink():
             check(path, data)
-    for path, data in files.items():
+        else:
+            missing[path] = data
+    for path, data in missing.items():
         path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            with path.open("xb") as stream:
-                stream.write(data)
-        except FileExistsError:
-            check(path, data)
+        # Publish only complete bytes, without replacing a concurrent export.
+        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+            staged = Path(tmp) / path.name
+            if staged.write_bytes(data) != len(data):
+                raise OSError(f"short batch write: {path.name}")
+            try:
+                os.link(staged, path)
+            except FileExistsError:
+                check(path, data)
 
 
 def card_path(sha):
@@ -517,9 +525,9 @@ def main() -> int:
                     if args.out.resolve() != canonical.resolve():
                         copies = {args.out / name: data for name, data in originals.items()}
                         latest = {args.out / f"latest.{ext}": data for ext, data in pair.items()}
-                        # An existing latest pair may belong to a newer batch.
-                        # Only seed a missing pair or complete a matching partial one.
-                        if not all(p.is_file() and not p.is_symlink() for p in latest):
+                        # Preserve a different pair; if either half is ours, verify both.
+                        if not all(p.is_file() and not p.is_symlink() and p.read_bytes() != data
+                                   for p, data in latest.items()):
                             copies.update(latest)
                         archive_inputs(copies)
                 if any(meta["packets"] != prior_index[no] for no, meta in state["batches"].items()):

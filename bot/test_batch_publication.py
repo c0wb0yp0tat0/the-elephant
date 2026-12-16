@@ -186,8 +186,24 @@ def test_batch_unknown_result_waits_for_visibility_and_reuses_timestamp(remote, 
     expected = {name: (source / name).read_bytes() for name in names}
     export = tmp_path / "copy"
     monkeypatch.setattr(sys, "argv", ["batch_prep", "--numbers", "1", "2", "--out", str(export)])
+    # A failed write must not leave a short file under the published name.
+    original_open = Path.open
+    def interrupted(path, mode="r", *args, **kwargs):
+        if path.name == "latest.md" and mode in ("wb", "xb"):
+            with original_open(path, mode) as stream:
+                stream.write(expected["latest.md"][:7])
+            raise OSError("interrupted export")
+        return original_open(path, mode, *args, **kwargs)
+    with monkeypatch.context() as m:
+        m.setattr(Path, "open", interrupted)
+        with pytest.raises(OSError, match="interrupted export"):
+            batch.main()
+    assert not (export / "latest.md").exists()
     assert batch.main() == 0
     assert {p.name: p.read_bytes() for p in export.glob("*")} == expected
+    (export / "latest.md").write_bytes(expected["latest.md"][:7])
+    with pytest.raises(RuntimeError, match="conflicting batch input"):
+        batch.main()
     for ext in ("md", "json"):
         (export / f"latest.{ext}").write_bytes(b"newer")
     assert batch.main() == 0
