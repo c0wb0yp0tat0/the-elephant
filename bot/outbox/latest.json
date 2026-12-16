@@ -2,69 +2,103 @@
   "baseline": false,
   "changes": [
     {
-      "number": 169875,
+      "number": 170180,
       "state": "open",
-      "title": "Iterative compaction summary snowballs: previous summary re-injected up to 160K chars with \"PRESERVE all\", no output telemetry, and the first user message is cut to 4K",
+      "title": "[Bug]: Saving a native checkpoint scans inactive message history inside the SQLite write transaction",
       "type": "new"
     },
     {
-      "number": 169987,
+      "number": 170436,
       "state": "open",
-      "title": "Human messages queue behind bot chatter: need a priority/interrupt lane for busy or compressing sessions",
+      "title": "[Bug]: Desktop Bot Chat #2 continuation resolves @mentions but message_agent is missing after compaction",
       "type": "new"
     },
     {
-      "number": 170071,
+      "number": 170499,
       "state": "open",
-      "title": "[Bug]: /compress on a resident gateway session ignores a context-engine plugin whose engine subclasses ContextCompressor",
+      "title": "[Bug]: Auto-compaction completion is never logged; provider client cache-evict retires the connection ~3.5 min into a compaction (silent, unauditable)",
       "type": "new"
     },
     {
-      "number": 170084,
+      "number": 170504,
       "state": "open",
-      "title": "[Bug]: A dispatched turn's memory query is the whole envelope, so a provider with a query cap returns no recall",
+      "title": "[Bug]: Auto-compaction silently stops firing when the session is over threshold; correlated with repeated session-state reloads (orphaned-lease reclaim) desyncing the compression trigger",
       "type": "new"
     },
     {
-      "number": 170107,
+      "number": 170555,
       "state": "open",
-      "title": "[Bug]: Slack [Thread context] re-injects own assistant replies after every user message and leaves inline <@U...> user mentions as raw IDs",
+      "title": "Compression degenerates into a silent no-op loop on long tool-loop chat sessions: last-user anchor starves the window, yield-gate skip resets the no-progress streak, stall breaker never trips (60% of 1,376 attempts over 5.3 days)",
       "type": "new"
     },
     {
-      "number": 170111,
+      "number": 170560,
       "state": "open",
-      "title": "[Bug]: memory tool patch ops fail under strict tool-call modes \u2014 schema marks content optional, validator requires it",
+      "title": "[Bug]: Context overflow recovery still runs model compaction after truncating oversized tool results instead of retrying immediately",
       "type": "new"
     },
     {
-      "number": 170303,
+      "number": 170566,
       "state": "open",
-      "title": "[Bug]: Desktop \u2014 transcript hydration/pagination drops text on >120-row turns, compacted sessions (id vs display_order inversion), and memory-window eviction wiping cursorBacked/nextCursor",
+      "title": "[Bug]: Preflight context-pressure estimation undercounts dense JSON tool results in tool-heavy sessions",
       "type": "new"
     },
     {
-      "at": "2026-12-15T11:46:23Z",
-      "number": 164568,
-      "type": "updated"
+      "number": 170572,
+      "state": "open",
+      "title": "[Bug]: Session transcript repair keeps synthetic missing-tool-result error and drops later real tool result",
+      "type": "new"
     },
     {
-      "action": "created",
-      "event": "pr-review",
-      "event_id": "23533854320",
-      "number": 164568,
-      "title": "",
-      "type": "activity",
-      "user": "teknium1"
+      "number": 170623,
+      "state": "open",
+      "title": "Preflight sends over-window request when compression is lock-busy \u2192 provider 400",
+      "type": "new"
+    },
+    {
+      "number": 170657,
+      "state": "open",
+      "title": "[Bug]: /context displays incorrect compression percentage with absolute threshold_tokens override",
+      "type": "new"
+    },
+    {
+      "number": 170665,
+      "state": "open",
+      "title": "[Feature]: Structured Context Renewal \u2014 agent-authored session succession as a configurable alternative to in-place compression",
+      "type": "new"
+    },
+    {
+      "number": 170686,
+      "state": "open",
+      "title": "Session notification turns (kanban, background-process) are submitted with no turn_author, so memory providers store them as the user's words",
+      "type": "new"
+    },
+    {
+      "number": 170697,
+      "state": "open",
+      "title": "HTTP 413 on image-heavy turns triggers text-history compression instead of image shrinking",
+      "type": "new"
+    },
+    {
+      "number": 170698,
+      "state": "open",
+      "title": "compression_exhausted skips transcript persistence and auto-resets local/Hermex sessions",
+      "type": "new"
+    },
+    {
+      "number": 170699,
+      "state": "open",
+      "title": "Bot Chat refuses every cron/bot delivery with admission_conflict after session auto-reset",
+      "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-15T11:46:50Z",
-  "item_count": 155,
+  "generated_at": "2026-12-16T05:24:25Z",
+  "item_count": 170,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -75,7 +109,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 95,
-  "sha256": "a1e416493776ae48f014b12f2e47edab7772b60ee130e90aab1db040aa9a39c4",
+  "search_count": 110,
+  "sha256": "04f2995500ccff29c86f25af3d1748ba71fab60e676e537cfe649e4281b9b43c",
   "tracked_count": 10
 }
