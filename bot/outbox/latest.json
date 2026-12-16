@@ -2,103 +2,31 @@
   "baseline": false,
   "changes": [
     {
-      "number": 170180,
+      "number": 170920,
       "state": "open",
-      "title": "[Bug]: Saving a native checkpoint scans inactive message history inside the SQLite write transaction",
+      "title": "docs: memory is refreshed at compaction prompt rebuilds, not only \"in the next session\"",
       "type": "new"
     },
     {
-      "number": 170436,
+      "number": 170975,
       "state": "open",
-      "title": "[Bug]: Desktop Bot Chat #2 continuation resolves @mentions but message_agent is missing after compaction",
+      "title": "[Bug]: prepare_ahead (default on since f0c5acbde9) splices undersized summaries, so compression reclaims ~1-5% and hits attempts_exhausted:3",
       "type": "new"
     },
     {
-      "number": 170499,
+      "number": 171054,
       "state": "open",
-      "title": "[Bug]: Auto-compaction completion is never logged; provider client cache-evict retires the connection ~3.5 min into a compaction (silent, unauditable)",
-      "type": "new"
-    },
-    {
-      "number": 170504,
-      "state": "open",
-      "title": "[Bug]: Auto-compaction silently stops firing when the session is over threshold; correlated with repeated session-state reloads (orphaned-lease reclaim) desyncing the compression trigger",
-      "type": "new"
-    },
-    {
-      "number": 170555,
-      "state": "open",
-      "title": "Compression degenerates into a silent no-op loop on long tool-loop chat sessions: last-user anchor starves the window, yield-gate skip resets the no-progress streak, stall breaker never trips (60% of 1,376 attempts over 5.3 days)",
-      "type": "new"
-    },
-    {
-      "number": 170560,
-      "state": "open",
-      "title": "[Bug]: Context overflow recovery still runs model compaction after truncating oversized tool results instead of retrying immediately",
-      "type": "new"
-    },
-    {
-      "number": 170566,
-      "state": "open",
-      "title": "[Bug]: Preflight context-pressure estimation undercounts dense JSON tool results in tool-heavy sessions",
-      "type": "new"
-    },
-    {
-      "number": 170572,
-      "state": "open",
-      "title": "[Bug]: Session transcript repair keeps synthetic missing-tool-result error and drops later real tool result",
-      "type": "new"
-    },
-    {
-      "number": 170623,
-      "state": "open",
-      "title": "Preflight sends over-window request when compression is lock-busy \u2192 provider 400",
-      "type": "new"
-    },
-    {
-      "number": 170657,
-      "state": "open",
-      "title": "[Bug]: /context displays incorrect compression percentage with absolute threshold_tokens override",
-      "type": "new"
-    },
-    {
-      "number": 170665,
-      "state": "open",
-      "title": "[Feature]: Structured Context Renewal \u2014 agent-authored session succession as a configurable alternative to in-place compression",
-      "type": "new"
-    },
-    {
-      "number": 170686,
-      "state": "open",
-      "title": "Session notification turns (kanban, background-process) are submitted with no turn_author, so memory providers store them as the user's words",
-      "type": "new"
-    },
-    {
-      "number": 170697,
-      "state": "open",
-      "title": "HTTP 413 on image-heavy turns triggers text-history compression instead of image shrinking",
-      "type": "new"
-    },
-    {
-      "number": 170698,
-      "state": "open",
-      "title": "compression_exhausted skips transcript persistence and auto-resets local/Hermex sessions",
-      "type": "new"
-    },
-    {
-      "number": 170699,
-      "state": "open",
-      "title": "Bot Chat refuses every cron/bot delivery with admission_conflict after session auto-reset",
+      "title": "[Bug]: SQLite display read appends merged non-summary assistant notices after the final reply on compaction",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-16T05:24:25Z",
-  "item_count": 170,
+  "generated_at": "2026-12-16T16:12:09Z",
+  "item_count": 173,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.10s"
+      "signal": "33 passed in 0.07s"
     },
     "read-restore": {
       "exit": 0,
@@ -109,7 +37,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 110,
-  "sha256": "04f2995500ccff29c86f25af3d1748ba71fab60e676e537cfe649e4281b9b43c",
+  "search_count": 113,
+  "sha256": "cc6f64375a8c7b33154a47beb4d251e63a16c3d9f710d59f433a213c8320f7d4",
   "tracked_count": 10
 }
