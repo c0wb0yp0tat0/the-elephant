@@ -1268,7 +1268,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--no-issue", action="store_true")
     ap.add_argument("--dispatch-bench", action="store_true")
-    ap.add_argument("--replay-events", type=Path, help="test hook: read events from a JSON file instead of the API")
+    ap.add_argument("--replay-events", type=Path, help="read events from a JSON file without posting or saving poll state")
     ap.add_argument(
         "--packets",
         action="store_true",
@@ -1289,7 +1289,11 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(receipts, indent=2, sort_keys=True))
         return 0
 
-    if args.durable_ops_state:
+    if args.replay_events:
+        if args.approve or args.packets or args.dispatch_bench:
+            ap.error("--replay-events cannot run live commands")
+        args.no_issue = True  # A replay marker on a live post could suppress the next real event.
+    elif args.durable_ops_state:
         try:
             operations.capture_cli_batch_base(ROOT)
             operations.capture_cli_state_base(ROOT, args.state)
@@ -1320,6 +1324,8 @@ def main(argv: list[str] | None = None) -> int:
         for query in queries:
             search_nums.update(search_numbers(query, cursors[query]))
     except (RuntimeError, ValueError, OSError):
+        if args.replay_events:
+            raise
         # Keep only the resumable cursors; every other field stays as it was on disk.
         partial = copy.deepcopy(state_before)
         partial["search_cursors"] = {q: c for q, c in cursors.items() if c and not c.get("complete", True)}
@@ -1335,12 +1341,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.dispatch_bench:
         subprocess.run(["gh", "workflow", "run", "full-seat-battery.yml", "--repo", "c0wb0yp0tat0/hermes-agent", "--ref", "main"], check=True, timeout=90)
 
-    prior_events = () if baseline or args.replay_events else state.get("seen_event_ids", [])
-    status, etag, events = conditional_events(state.get("etag"), prior_events)
     if args.replay_events:
         events = json.loads(args.replay_events.read_text(encoding="utf-8"))
-        status = 200
-    if not args.replay_events and status not in (200, 304):
+        status, etag = 200, None
+    else:
+        prior_events = () if baseline else state.get("seen_event_ids", [])
+        status, etag, events = conditional_events(state.get("etag"), prior_events)
+    if status not in (200, 304):
         print(f"[events API status {status}] aborting; state not saved", file=sys.stderr)
         return 3
     seen = set(state.get("seen_event_ids", []))
@@ -1391,12 +1398,11 @@ def main(argv: list[str] | None = None) -> int:
         for event in events:
             if event["id"] in seen:
                 continue
+            seen.add(event["id"])
             info = event_info(event)
             if info and info.get("number") in scope:
                 # Keep EVERY unseen event per issue (identity keeps look-alikes distinct in the dedupe key).
                 touched.setdefault(info["number"], []).append({**info, "event_id": event.get("id")})
-        for event in events:
-            seen.add(event["id"])
         if retention_gap:
             marker = hashlib.sha256("\n".join(sorted(state.get("seen_event_ids", []))).encode()).hexdigest()[:12]
             # Identity includes the outage's last-poll day: two distinct outages with an
@@ -1441,11 +1447,17 @@ def main(argv: list[str] | None = None) -> int:
     digest["sha256"] = digest_sha
 
     if baseline or changes:
+        archive_dir = args.out
+        if args.record and not archive_dir.resolve().is_relative_to(ROOT):
+            archive_dir = ROOT / "bot/outbox"
+            if not archive_dir.resolve().is_relative_to(ROOT):
+                raise RuntimeError("watch archive redirects outside the repository")
         write_json(args.out / "latest.json", digest)
         if args.record:
             # The card hashes exact bytes, including the trailing newline. Never bind it to a rolling file.
             raw = (json.dumps(digest, indent=2, sort_keys=True) + "\n").encode()
-            frozen = args.out / f"digest-{hashlib.sha256(raw).hexdigest()}.json"
+            archive_dir.mkdir(parents=True, exist_ok=True)
+            frozen = archive_dir / f"digest-{hashlib.sha256(raw).hexdigest()}.json"
             try:
                 with frozen.open("xb") as stream:
                     stream.write(raw)
@@ -1494,6 +1506,9 @@ def main(argv: list[str] | None = None) -> int:
                 state["last_posted_digest_sha"] = key
         print(body)
         print(f"\n[report written to {report_path}]")
+
+    if args.replay_events:
+        return 0  # Keep diagnostic output, never checkpoint a replay.
 
     # Serialise local writers as well as reserving each command on the ledger.
     approval_failed = False
@@ -1562,10 +1577,7 @@ def main(argv: list[str] | None = None) -> int:
     state["items"] = current_items
     state["watch_numbers"] = sorted(scope)
     state["baseline_at"] = baseline_at
-    if not args.replay_events:
-        # A replay run discards the live events it just polled; persisting the fresh
-        # ETag would pin past those unannounced events.
-        state["etag"] = etag or state.get("etag")
+    state["etag"] = etag or state.get("etag")
     state["seen_event_ids"] = sorted(seen, key=lambda i: (len(i), i))[-1000:]
     state["search_numbers"] = sorted(search_nums)
     if baseline or changes or not state.get("last_digest"):

@@ -87,6 +87,16 @@ def test_failed_read_advances_neither_events_nor_sweep_and_recovers(poll, monkey
     with pytest.raises(KeyError):
         poll.run()
     assert poll.state.read_bytes() == before and not poll.posts and not poll.digest.exists()
+    with monkeypatch.context() as m:
+        def fail(query, cursor):
+            cursor.update(complete=False, page=2)
+            raise RuntimeError("partial search")
+        m.setattr(watch, "SEARCHES", ["is:open"])
+        m.setattr(watch, "search_numbers", fail)
+        poll.state.with_name("events.json").write_text("[]", encoding="utf-8")
+        with pytest.raises(RuntimeError, match="partial search"):
+            poll.run("--replay-events", str(poll.state.with_name("events.json")))
+        assert poll.state.read_bytes() == before
     poll.remote[2] = item(2)
     assert poll.run() == 0
     saved = watch.load_state(poll.state)
@@ -134,10 +144,26 @@ def test_replay_cannot_certify_a_live_snapshot_or_reset_schedule(poll, monkeypat
     monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
     replay = poll.state.with_name("replay.json")
     replay.write_text("[]", encoding="utf-8")
+    before = poll.state.read_bytes()
+    calls = []
+    def events(*_):
+        calls.append(1)
+        return 200, '"new"', []
+    monkeypatch.setattr(watch, "conditional_events", events)
     assert poll.run("--replay-events", str(replay)) == 0
+    assert not calls and poll.state.read_bytes() == before
     saved = watch.load_state(poll.state)
     assert "last_snapshot_at" not in saved
-    assert not poll.fetched and poll.run() == 0 and poll.fetched == [1, 2]
+    assert not poll.fetched
+    event = {"id": "101", "type": "IssuesEvent", "payload": {"issue": {"number": 1}}}
+    replay.write_text(json.dumps([event, event]), encoding="utf-8")
+    poll.remote[1] = item(1, state="closed")
+    assert poll.run("--replay-events", str(replay)) == 0
+    changes = json.loads(poll.digest.read_bytes())["changes"]
+    assert [row["type"] for row in changes] == ["state", "activity"]
+    assert poll.digest.with_suffix(".md").is_file() and list(watch.REPORTS_DIR.glob("watch-*.md"))
+    assert not calls and not poll.posts and poll.state.read_bytes() == before
+    assert poll.run() == 0 and poll.fetched == [1, 1, 2]
 
 
 def test_new_item_with_multiple_events_and_sweep_is_read_once(poll, monkeypatch):
@@ -145,7 +171,7 @@ def test_new_item_with_multiple_events_and_sweep_is_read_once(poll, monkeypatch)
     monkeypatch.setattr(watch, "SEARCHES", ["is:open"])
     monkeypatch.setattr(watch, "search_numbers", lambda *_: [3])
     events = [{"id": str(n), "type": "IssuesEvent", "payload": {"issue": {"number": 3}}}
-              for n in (102, 101)]
+              for n in (102, 101, 102)]
     monkeypatch.setattr(watch, "conditional_events", lambda *_: (200, '"v"', events))
     assert poll.run() == 0 and poll.fetched == [1, 2, 3]
     changes = json.loads(poll.digest.read_bytes())["changes"]

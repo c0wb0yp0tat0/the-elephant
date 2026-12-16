@@ -39,12 +39,32 @@ def observe(tree, allow):
         expected = [] if allow else [{"type": "state", "number": 17, "from": "open", "to": "closed"}]
         if watch.load_state(state)["items"]["17"] != fresh or changes != expected:
             return False
+        if allow and (record.called or digest.exists()):
+            return False
         if not allow:
             raw = digest.read_bytes()
             archive = root / f"digest-{hashlib.sha256(raw).hexdigest()}.json"
             digest.write_bytes(b"changed")
             if not archive.is_file() or archive.read_bytes() != raw or record.call_args.args[0][2] != str(archive):
                 return False
+            # External exports remain readable, but the card must bind a ledger-local file.
+            with tempfile.TemporaryDirectory() as external:
+                before = state.read_bytes()
+                replay = root / "events.json"
+                event = {"id": "123", "type": "IssuesEvent", "payload": {"issue": {"number": 17}}}
+                replay.write_text(json.dumps([event, event]), encoding="utf-8")
+                with patch.object(watch, "conditional_events", return_value=(304, None, [])) as live, \
+                     patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as record:
+                    if watch.main([*args[:-1], external, "--replay-events", str(replay)]) != 0:
+                        return False
+                if live.called or state.read_bytes() != before:
+                    return False
+                raw = (Path(external) / "latest.json").read_bytes()
+                if [c.get("event_id") for c in json.loads(raw)["changes"]] != ["123"]:
+                    return False
+                archive = root / "bot/outbox" / f"digest-{hashlib.sha256(raw).hexdigest()}.json"
+                if not archive.is_file() or archive.read_bytes() != raw or record.call_args.args[0][2] != str(archive):
+                    return False
         # Check the reporting path on trees that actually supplied the correction.
         if (tree / "bot/watch_reconciliation.py").is_file():
             from watch_reconciliation import reconcile
