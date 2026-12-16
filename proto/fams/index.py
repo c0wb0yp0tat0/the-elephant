@@ -20,12 +20,19 @@ def fts5_phrase_query(signature: str) -> str:
 
 
 _TRACE_CONTEXT = re.compile(r"\b(?:[A-Za-z_]*Error|[A-Za-z_]*Exception|Traceback|Errno)\b|\b[\w.]+\.py\b")
-_STACK_LINE = re.compile(r"(?i)\bline\s+\d+\b|(?<=\.py):\d+(?=[:\s,]|$)")
+# Only a source location may move. A traceback can also contain data row numbers.
+_STACK_LINE = re.compile(
+    r'(?im)(?P<prefix>(?:\.py["\']?|^[ \t]*File "[^"\n]+"|^\w*Error: \[Errno \d+\] [\w -]+),[ \t]*'
+    r'|\.py[ \t]+at[ \t]+)line[ \t]+\d+\b|(?<=\.py):\d+(?=[:\s,]|$)'
+)
 
 
 def stack_signature(text: str) -> str | None:
     """Only remove diagnostic line locations. Preserve error numbers and file/function identity."""
-    return _STACK_LINE.sub("<line>", text) if _TRACE_CONTEXT.search(text) and _STACK_LINE.search(text) else None
+    if not _TRACE_CONTEXT.search(text):
+        return None
+    key, locations = _STACK_LINE.subn(r"\g<prefix><line>", text)
+    return key if locations else None
 
 
 def normalized_payload_signature(text: str) -> str:
