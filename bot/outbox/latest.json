@@ -2,31 +2,37 @@
   "baseline": false,
   "changes": [
     {
-      "number": 170920,
+      "number": 171120,
       "state": "open",
-      "title": "docs: memory is refreshed at compaction prompt rebuilds, not only \"in the next session\"",
+      "title": "Background process heartbeats run memory recall and retain as if they were user turns",
       "type": "new"
     },
     {
-      "number": 170975,
+      "number": 171202,
       "state": "open",
-      "title": "[Bug]: prepare_ahead (default on since f0c5acbde9) splices undersized summaries, so compression reclaims ~1-5% and hits attempts_exhausted:3",
+      "title": "Memory prefetch times out at hard-coded 8.0s (_EXTERNAL_PREFETCH_TIMEOUT_S), causing turns to run without recalled context",
       "type": "new"
     },
     {
-      "number": 171054,
+      "number": 171232,
       "state": "open",
-      "title": "[Bug]: SQLite display read appends merged non-summary assistant notices after the final reply on compaction",
+      "title": "[Bug]: Codex app-server turns discard streamed assistant text on cancel/crash and fail on post-turn compaction errors",
+      "type": "new"
+    },
+    {
+      "number": 171272,
+      "state": "open",
+      "title": "Session pin re-asserts after /new: unpin lineage (compression-only CTE) disagrees with pin inheritance",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-16T16:12:09Z",
-  "item_count": 173,
+  "generated_at": "2026-12-16T23:10:33Z",
+  "item_count": 177,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -37,7 +43,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 113,
-  "sha256": "cc6f64375a8c7b33154a47beb4d251e63a16c3d9f710d59f433a213c8320f7d4",
+  "search_count": 117,
+  "sha256": "321a1b9458170c216fe93a1674ba5f3715b5776cbff63cd228054f1cf42771a5",
   "tracked_count": 10
 }
