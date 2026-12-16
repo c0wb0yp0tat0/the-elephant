@@ -42,6 +42,28 @@ db.set_trace_callback(insert_without_key)
 other.add('managed', 'repair', 'owner', 'internal')
 assert [r['ref'] for r in other.lookup('manual')] == ['external']
 db.close()
-passed = mode == 'allow' or (len(steps) < 10 and not any(' OFFSET ' in s.upper() for s in statements))
+# Many source locations share one dedup key. An exact lookup still selects
+# only the requested signature, including all duplicate rows in insertion order.
+dense = FailureIndex()
+for i in range(1024):
+    dense.add(f'File a.py:{i}', 'repair', 'owner', str(i))
+dense.add('File a.py:999', 'another', 'owner', 'next')
+dense_steps = []
+dense.db.set_progress_handler(lambda: dense_steps.append(1), 100)
+assert [row['ref'] for row in dense.lookup('File a.py:999')] == ['999', 'next']
+assert not dense.lookup('File a.py:1024')
+dense.db.set_progress_handler(None, 0)
+dense.db.text_factory = bytes
+assert [r['ref'] for r in dense.lookup('File a.py:999')] == [b'999', b'next']
+dense.db.close()
+common = FailureIndex()
+for i in range(1024):
+    common.add(f'File a.py:{i}, errno 7', 'repair', 'owner', str(i))
+common.db.set_progress_handler(lambda: dense_steps.append(1), 100)
+assert [r['ref'] for r in common.lookup('File a.py:999, errno 7')] == ['999']
+common.db.set_progress_handler(None, 0)
+common.db.close()
+passed = mode == 'allow' or (len(steps) < 10 and len(dense_steps) < 100
+                             and not any(' OFFSET ' in s.upper() for s in statements))
 print(json.dumps(dict(case=case, mode=mode, passed=passed), sort_keys=True))
 raise SystemExit(int(not passed))

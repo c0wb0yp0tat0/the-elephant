@@ -188,25 +188,46 @@ class FailureIndex:
         if not isinstance(signature, str):
             raise TypeError("signature must be a str")
         with self._lock:
-            # Bound random FTS reads when many variants share one normalized key.
-            key = dedup_signature(signature)
-            crowded = self._conn.execute(
-                "SELECT 1 FROM dedup_keys WHERE dkey=? LIMIT 1 OFFSET 256", (key,)
-            ).fetchone()
-            # Raw connection writes can bypass the auxiliary keys.
-            if crowded or self._exposed_at not in (None, self._conn.total_changes):
+            rows = None
+            if self._exposed_at in (None, self._conn.total_changes):
+                rows = self._lookup_indexed(signature)
+            # A retained handle can write unindexed rows even in a trace callback.
+            if rows is None or self._exposed_at not in (None, self._conn.total_changes):
                 rows = self._conn.execute(
                     "SELECT signature, fix, owner, ref FROM failures WHERE signature = ? ORDER BY rowid",
                     (signature,),
                 ).fetchall()
-            else:
-                rows = self._conn.execute(
-                    "SELECT f.signature, f.fix, f.owner, f.ref FROM dedup_keys d "
-                    "JOIN failures f ON f.rowid=d.row_id "
-                    "WHERE d.dkey=? AND f.signature=? ORDER BY d.row_id",
-                    (key, signature),
-                ).fetchall()
         return [{"signature": r[0], "fix": r[1], "owner": r[2], "ref": r[3]} for r in rows]
+
+    def _lookup_indexed(self, signature):
+        key = dedup_signature(signature)
+        crowded = self._conn.execute(
+            "SELECT 1 FROM dedup_keys WHERE dkey=? LIMIT 1 OFFSET 256", (key,)
+        ).fetchone()
+        if not crowded:
+            return self._conn.execute(
+                "SELECT f.signature, f.fix, f.owner, f.ref FROM dedup_keys d "
+                "JOIN failures f ON f.rowid=d.row_id "
+                "WHERE d.dkey=? AND f.signature=? ORDER BY d.row_id",
+                (key, signature),
+            ).fetchall()
+
+        # A line number or SHA lost during normalization may still be selective.
+        # Use only whole ASCII tokens and leave equality to SQLite, not text_factory.
+        if not signature.isascii() or '\x00' in signature:
+            return None
+        tokens = re.findall(r'(?<![A-Za-z0-9])(?:[0-9]{1,18}|[0-9A-Fa-f]{40})(?![A-Za-z0-9])', signature)
+        # Try at most two terms: an error number can be common to every row.
+        for token in sorted(dict.fromkeys(tokens), key=len, reverse=True)[:2]:
+            if self._conn.execute(
+                'SELECT 1 FROM failures WHERE signature MATCH ? LIMIT 1 OFFSET 16', (token,)
+            ).fetchone():
+                continue
+            return self._conn.execute(
+                'SELECT signature, fix, owner, ref FROM failures WHERE signature MATCH ? AND signature=? ORDER BY rowid',
+                (token, signature),
+            ).fetchall()
+        return None
 
     def lookup_stack_key(self, signature: str, budget: int = 3, *, is_excluded=None) -> list[dict]:
         if not isinstance(signature, str):
