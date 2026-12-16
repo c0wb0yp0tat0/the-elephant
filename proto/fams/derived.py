@@ -142,13 +142,28 @@ class DerivedRegistry:
             return any(r["revoked"] for r in matches)
         return False
 
+    @staticmethod
+    def _durable_rows(authority, where="", parameters=()):
+        with authority.transaction() as db:
+            rows = db.execute("SELECT ref,payload FROM derived " + where + " ORDER BY rowid", parameters)
+            result = []
+            tombs = None
+            for ref, payload in rows:
+                if tombs is None:
+                    tombs = {r["ref"] for r in authority.rows()}
+                result.append(dict(json.loads(payload), revoked=authority.revoked_with_snapshot(db, ref, tombs)))
+            return result
+
     def rows(self):
         """All registered rows (with their ``revoked`` flags); reads survive sweep."""
         if self.authority is not None:
-            with self.authority.transaction() as db:
-                return [dict(json.loads(payload), revoked=self.authority.revoked_in(db, ref))
-                        for ref, payload in db.execute("SELECT ref,payload FROM derived ORDER BY rowid")]
+            return self._durable_rows(self.authority)
         return [dict(r, revoked=bool(r["revoked"] or r["ref"] in self._revoked)) for r in self._rows]
 
     def rows_for(self, source_ref):
-        return [dict(r) for r in self.rows() if r["source_ref"] == source_ref]
+        # SQLite TEXT affinity alone cannot distinguish 7 from "7".
+        if self.authority is not None and isinstance(source_ref, str):
+            rows = self._durable_rows(self.authority, "WHERE parent=?", (source_ref,))
+        else:
+            rows = self.rows()
+        return [r for r in rows if r["source_ref"] == source_ref]

@@ -4,7 +4,7 @@ from __future__ import annotations
 import contextlib
 import threading
 
-from .authority import Tombstones, union_revoked
+from .authority import Tombstones
 from .derived import DerivedRegistry
 from .guard import Decision, PreActionGuard
 from .index import FailureIndex, dedup_signature, normalized_payload_signature, stack_signature
@@ -225,34 +225,15 @@ class FlywheelEngine:
         self._recognitions = 0
         self._extra_suppressed = 0
 
-    def _authorities(self) -> list[Tombstones]:
-        authorities: dict[str, Tombstones] = {str(self.tombstones.path.resolve()): self.tombstones}
-        if self.derived is not None and self.derived.authority is not None:
-            authorities.setdefault(str(self.derived.authority.path.resolve()), self.derived.authority)
-        return [authorities[k] for k in sorted(authorities)]
-
-    def _revoked_union(self, ref: str, tx_pairs: list[tuple[Tombstones, object]] | None = None) -> bool:
-        pairs = tx_pairs if tx_pairs is not None else [(a, None) for a in self._authorities()]
-        edges: dict = {}
-        mem_revoked: frozenset = frozenset()
-        if self.derived is not None and self.derived.authority is None:
-            edges, mem_revoked = self.derived.standalone_state()
-        return union_revoked(pairs, ref, extra_edges=edges, extra_revoked=mem_revoked)
-
-    def _is_revoked(self, ref: str) -> bool:
-        return self._revoked_union(ref)
-
-    def _is_revoked_in_txs(self, tx_pairs: list[tuple[Tombstones, object]], ref: str) -> bool:
-        return self._revoked_union(ref, tx_pairs)
-
     def advance_cycle(self) -> int:
         with self._lock:
             self._cycle += 1
             if self.enable_latch:
                 if self.enable_veto:
-                    for key in self.latch.observed_keys():
-                        if self._is_revoked(key):
-                            self.latch.release(key)
+                    with self.guard.revocations() as revoked:
+                        for key in self.latch.observed_keys():
+                            if revoked(key):
+                                self.latch.release(key)
                 self.latch.reserve(self._cycle)
             return self._cycle
 
@@ -274,9 +255,8 @@ class FlywheelEngine:
             c = self._cycle if cycle is None else _require_pos_int("cycle", cycle, minimum=0)
             dkey = dedup_signature(signature)
             if self.enable_veto:
-                with contextlib.ExitStack() as stack:
-                    tx_pairs = [(auth, stack.enter_context(auth.transaction())) for auth in self._authorities()]
-                    if self._is_revoked_in_txs(tx_pairs, ref):
+                with self.guard.revocations(writing=True) as revoked:
+                    if revoked(ref):
                         self._rejected_veto += 1
                         return {"admitted": False, "gate": "veto", "reason": f"ref {ref} is tombstoned/revoked"}
                     if self.enable_dedup:
@@ -284,13 +264,13 @@ class FlywheelEngine:
                         # different authorities cannot both pass the duplicate check.
                         existing = self.index.add_if_unique(signature, fix, owner, ref)
                         if existing is not None:
-                            if self._is_revoked_in_txs(tx_pairs, existing["ref"]):
+                            if revoked(existing["ref"]):
                                 # Oldest card is revoked, but a later live repair may already
                                 # exist; only insert when NO live card carries this signature.
                                 live = self.index.lookup_dedup_key(
                                     dkey,
                                     budget=1,
-                                    is_excluded=lambda rec: self._is_revoked_in_txs(tx_pairs, rec["ref"]),
+                                    is_excluded=lambda rec: revoked(rec["ref"]),
                                 )
                                 if live:
                                     self._rejected_dedup += 1
@@ -333,17 +313,18 @@ class FlywheelEngine:
             return {"admitted": True, "gate": "ok", "dedup_key": dkey}
 
     def check(self, signature: str, ref: str | None = None) -> Decision:
-        with self._lock:
+        view = self.guard.revocations() if self.enable_veto else contextlib.nullcontext()
+        with self._lock, view as revoked:
             self._lookups += 1
             dkey = dedup_signature(signature)
-            if self.enable_veto:
-                if ref and self._is_revoked(ref):
-                    return self.guard.check(signature, ref=ref)
+            if revoked is not None:
+                if ref and revoked(ref):
+                    return self.guard._check(signature, ref, revoked)
                 suppressed_keys: set[tuple[str | None, str | None]] = set()
 
                 def _is_excluded(rec: dict) -> bool:
                     r = rec.get("ref")
-                    if isinstance(r, str) and self._is_revoked(r):
+                    if isinstance(r, str) and revoked(r):
                         suppressed_keys.add((rec.get("signature"), r))
                         return True
                     return False
@@ -354,7 +335,7 @@ class FlywheelEngine:
                     self._recognitions += 1
                     return Decision("warn", "prior failure", norm_matches)
                 guard_suppressed: set[tuple[str | None, str | None]] = set()
-                decision = self.guard.check(signature, ref=ref, _suppressed_out=guard_suppressed)
+                decision = self.guard._check(signature, ref, revoked, guard_suppressed)
                 self._extra_suppressed += len(suppressed_keys - guard_suppressed)
             else:
                 matches = (
