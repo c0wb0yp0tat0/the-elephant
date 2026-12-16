@@ -20,7 +20,11 @@ def fts5_phrase_query(signature: str) -> str:
 
 
 _TRACE_CONTEXT = re.compile(r"\b(?:[A-Za-z_]*Error|[A-Za-z_]*Exception|Traceback|Errno)\b|\b[\w.]+\.py\b")
-_STACK_LINE = re.compile(r"(?i)(?P<prefix>,\s*|\bat\s+)line\s+\d+\b|(?<=\.py):\d+(?=[:\s,]|$)")
+# Only a source location may move. A traceback can also contain data row numbers.
+_STACK_LINE = re.compile(
+    r'(?im)(?P<prefix>(?:\.py["\']?|^[ \t]*File "[^"\n]+"|^\w*Error: \[Errno \d+\] [\w -]+),[ \t]*'
+    r'|\.py[ \t]+at[ \t]+)line[ \t]+\d+\b|(?<=\.py):\d+(?=[:\s,]|$)'
+)
 
 
 def stack_signature(text: str) -> str | None:
