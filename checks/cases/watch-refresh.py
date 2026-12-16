@@ -1,5 +1,5 @@
 """An event 304 must not freeze a stale watch snapshot indefinitely."""
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import hashlib
 import json
@@ -64,6 +64,18 @@ def observe(tree, allow):
                     return False
                 archive = root / "bot/outbox" / f"digest-{hashlib.sha256(raw).hexdigest()}.json"
                 if not archive.is_file() or archive.read_bytes() != raw or record.call_args.args[0][2] != str(archive):
+                    return False
+                # A replay must not replace its own poll state with the digest.
+                collision = Path(external) / "latest.json"
+                collision.write_bytes(before)
+                try:
+                    with redirect_stderr(StringIO()):
+                        watch.main(["--state", str(collision), "--out", external,
+                                    "--no-issue", "--replay-events", str(replay)])
+                except SystemExit as exc:
+                    if exc.code != 2 or collision.read_bytes() != before:
+                        return False
+                else:
                     return False
         # Check the reporting path on trees that actually supplied the correction.
         if (tree / "bot/watch_reconciliation.py").is_file():

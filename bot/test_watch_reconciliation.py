@@ -157,6 +157,11 @@ def test_replay_cannot_certify_a_live_snapshot_or_reset_schedule(poll, monkeypat
     assert not poll.fetched
     event = {"id": "101", "type": "IssuesEvent", "payload": {"issue": {"number": 1}}}
     replay.write_text(json.dumps([event, event]), encoding="utf-8")
+    poll.digest.write_bytes(before)
+    with pytest.raises(SystemExit) as error:
+        poll.run("--state", str(poll.digest), "--replay-events", str(replay))
+    assert error.value.code == 2 and poll.digest.read_bytes() == before
+    assert not poll.digest.with_suffix(".md").exists() and not poll.fetched
     poll.remote[1] = item(1, state="closed")
     assert poll.run("--replay-events", str(replay)) == 0
     changes = json.loads(poll.digest.read_bytes())["changes"]

@@ -727,11 +727,15 @@ def comment_issue(number: int, body: str) -> None:
         raise RuntimeError(f"issue comment failed: {out.stderr.strip()}")
 
 
+def _report_path(digest: dict) -> Path:
+    stamp = digest["generated_at"].replace(":", "").replace("-", "")
+    return REPORTS_DIR / f"watch-{stamp}.md"
+
+
 def write_report(digest: dict, body: str) -> Path:
     """Leg A: write the report into the repo so the human sees it on GitHub."""
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    stamp = digest["generated_at"].replace(":", "").replace("-", "")
-    report_path = REPORTS_DIR / f"watch-{stamp}.md"
+    report_path = _report_path(digest)
     write_text(report_path, body)
     write_text(REPORTS_DIR / "latest.md", body)
     return report_path
@@ -1289,6 +1293,15 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(receipts, indent=2, sort_keys=True))
         return 0
 
+    def protect_state(*outputs: Path) -> None:
+        for path in outputs:
+            if path.resolve() == args.state.resolve() or (
+                    path.exists() and args.state.exists() and path.samefile(args.state)):
+                ap.error(f"--state conflicts with watch output: {path.name}")
+
+    protect_state(args.out / "latest.json", args.out / "latest.md", REPORTS_DIR / "latest.md")
+    if args.record:
+        protect_state(ROOT / "bot/receipts/latest-card.json")
     if args.replay_events:
         if args.approve or args.packets or args.dispatch_bench:
             ap.error("--replay-events cannot run live commands")
@@ -1447,6 +1460,7 @@ def main(argv: list[str] | None = None) -> int:
     digest["sha256"] = digest_sha
 
     if baseline or changes:
+        protect_state(_report_path(digest))
         archive_dir = args.out
         if args.record and not archive_dir.resolve().is_relative_to(ROOT):
             archive_dir = ROOT / "bot/outbox"
