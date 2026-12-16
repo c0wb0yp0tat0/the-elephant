@@ -21,7 +21,39 @@ def observe(root, normal):
         first = resolve()
         if not normal:
             file.unlink()
-        return first == resolve() == anchor + ':STRATEGY.md'
+        if not first == resolve() == anchor + ':STRATEGY.md':
+            return False
+
+        # Observe the arguments sent to ARK, including the expanded artifact loop.
+        capture = r'''
+sha() { :; }
+ark() {
+  case "$2:$4" in
+    register-artifact:bot-card|register-artifact:bot-digest|add-claim:S22|add-claim:S23|record-decision:d21)
+      printf '%s\0' "$@"; printf '\n';;
+  esac
+}
+'''
+        body = text[text.index('# --- byte-pinned'):text.index('# --- export + validate')]
+        rows = subprocess.check_output(['sh', '-ec', 'ROOT=$PWD\n' + helpers + capture + body],
+                                       cwd=tmp, text=True).splitlines()
+        records = {}
+        for row in rows:
+            args = row.rstrip('\0').split('\0')
+            records[args[3]] = dict(zip(args[::2], args[1::2]))
+        if normal:
+            path = 'bot/outbox/latest.json'
+            return (records['S22']['--artifact-id'] == 'bot-digest'
+                    and records['S22']['--locator'] == path
+                    and records['bot-digest']['--locator'] == anchor + ':' + path)
+        path = 'bot/receipts/digest-d48e6aabcde8-card.json'
+        claim = records.get('S23', {})
+        rationale = records.get('d21', {}).get('--rationale', '')
+        return (records.get('bot-card', {}).get('--locator') == anchor + ':' + path
+                and claim.get('--locator') == path and claim.get('--artifact-id') == 'bot-card'
+                and all('d48e6aabcde8' in s and '40/40' in s
+                        for s in (claim.get('--text', ''), rationale))
+                and 'each digest' not in rationale.lower())
 
 
 if __name__ == '__main__':

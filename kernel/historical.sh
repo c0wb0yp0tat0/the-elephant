@@ -72,7 +72,7 @@ for spec in \
   "bot-watch:bot/backlog_watch.py" "bot-record:bot/record_digest.py" \
   "bot-readme:bot/README.md" "bot-state:bot/state.json" \
   "bot-digest:bot/outbox/latest.json" "bot-digest-md:bot/outbox/latest.md" \
-  "bot-card:bot/receipts/latest-card.json" \
+  "bot-card:bot/receipts/digest-d48e6aabcde8-card.json" \
   "bot-workflow:.github/workflows/backlog-watch.yml" \
   "answer-md:ANSWER.md" "readme-md:README.md" "navigation-md:NAVIGATION.md" \
   "index-html:index.html" "run-record-md:run-record.md" "capture-md:capture.md" \
@@ -194,8 +194,8 @@ ark --action add-claim --claim-id "S21" --claim-type "empirical" --locator "veri
 ark --action add-claim --claim-id "S22" --claim-type "empirical" --locator "bot/outbox/latest.json" --stance supports \
   --text "Backlog watchdog: baseline 59 items, ETag 304 silence in 2.3s, forced event replay 1 change then silent; CI runs 47624039879 + 47624092407 success with no commits and no issue comments; private issue #1 assigned; upstream read-only." \
   --artifact-id "bot-digest"
-ark --action add-claim --claim-id "S23" --claim-type "empirical" --locator "bot/receipts/latest-card.json" --stance supports \
-  --text "Verification card: 40/40 mechanisms fired, kernel CEG valid, decisions valid; digest d48e6aabcde8 carries the card and instrument receipts." \
+ark --action add-claim --claim-id "S23" --claim-type "empirical" --locator "bot/receipts/digest-d48e6aabcde8-card.json" --stance supports \
+  --text "The archived card for digest d48e6aabcde8 records 40/40 mechanisms fired, valid kernel CEG and decisions, and instrument results." \
   --artifact-id "bot-card"
 
 # --- links (acyclic) ---
@@ -312,7 +312,7 @@ ark --action record-decision --decision-id "d20" --basis-decision-id "d5" \
   --status "active" --verdict "positive"
 ark --action record-decision --decision-id "d21" --basis-decision-id "d5" \
   --title "Verification card wired into the watchdog" \
-  --rationale "Each digest carries 40/40 composition, kernel CEG/decision verdicts, and instrument receipts; the human gate sees the evidence with the change." \
+  --rationale "The d48e6aabcde8 card records 40/40; the latest card for 8e1de8a744f6 leaves the fired count unmeasured." \
   --status "active" --verdict "positive"
 
 # --- export + validate ---
