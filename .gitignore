@@ -46,6 +46,8 @@ conversions/54572-fuzzy-guard/conversion-54572-ledger.db
 # bot runtime state — the ops-state ledger owns this, never main
 bot/state.json
 bot/batch-state.json
+/.batch-state-base
+/.watch-state-base
 bot/outbox/
 bot/receipts/
 bot/reports/

@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -17,6 +20,41 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import backlog_watch as bw  # noqa: E402
 import batch_prep as bp  # noqa: E402
 import decisions  # noqa: E402
+import gate_post  # noqa: E402
+import operations  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def gate_process_env(monkeypatch, tmp_path_factory):
+    # Keep real Git hooks and subprocess output independent of user settings.
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path_factory.getbasetemp() / "empty.gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("PYTHONIOENCODING", "utf-8")
+
+
+def _executable(path, text):
+    # Bash and Git read the shebang as bytes, even on a CRLF checkout.
+    path.write_bytes(text.encode("utf-8"))
+    path.chmod(0o755)
+
+
+def _workflow(script, *, cwd, env=None, stubs=None, check=False):
+    # Actions runs a script file. Do not pass multiline shell source through
+    # Windows command-line quoting, or inject native paths into that source.
+    env = {**os.environ, **(env or {})}
+    if stubs is not None:
+        env["PATH"] = os.pathsep.join((str(stubs), env["PATH"]))
+        # Git Bash can prepend its own curl.exe before user-supplied PATH.
+        # Bind fixtures at the shell boundary so this never contacts a live endpoint.
+        env["FIXTURE_BIN"] = Path(os.path.relpath(stubs, cwd)).as_posix()
+        for name in ("curl", "gh", "pip", "python3"):
+            if (stubs / name).is_file():
+                script = f'{name}() {{ "$BASH" "$FIXTURE_BIN/{name}" "$@"; }}\n' + script
+    with tempfile.TemporaryDirectory() as temp:
+        step = Path(temp) / "step.sh"
+        step.write_bytes(script.encode("utf-8"))
+        shell = env["GIT_BASH_EXE"] if os.name == "nt" else "bash"
+        return subprocess.run([shell, "-e", step.as_posix()], cwd=cwd, env=env, check=check, capture_output=True, text=True)
 
 
 def _run_main(args):
@@ -30,6 +68,300 @@ def _run_main(args):
 
 def _cmts(*pairs):
     return [{"id": cid, "user": {"login": user}, "body": body} for cid, user, body in pairs]
+
+
+def _publisher_repo(tmp_path):
+    repo = tmp_path / "engine"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    kernel = repo / "kernel"
+    kernel.mkdir()
+    (kernel / "map_40_8.py").write_text("VALUE = 1\n")
+    (kernel / "check-40-8-map.py").write_text("from map_40_8 import VALUE\nassert VALUE == 1\n")
+    for name in gate_post.CHECKERS:
+        header = "LP-loop check — 3/14 edges FIRED" if name == "lp-loop-check.py" else "40/8 composition — 2/40 mechanisms fired"
+        (kernel / name).write_text(f"import sys\nfrom map_40_8 import VALUE\nprint({header!r})\nsys.exit(1)\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "kernel"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "checkers"], check=True)
+    return repo
+
+
+def test_publisher_does_not_record_or_post_when_checkers_are_missing(monkeypatch, tmp_path):
+    draft = tmp_path / "draft.md"
+    draft.write_text("A short draft.\n", encoding="utf-8")
+    repo = _publisher_repo(tmp_path)
+    subprocess.run(["git", "-C", str(repo), "rm", "-q", "kernel/map_40_8.py"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "missing map"], check=True)
+    monkeypatch.setattr(gate_post, "ROOT", repo)
+    calls = []
+    monkeypatch.setattr(gate_post, "kernel_record", lambda *args: calls.append("record"))
+    real_run = subprocess.run
+    def safe_run(command, *args, **kwargs):
+        assert command[0] != "gh", "test must never call GitHub"
+        return real_run(command, *args, **kwargs)
+    monkeypatch.setattr(gate_post.subprocess, "run", safe_run)
+    monkeypatch.setattr(sys, "argv", ["gate_post", str(draft), "--process-map", str(draft), "--repo", "sample/project", "--issue", "1",
+                                     "--ops-ref", "HEAD", "--post"])
+    with pytest.raises((RuntimeError, subprocess.CalledProcessError)):
+        gate_post.main()
+    assert calls == []
+
+
+def test_publisher_rejects_failed_checker_output(monkeypatch, tmp_path):
+    repo = _publisher_repo(tmp_path)
+    (repo / "kernel" / gate_post.CHECKERS[0]).write_text('import sys\nprint("measurement unavailable")\nsys.exit(1)\n')
+    subprocess.run(["git", "-C", str(repo), "add", "kernel"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "bad output"], check=True)
+    monkeypatch.setattr(gate_post, "ROOT", repo)
+    draft = tmp_path / "draft.md"
+    draft.write_text("A short draft.\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="invalid measurement"):
+        gate_post.measure(draft, "HEAD", draft)
+
+
+def test_publisher_accepts_honest_partial_measurements(monkeypatch, tmp_path):
+    repo = _publisher_repo(tmp_path)
+    monkeypatch.setattr(gate_post, "ROOT", repo)
+    draft = tmp_path / "draft.md"
+    draft.write_text("A short draft.\n", encoding="utf-8")
+    measurements, provenance = gate_post.measure(draft, "HEAD", draft)
+    assert all(value["exit"] == 1 for value in measurements.values())
+    assert provenance["ops_commit"] == subprocess.check_output(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    assert set(provenance["inputs"]) == set(gate_post.CHECKERS) | {
+        "map_40_8.py", "check-40-8-map.py", "process-map.md"}
+
+
+def test_publisher_rejects_drifted_map(monkeypatch, tmp_path):
+    repo = _publisher_repo(tmp_path)
+    (repo / "kernel" / "map_40_8.py").write_text("VALUE = 2\n")
+    subprocess.run(["git", "-C", str(repo), "add", "kernel"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "map drift"], check=True)
+    monkeypatch.setattr(gate_post, "ROOT", repo)
+    draft = tmp_path / "draft.md"
+    draft.write_text("draft")
+    with pytest.raises(RuntimeError, match="map"):
+        gate_post.measure(draft, "HEAD", draft)
+
+
+def test_publisher_uses_one_commit_when_ref_moves(monkeypatch, tmp_path):
+    repo = _publisher_repo(tmp_path)
+    old = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    subprocess.run(["git", "-C", str(repo), "branch", "moving", old], check=True)
+    (repo / "kernel" / "map_40_8.py").write_text("VALUE = 2\n")
+    subprocess.run(["git", "-C", str(repo), "add", "kernel"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "next"], check=True)
+    monkeypatch.setattr(gate_post, "ROOT", repo)
+    real_run = subprocess.run
+    reads = []
+    def move_ref(command, *args, **kwargs):
+        if command[:4] == ["git", "-C", str(repo), "show"]:
+            reads.append(command[-1])
+            if len(reads) == 1:
+                real_run(["git", "-C", str(repo), "branch", "-f", "moving", "HEAD"], check=True)
+        return real_run(command, *args, **kwargs)
+    monkeypatch.setattr(gate_post.subprocess, "run", move_ref)
+    draft = tmp_path / "draft.md"
+    draft.write_text("draft")
+    results, provenance = gate_post.measure(draft, "moving", draft)
+    assert provenance["ops_commit"] == old
+    assert all(item.startswith(old + ":kernel/") for item in reads)
+    assert len(reads) == len(gate_post.CHECKERS) + len(gate_post.DEPENDENCIES)
+    assert all(value["exit"] == 1 for value in results.values())
+
+
+def test_publisher_freezes_source_bytes_for_measurement_and_record(monkeypatch, tmp_path):
+    draft = tmp_path / "draft.md"
+    draft.write_bytes(b"original\n")
+    seen = {}
+    def measure(snapshot, ref, process_map):
+        draft.write_bytes(b"changed\n")
+        seen["measured"] = snapshot.read_bytes()
+        return {}, {"ops_commit": "test", "inputs": {}}
+    def record(snapshot, sha, url, measurements, provenance):
+        seen["recorded"] = snapshot.read_bytes()
+        seen["sha"] = sha
+    monkeypatch.setattr(gate_post, "measure", measure)
+    monkeypatch.setattr(gate_post, "kernel_record", record)
+    monkeypatch.setattr(sys, "argv", ["gate_post", str(draft), "--process-map", str(draft), "--repo", "sample/project", "--issue", "1"])
+    assert gate_post.main() == 0
+    assert seen["measured"] == seen["recorded"] == b"original\n"
+    assert seen["sha"] == hashlib.sha256(b"original\n").hexdigest()
+
+
+def test_publisher_ledger_ids_include_repository_and_reject_legacy_collision(monkeypatch, tmp_path):
+    root = tmp_path / "engine"
+    (root / "bot").mkdir(parents=True)
+    monkeypatch.setattr(gate_post, "ROOT", root)
+    # Observe the real bundles: the exporter validates their final bytes, so a
+    # subprocess double returning exit 0 without writing files is insufficient.
+    draft = tmp_path / "draft"
+    draft.write_bytes(b"same")
+    sha = hashlib.sha256(draft.read_bytes()).hexdigest()
+    for repo in ("a/one", "b/two"):
+        gate_post.kernel_record(draft, sha, f"https://github.com/{repo}/issues/7", {}, {})
+    dirs = list((root / "bot" / "receipts").iterdir())
+    assert len(dirs) == 2
+    assert all(len(list(d.glob("*.json"))) == 4 for d in dirs)
+    from kernel.ark import validate_pair
+    for directory in dirs:
+        graph, = directory.glob("*-ceg.json")
+        ledger, = directory.glob("*-decisions.json")
+        validate_pair(graph, ledger)
+    with sqlite3.connect(root / "bot" / "ledger.db") as db:
+        assert db.execute("SELECT COUNT(*), COUNT(DISTINCT artifact_id) FROM artifacts").fetchone() == (2, 2)
+    legacy = tmp_path / "legacy"
+    (legacy / "bot").mkdir(parents=True)
+    monkeypatch.setattr(gate_post, "ROOT", legacy)
+    with sqlite3.connect(legacy / "bot" / "ledger.db") as db:
+        db.execute("CREATE TABLE artifacts (artifact_id TEXT PRIMARY KEY)")
+        db.execute("INSERT INTO artifacts VALUES (?)", (f"comment-{sha[:12]}-i7",))
+    with pytest.raises(RuntimeError, match="legacy"):
+        gate_post.kernel_record(tmp_path / "draft", sha, "https://github.com/a/one/issues/7", {}, {})
+    assert not list((legacy / "bot" / "receipts").iterdir())
+
+
+def test_publisher_recovers_lost_response_and_ignores_forged_marker(monkeypatch):
+    body, marker = gate_post.publication_body("draft\n", "a/repo", "7")
+    comments = [{"id": 10, "user": {"login": "untrusted"}, "body": body}]
+    posts = []
+    def run(command, **kwargs):
+        if command[0:3] == ["gh", "api", "user"]:
+            return subprocess.CompletedProcess(command, 0, stdout="owner\n", stderr="")
+        if "--input" in command:
+            sent = json.loads(kwargs["input"])["body"]
+            posts.append(sent)
+            comments.append({"id": 11, "user": {"login": "owner"}, "body": sent,
+                             "html_url": "https://github.com/a/repo/issues/7#issuecomment-11"})
+            raise subprocess.CalledProcessError(1, command, stderr="response lost")
+        return subprocess.CompletedProcess(command, 0, stdout=json.dumps(comments), stderr="")
+    monkeypatch.setattr(gate_post.subprocess, "run", run)
+    with pytest.raises(subprocess.CalledProcessError):
+        gate_post.publish("a/repo", "7", body, marker)
+    assert gate_post.publish("a/repo", "7", body, marker).endswith("issuecomment-11")
+    assert posts == [body]
+
+
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_publisher_refuses_conflicting_trusted_marker(monkeypatch, duplicate):
+    body, marker = gate_post.publication_body("draft", "a/repo", "7")
+    comments = [{"id": 10, "user": {"login": "owner"}, "body": body if duplicate else "different\n" + marker}]
+    if duplicate:
+        comments.append({"id": 11, "user": {"login": "owner"}, "body": body})
+    def run(command, **kwargs):
+        assert "--input" not in command
+        text = "owner\n" if command[0:3] == ["gh", "api", "user"] else json.dumps(comments)
+        return subprocess.CompletedProcess(command, 0, stdout=text, stderr="")
+    monkeypatch.setattr(gate_post.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="conflicting"):
+        gate_post.publish("a/repo", "7", body, marker)
+
+
+def test_publisher_measures_the_exact_marked_publication(monkeypatch, tmp_path):
+    root = tmp_path / "engine"
+    root.mkdir()
+    monkeypatch.setattr(gate_post, "ROOT", root)
+    draft = tmp_path / "draft"
+    draft.write_text("draft\n")
+    seen = {}
+    def measure(snapshot, ref, process_map):
+        seen["measured"] = snapshot.read_bytes()
+        return {}, {"ops_commit": "test", "inputs": {}}
+    def record(snapshot, sha, url, measurements, provenance):
+        seen["recorded"] = (snapshot.read_bytes(), sha)
+    def publish(repo, issue, body, marker):
+        seen["published"] = body.encode()
+        assert marker in body
+        return f"https://github.com/{repo}/issues/{issue}#issuecomment-1"
+    monkeypatch.setattr(gate_post, "measure", measure)
+    monkeypatch.setattr(gate_post, "kernel_record", record)
+    monkeypatch.setattr(gate_post, "publish", publish)
+    monkeypatch.setattr(sys, "argv", ["gate_post", str(draft), "--process-map", str(draft), "--repo", "A/Repo", "--issue", "7", "--post"])
+    assert gate_post.main() == 0
+    assert seen["measured"] == seen["recorded"][0] == seen["published"]
+    assert seen["recorded"][1] == hashlib.sha256(seen["published"]).hexdigest()
+    receipt = json.loads(next((root / "bot" / "receipts").glob("publication-*.json")).read_text())
+    assert receipt["body_sha256"] == seen["recorded"][1]
+    assert receipt["url"] == "https://github.com/a/repo/issues/7#issuecomment-1"
+
+
+def test_publisher_completed_record_can_be_reused_but_partial_or_changed_cannot(tmp_path):
+    db = tmp_path / "ledger.db"
+    with sqlite3.connect(db) as conn:
+        conn.executescript("CREATE TABLE artifacts (artifact_id TEXT, kind TEXT, payload_json TEXT, payload_sha256 TEXT);"
+                           "CREATE TABLE claim_evidence (claim_id TEXT, artifact_id TEXT, stance TEXT, locator TEXT);"
+                           "CREATE TABLE decisions (decision_id TEXT, artifact_id TEXT, verdict TEXT);"
+                           "CREATE TABLE decision_events (seq INTEGER, decision_id TEXT, new_state TEXT, verdict_override TEXT);"
+                           "CREATE TABLE decision_corrections (decision_id TEXT);")
+        raw = '{"body": "same"}'
+        conn.execute("INSERT INTO artifacts VALUES (?, ?, ?, ?)",
+                     ("a", "computation_artifact", raw, hashlib.sha256(raw.encode()).hexdigest()))
+        conn.execute("INSERT INTO claim_evidence VALUES (?, ?, ?, ?)", ("c", "a", "supports", "https://github.com/a/r/issues/7"))
+        conn.execute("INSERT INTO decisions VALUES (?, ?, ?)", ("d", "a", "positive"))
+        conn.execute("INSERT INTO decision_events VALUES (?, ?, ?, ?)", (1, "d", "active", None))
+    url = "https://github.com/a/r/issues/7"
+    assert gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, url)
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE artifacts SET kind = 'other'")
+    with pytest.raises(RuntimeError, match="integrity"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, url)
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE artifacts SET kind = 'computation_artifact', payload_sha256 = 'bad'")
+    with pytest.raises(RuntimeError, match="integrity"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, url)
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE artifacts SET payload_sha256 = ?", (hashlib.sha256(raw.encode()).hexdigest(),))
+    with pytest.raises(RuntimeError, match="mismatch"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "changed"}, url)
+    with pytest.raises(RuntimeError, match="incomplete"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, "https://github.com/other/r/issues/7")
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO decision_events VALUES (?, ?, ?, ?)", (2, "d", "pruned", None))
+    with pytest.raises(RuntimeError, match="incomplete"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, url)
+    with sqlite3.connect(db) as conn:
+        conn.execute("DELETE FROM decision_events WHERE seq = 2")
+        conn.execute("INSERT INTO decision_corrections VALUES (?)", ("d",))
+    with pytest.raises(RuntimeError, match="incomplete"):
+        gate_post.completed_record(db, "a", "c", "d", {"body": "same"}, url)
+
+
+def test_pin_generator_preserves_existing_history(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    kernel = tmp_path / "kernel"
+    kernel.mkdir()
+    (kernel / "run.sh").write_bytes((root / "kernel" / "run.sh").read_bytes().replace(b"\r\n", b"\n"))
+    folder = tmp_path / 'checks/pins'
+    folder.mkdir(parents=True)
+    shutil.copyfile(root / 'checks/pins.py', tmp_path / 'checks/pins.py')
+    sheet = folder / 'release.sha256'
+    sheet.write_bytes(b'-  kernel/run.sh\n')
+    sentinels = [kernel / "elephant-ledger.db", kernel / "elephant-ceg.json",
+                 kernel / "elephant-decisions.json"]
+    for path in sentinels:
+        path.write_bytes(b"existing history")
+    subprocess.run(["sh", "kernel/run.sh"], cwd=tmp_path, check=True, capture_output=True)
+    assert all(path.read_bytes() == b"existing history" for path in sentinels)
+    assert sheet.read_bytes() == hashlib.sha256((kernel / 'run.sh').read_bytes()).hexdigest().encode() + b'  kernel/run.sh\n'
+
+
+def test_historical_rebuild_refuses_existing_output(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "kernel" / "historical.sh"
+    existing = tmp_path / "existing"
+    existing.mkdir()
+    sentinel = existing / "elephant-ledger.db"
+    sentinel.write_bytes(b"preserve")
+    local = tmp_path / "historical.sh"
+    local.write_bytes(script.read_bytes().replace(b"\r\n", b"\n"))
+    result = subprocess.run(["sh", local.name, existing.name], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "must not already exist" in result.stderr
+    assert sentinel.read_bytes() == b"preserve"
 
 
 def _setup_offline_main(
@@ -72,8 +404,8 @@ def _setup_offline_main(
     monkeypatch.setattr(bw, "REPORTS_DIR", repo_root / "bot" / "reports")
     monkeypatch.setattr(bw, "TRACKED", [54572])
     monkeypatch.setattr(bw, "SEARCHES", [])
-    monkeypatch.setattr(bw, "search_numbers", lambda q: [])
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (304, etag, []))
+    monkeypatch.setattr(bw, "search_numbers", lambda q, cursor=None: [])
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
     monkeypatch.setattr(bw, "posted_change_fingerprints", lambda n: set())
     monkeypatch.setattr(bw, "posted_event_ids", lambda n: set())  # offline: no network reads of the watch issue
 
@@ -100,6 +432,1137 @@ def _setup_offline_main(
     }
 
 
+def test_record_digest_card_failure_warns_but_still_posts(monkeypatch, tmp_path, capsys):
+    """warn-not-block: record_digest exit 1 (card-level) warns; exit !=0,1 (operational) raises."""
+    env = _setup_offline_main(monkeypatch, tmp_path)
+    fresh = json.loads(env["state_path"].read_text())["items"]["54572"]
+    fresh["state"] = "closed"
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e2"', [
+        {"id": "ev-1", "type": "IssuesEvent",
+         "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}},
+    ]))
+    # The marker check reads the watch issue's real tail; keep the test hermetic.
+    monkeypatch.setattr(bw, "_newest_bot_post", lambda number: "")
+    real_run = bw.subprocess.run
+    mode = {"rc": 1}
+
+    def fake_run(cmd, **kwargs):
+        if "record_digest.py" in str(cmd):
+            rc = mode["rc"]
+            out = subprocess.CompletedProcess(cmd, rc, "card invalid" if rc == 1 else "", "ark boom" if rc == 3 else "")
+            if kwargs.get("check") and rc:
+                raise subprocess.CalledProcessError(rc, cmd)
+            return out
+        return real_run(cmd, **kwargs)
+
+    monkeypatch.setattr(bw.subprocess, "run", fake_run)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--record"]
+    assert _run_main(args) == 0
+    assert len(env["posted_private"]) == 1, "card-level record failure must not block the digest post"
+    assert "posting digest anyway" in capsys.readouterr().err
+    mode["rc"] = 3
+    fresh["state"] = "open"
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e3"', [
+        {"id": "ev-2", "type": "IssuesEvent",
+         "payload": {"action": "reopened", "issue": {"number": 54572, "title": "t"}}},
+    ]))
+    with pytest.raises(RuntimeError, match="operationally"):
+        _run_main(args)
+
+
+def test_events_retention_gap_detected_on_short_stream(monkeypatch):
+    """Raw signal: zero overlap with seen ids is flagged at any stream length.
+
+    The continuity interpretation (quiet-repo expiry vs polling outage) lives in
+    main(); this pins only the raw detector.
+    """
+    def api(cmd, **kwargs):
+        rows = [{"id": f"new-{i}", "type": "WatchEvent"} for i in range(40)]
+        return subprocess.CompletedProcess(cmd, 0, 'HTTP/2 200 OK\nETag: "e"\n\n' + json.dumps(rows), "")
+
+    monkeypatch.setattr(bw.subprocess, "run", api)
+    status, etag, batch = bw.conditional_events(None, {"ancient-1", "ancient-2"})
+    assert status == 200 and batch.retention_gap is True and batch.pages == 1
+    # Fresh state (nothing seen before) never reports a gap.
+    status, etag, batch = bw.conditional_events(None, set())
+    assert batch.retention_gap is False
+
+
+def test_short_stream_gap_suppressed_by_poll_continuity_and_fires_after_outage(monkeypatch, tmp_path):
+    """Zero-overlap on a short stream: quiet repo + fresh polls = no gap; stale polls = gap."""
+    poll = bw.conditional_events
+    import datetime as dt
+    rows = [{"id": "new-1", "type": "IssuesEvent",
+             "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}]
+
+    today = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    for n, (last_poll, expect_gap) in enumerate(((today, False), ("2020-01-01", True), (None, True))):
+        env = _setup_offline_main(monkeypatch, tmp_path / f"case{n}", state_data={
+            "seen_event_ids": ["ancient-1"],
+            **({"last_event_poll_day": last_poll} if last_poll else {}),
+        })
+        monkeypatch.setattr(bw, "conditional_events", poll)
+
+        def api(cmd, **kwargs):
+            return subprocess.CompletedProcess(cmd, 0, 'HTTP/2 200 OK\nETag: "e"\n\n' + json.dumps(rows), "")
+
+        monkeypatch.setattr(bw.subprocess, "run", api)
+        fresh = json.loads(env["state_path"].read_text())["items"]["54572"]
+        fresh["state"] = "closed"
+        monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
+        monkeypatch.setattr(bw, "_newest_bot_post", lambda number: "")
+        out = env["root"] / "bot" / "outbox"
+        assert bw.main(["--state", str(env["state_path"]), "--out", str(out), "--no-issue"]) == 0
+        digest = json.loads((out / "latest.json").read_text())
+        gap_changes = [c for c in digest["changes"] if c["type"] == "event_gap"]
+        assert bool(gap_changes) is expect_gap, f"last_poll={last_poll}"
+        # The continuity token is persisted on every successful poll.
+        assert json.loads(env["state_path"].read_text())["last_event_poll_day"] == today
+
+
+def test_record_digest_operational_failures_exit_3(tmp_path):
+    import subprocess as sp
+    script = Path(bw.ROOT) / "bot" / "record_digest.py"
+    # Missing digest file: operational, not card-level.
+    out = sp.run([sys.executable, str(script), str(tmp_path / "nope.json"), str(tmp_path / "receipts")],
+                 capture_output=True, text=True)
+    assert out.returncode == 3 and "operational failure" in out.stderr
+    # Unwritable receipts dir: card write fails operationally.
+    digest = tmp_path / "d.json"
+    digest.write_text(json.dumps({"changes": [], "item_count": 0}))
+    blocked = tmp_path / "blocked"
+    blocked.write_text("not a dir")
+    out = sp.run([sys.executable, str(script), str(digest), str(blocked / "receipts")],
+                 capture_output=True, text=True)
+    assert out.returncode == 3 and "operational failure" in out.stderr
+
+
+def test_watch_job_stages_verify_logs_for_durable_sync():
+    import re as _re
+    import shlex
+    import yaml
+    doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    allowed_exprs = ("${{ github.ref }}", "${{ github.run_id }}", "${{ github.workspace }}", "${{ secrets.GITHUB_TOKEN }}")
+    def _check_exprs(text, label):
+        for m in _re.finditer(r"\$\{\{.*?\}\}", text, _re.DOTALL):
+            assert m.group(0) in allowed_exprs, f"{label} has an unallowed Actions expression: {m.group(0)[:60]}"
+    assert set(doc["jobs"].keys()) == {"verify", "watch"}, f"job set drifted: {set(doc['jobs'].keys())}"
+    wf_env = {k: str(v) for k, v in (doc.get("env") or {}).items()}
+    job_envs = {j: {k: str(v) for k, v in (doc["jobs"][j].get("env") or {}).items()} for j in ("verify", "watch")}
+    step_envs = {}
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            if s.get("name"):
+                step_envs[(job_name, s["name"])] = {k: str(v) for k, v in (s.get("env") or {}).items()}
+    def _env_ctx_for(job_name, step_name):
+        return {**wf_env, **job_envs[job_name], **step_envs.get((job_name, step_name), {})}
+    steps = doc["jobs"]["watch"]["steps"]
+    stage = next(s for s in steps if s.get("name") == "Stage verify receipts")
+    sync = next(s for s in steps if s.get("name") == "Sync ledger artifacts into the ops-state checkout")
+    # The workflow must call the single implementation, not re-implement the logic.
+    assert "stage_verify_logs" in stage["run"]
+    assert "sync_ledger_artifacts" in sync["run"]
+    # The artifact boundary is pinned: the upload and download must carry the
+    # whole bundle (receipts + logs) under the SAME artifact name, or the chain
+    # breaks with only warnings.
+    upload = next(s for s in doc["jobs"]["verify"]["steps"] if s.get("name") == "Upload verify receipts")
+    assert upload.get("with", {}).get("path") == "/tmp/verify-bundle", f"upload path drifted: {upload.get('with', {}).get('path')}"
+    assert upload.get("with", {}).get("name") == "verify-receipts", f"upload name drifted: {upload.get('with', {}).get('name')}"
+    download = next(s for s in steps if s.get("name") == "Download verify receipts")
+    assert download.get("with", {}).get("path") == "/tmp/verify-bundle", f"download path drifted: {download.get('with', {}).get('path')}"
+    assert download.get("with", {}).get("name") == "verify-receipts", f"download name drifted: {download.get('with', {}).get('name')}"
+    # The guard is a property over the WHOLE chain, not a closed name set: every
+    # run step in both jobs must be free of swallowed commands and ad-hoc copy
+    # sites, with the named exceptions (the restore's single shutil copy to
+    # bot/receipts, the commit's rebase-abort cleanup, the WasmEdge install's
+    # cp -a into $HOME/.wasmedge).
+    watch = next(s for s in steps if s.get("name") == "Watch backlog and repo-local packets")
+    assert "--state bot/state.json" in watch["run"], f"watch step state identity drifted: {watch['run'][:120]}"
+    restore = next(s for s in steps if s.get("name") == "Restore state and batch-state from the ops-state ledger")
+    commit = next(s for s in steps if s.get("name") == "Commit ledger to ops-state (main stays clean)")
+    all_run_steps = []
+    for job_name in ("verify", "watch"):
+        # No defaults.run overrides at workflow or job level: a shell override
+        # removes -e/pipefail from every run step in the job.
+        wf_defaults = (doc.get("defaults") or {}).get("run") or {}
+        assert "shell" not in wf_defaults and "working-directory" not in wf_defaults, f"workflow defaults.run overrides: {wf_defaults}"
+        job_defaults = (doc["jobs"][job_name].get("defaults") or {}).get("run") or {}
+        assert "shell" not in job_defaults and "working-directory" not in job_defaults, f"{job_name} defaults.run overrides: {job_defaults}"
+        for s in doc["jobs"][job_name]["steps"]:
+            assert "working-directory" not in s, f"{job_name} step {s.get('name', '')} overrides the working directory"
+            if "run" in s:
+                assert "shell" not in s, f"{job_name} step {s.get('name', '')} overrides the shell"
+                all_run_steps.append((job_name, s.get("name", ""), s["run"]))
+    # The evidence-reference property: every line in every run step that mentions
+    # an evidence path (bot/receipts, /tmp/verify-bundle, _ops_state/bot/receipts)
+    # must be one of the known-good pinned lines — no dd/tee/cat>/tar/curl -o
+    # copy can hide in a line the pins do not already cover exactly.
+    evidence_paths = ("bot/receipts", "/tmp/verify-bundle", "/tmp/verify-receipts.json", "_ops_state/bot/receipts", "bot/state.json", "bot/batch-state.json", "_ops_state/bot/state.json", "bot/outbox", "bot/reports", "bot/batches")
+    known_good = {
+        "Run read-only verification instruments": ["python3 bot/backlog_watch.py --verify-only --receipts-file /tmp/verify-receipts.json"],
+        "Stage verify bundle": ["python3 -c \"import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_bundle(pathlib.Path('/tmp/verify-receipts.json'), pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'))\""],
+        "Restore state and batch-state from the ops-state ledger": ["receipts = pathlib.Path(\"_ops_state/bot/receipts\")", "shutil.copytree(receipts, pathlib.Path(\"bot/receipts\"), dirs_exist_ok=True)"],
+        "Stage verify receipts": ["python3 -c \"import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_logs(pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'), pathlib.Path('/tmp/verify-receipts.json'))\""],
+        "Watch backlog and repo-local packets": ["python3 bot/backlog_watch.py --state bot/state.json --receipts-file /tmp/verify-receipts.json --record --packets --durable-ops-state"],
+        "Summarize verification instruments": ["python3 - \"$RECEIPTS_FILE\" <<'PY'"],
+        "Sync ledger artifacts into the ops-state checkout": ["bw.load_committed_approval_ids(pathlib.Path(\"bot/receipts\"), strict=True)", "bw.sync_ledger_artifacts(pathlib.Path(\".\"), pathlib.Path(\"_ops_state/bot\"), pathlib.Path(\"bot/state.json\"))"],
+    }
+    def _unescape(s):
+        """Decode printf/echo -e escape sequences so opaque payloads resolve
+        to their verbs (\\x72\\x6d -> rm, \\u0072 -> r)."""
+        s = _re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)), s)
+        s = _re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), s)
+        s = _re.sub(r"\\U([0-9a-fA-F]{8})", lambda m: chr(int(m.group(1), 16)), s)
+        s = _re.sub(r"\\0?([0-7]{1,3})", lambda m: chr(int(m.group(1), 8)), s)
+        return s.replace("\\n", "\n").replace("\\t", "\t").replace("\\r", "\r").replace("\\a", "\a").replace("\\b", "\b").replace("\\f", "\f").replace("\\v", "\v").replace("\\\\", "\\")
+    def _subst_output(content):
+        """The output of a $(...) / `...` substitution: printf joins its
+        arguments with the format's literal separators; echo and others join
+        with spaces. Quoted arguments keep their spaces (shlex)."""
+        try:
+            words = shlex.split(content)
+        except ValueError:
+            words = content.split()
+        if not words:
+            return ""
+        cmd = words[0]
+        if cmd == "printf" and len(words) >= 2:
+            fmt = words[1]
+            args = words[2:]
+            if fmt.startswith("%b"):
+                return _unescape(" ".join(args))
+            if fmt.startswith("%"):
+                seps = _re.split(r"%[a-zA-Z]", fmt)
+                out = args[0] if args else ""
+                for i, arg in enumerate(args[1:], start=1):
+                    sep = seps[i] if i < len(seps) else ""
+                    out += sep + arg
+                return out
+            return _unescape(fmt)
+        if cmd == "echo" and "-e" in words:
+            return _unescape(" ".join(words[1:]))
+        return " ".join(words[1:])
+    def _norm_paths(text):
+        """Idempotent path normalization: comments out (quote-aware), quotes
+        out, 2+ slashes to one, POSIX dot segments collapsed, $IFS to a
+        space."""
+        held = []
+        def _hold(m):
+            held.append(m.group(0))
+            return "\x00%d\x00" % (len(held) - 1)
+        text = _re.sub(r"'[^'\n]*'|\"[^\"\n]*\"", _hold, text)
+        text = _re.sub(r"#[^\n]*", "", text)
+        for i, q in enumerate(held):
+            text = text.replace("\x00%d\x00" % i, q)
+        text = text.replace('"', "").replace("'", "")
+        for _ in range(4):
+            text2 = _re.sub(r"/{2,}", "/", text)
+            text2 = _re.sub(r"/\./", "/", text2)
+            text2 = _re.sub(r"(^|/)\./", r"\1", text2)
+            text2 = _re.sub(r"/[^/]+/\.\./", "/", text2)
+            text2 = _re.sub(r"(^|/)\.\./", r"\1", text2)
+            if text2 == text:
+                break
+            text = text2
+        return text.replace("$IFS", " ").replace("${IFS}", " ")
+    def _shell_resolve(line, env_ctx=None):
+        """Normalize a shell line to what the shell resolves: line
+        continuations joined, $(...) and backtick substitutions reduced to
+        their outputs, ${VAR:-default} resolved, simple VAR=value assignments
+        substituted, env-context variables substituted (values normalized,
+        prefix-safe), then paths normalized idempotently."""
+        resolved = line.replace("\\\n", "")
+        for _ in range(8):
+            resolved2 = _re.sub(r"\$\(([^()]*)\)", lambda m: _subst_output(m.group(1)), resolved)
+            resolved2 = _re.sub(r"`([^`]*)`", lambda m: _subst_output(m.group(1)), resolved2)
+            if resolved2 == resolved:
+                break
+            resolved = resolved2
+        resolved = _re.sub(r"\$\{[A-Za-z_][A-Za-z0-9_]*:-([^}]*)\}", r"\1", resolved)
+        for m in _re.finditer(r"(?<![$\w])([A-Za-z_][A-Za-z0-9_]*)=([^;\s|&]+)", resolved):
+            var, val = m.group(1), m.group(2)
+            norm_val = _norm_paths(val)
+            resolved = resolved.replace("${" + var + "}", norm_val)
+            resolved = _re.sub(r"\$" + var + r"(?![A-Za-z0-9_])", norm_val, resolved)
+        if env_ctx:
+            for var, val in env_ctx.items():
+                norm_val = _norm_paths(val)
+                resolved = resolved.replace("${" + var + "}", norm_val)
+                resolved = _re.sub(r"\$" + var + r"(?![A-Za-z0-9_])", norm_val, resolved)
+        return _norm_paths(resolved)
+    # The single-implementation property: each staging function appears exactly
+    # once across all run steps, in its pinned step — no duplicated call sites.
+    def _py_resolve(text):
+        """Normalize python code: comments out (quote-aware), quotes and
+        string-concat pluses out, continuations joined, escape sequences
+        decoded, parens collapsed to fixpoint, whitespace collapsed, so
+        'shu'+'til' and 'bot/'+'receipts' resolve to their literals."""
+        text = text.replace('"', "").replace("'", "").replace("+", "").replace("\\\n", "")
+        text = _re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)), text)
+        text = _re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
+        text = _re.sub(r"\\U([0-9a-fA-F]{8})", lambda m: chr(int(m.group(1), 16)), text)
+        text = _re.sub(r"\\0?([0-7]{1,3})", lambda m: chr(int(m.group(1), 8)), text)
+        while True:
+            collapsed, n = _re.subn(r"\([^()]*\n[^()]*\)", lambda m: m.group(0).replace("\n", ""), text)
+            if n > 0:
+                text = collapsed
+                continue
+            collapsed2, n2 = _re.subn(r"\([^()]*\([^()]*\)", lambda m: m.group(0)[0] + m.group(0)[1:-1].replace("(", "", 1), text)
+            if n2 == 0:
+                break
+            text = collapsed2
+        return _re.sub(r"[ \t]+", "", text)
+    staging_counts = {}
+    for job_name, step_name, step_run in all_run_steps:
+        code_lines = [ln for ln in _shell_resolve(step_run, _env_ctx_for(job_name, step_name)).splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        code = _py_resolve("\n".join(code_lines))
+        for fn in ("stage_verify_bundle", "stage_verify_logs", "sync_ledger_artifacts"):
+            n = code.count(fn)
+            if n:
+                staging_counts.setdefault(fn, []).append((job_name, step_name, n))
+    for fn, sites in staging_counts.items():
+        assert len(sites) == 1 and sites[0][2] == 1, f"{fn} has duplicated call sites: {sites}"
+    assert staging_counts["stage_verify_bundle"][0][1] == "Stage verify bundle"
+    assert staging_counts["stage_verify_logs"][0][1] == "Stage verify receipts"
+    assert staging_counts["sync_ledger_artifacts"][0][1] == "Sync ledger artifacts into the ops-state checkout"
+    # The watch step is a single bot command line — no appended staging sites.
+    assert watch["run"].strip() == "python3 bot/backlog_watch.py --state bot/state.json --receipts-file /tmp/verify-receipts.json --record --packets --durable-ops-state", f"watch step run drifted: {watch['run'][:120]}"
+    _check_exprs(yaml.safe_dump(doc), "workflow")
+    # Non-run-step surfaces pinned: triggers, permissions, concurrency,
+    # runners, timeouts, and the with-keys of the action steps.
+    on_a, on_b = doc.get("on"), doc.get(True)
+    assert on_a is None or on_b is None or on_a == on_b, f"on: shadowed: {on_a} vs {on_b}"
+    on_triggers = on_a if on_a is not None else on_b
+    assert isinstance(on_triggers, dict) and set(on_triggers.keys()) == {"schedule", "workflow_dispatch"} and on_triggers.get("schedule") == [{"cron": "7,37 * * * *"}], f"workflow triggers drifted: {on_triggers}"
+    assert doc.get("permissions") == {}, f"workflow permissions drifted: {doc.get('permissions')}"
+    conc = doc.get("concurrency") or {}
+    assert conc.get("group") == "backlog-watch-${{ github.ref }}" and conc.get("cancel-in-progress") is False, f"concurrency drifted: {conc}"
+    for job_name, runner, timeout, perms in (
+        ("verify", "ubuntu-latest", 15, {"contents": "read"}),
+        ("watch", "ubuntu-latest", 20, {"contents": "write", "issues": "write"}),
+    ):
+        j = doc["jobs"][job_name]
+        assert j.get("runs-on") == runner and j.get("timeout-minutes") == timeout, f"{job_name} job surface drifted: runs-on {j.get('runs-on')} timeout {j.get('timeout-minutes')}"
+        assert j.get("permissions") == perms, f"{job_name} permissions drifted: {j.get('permissions')}"
+        assert "strategy" not in j and "container" not in j and "concurrency" not in j, f"{job_name} job has strategy/container/concurrency"
+        for s in j["steps"]:
+            assert "timeout-minutes" not in s, f"{job_name} step {s.get('name', s.get('uses', ''))} has timeout-minutes"
+    with_key_sets = {
+        "Restore watch state": {"path", "key", "restore-keys"},
+        "Download verify receipts": {"name", "path"},
+        "Upload verify receipts": {"name", "path", "retention-days"},
+    }
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            sname = s.get("name")
+            if sname in with_key_sets:
+                assert set((s.get("with") or {}).keys()) == with_key_sets[sname], f"{sname} with-keys drifted: {set((s.get('with') or {}).keys())}"
+            elif s.get("uses") == "actions/setup-python@v5":
+                assert set((s.get("with") or {}).keys()) == {"python-version"}, "setup-python with-keys drifted"
+    for job_name, step_name, step_run in all_run_steps:
+        env_ctx = _env_ctx_for(job_name, step_name)
+        _check_exprs(step_run, f"{job_name}/{step_name} run")
+        if step_name in ("Run read-only verification instruments", "Stage verify bundle", "Stage verify receipts", "Commit ledger to ops-state (main stays clean)"):
+            assert step_run.lstrip().startswith("set -euo pipefail"), f"{job_name}/{step_name} lost its errexit guard"
+        assert not _re.search(r"set\s*\+e|set\s*\+o\s*(?:errexit|pipefail)|bash\s*\+e", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} disables errexit or pipefail"
+        # Cross-line resolution: assignments on earlier lines resolve into later
+        # lines (P=/tmp/; Q=verify-bundle; dd ... of=$P$Q/... is what the shell
+        # runs), so the whole run is resolved before the per-line check.
+        resolved_run = _py_resolve(_shell_resolve(step_run, env_ctx))
+        known_resolved = [_py_resolve(_shell_resolve(k, env_ctx)) for k in known_good.get(step_name, [])]
+        for line in resolved_run.splitlines():
+            if any(ev in line for ev in evidence_paths):
+                assert line.strip() in known_resolved, f"{job_name}/{step_name} has an unguarded evidence reference: {line.strip()[:120]}"
+        for kg in known_resolved:
+            assert resolved_run.count(kg) == 1, f"{job_name}/{step_name} duplicates a pinned line: {kg[:80]}"
+        if step_name == "Commit ledger to ops-state (main stays clean)":
+            assert resolved_run.count("||") == 1 and "rebase--abort2>/dev/null||true" in resolved_run, f"{job_name}/{step_name} lost its pinned rebase guard"
+        else:
+            assert "||" not in resolved_run, f"{job_name}/{step_name} has an unguarded ||: {resolved_run[resolved_run.find('||')-40:resolved_run.find('||')+40]}"
+        for line in step_run.splitlines():
+            if ";" not in line:
+                continue
+            if line.strip() in known_good.get(step_name, []):
+                continue
+            if line.strip() == 'print(f"::warning::Verification instrument {name} {result}; inspect the verify-receipts artifact.")':
+                continue
+            # Quote-aware for every line, not just echo/printf/print: a
+            # semicolon inside a quoted string (shell or inline Python) is
+            # never a statement separator, so strip quoted spans first.
+            check_line = _re.sub(r'"[^"]*"|\'[^\']*\'', "", line)
+            for seg in check_line.split(";")[1:]:
+                seg = seg.strip()
+                if seg and seg not in ("then", "do", "done", "fi", "esac", "elif", "else"):
+                    assert False, f"{job_name}/{step_name} swallows via ;: {line.strip()[:80]}"
+        # Swallows: any 2> /dev/null variant (spacing included) is forbidden
+        # outside the commit's single rebase-abort cleanup.
+        if step_name == "Commit ledger to ops-state (main stays clean)":
+            null_redirects = _re.findall(r"(?:[12]?>|&>)\s*[^;\n|]*?null", resolved_run)
+            assert len(null_redirects) == 1 and "rebase --abort 2>/dev/null || true" in step_run, f"commit step swallow drifted: {null_redirects}"
+            ignored_failures = _re.findall(r"\|\|\s*(?:true|:|echo|printf|exit\s*0|sh\s*-c|bash\s*-c|xargs|env\s+true|env\s+-i\s+true|/bin/true|/usr/bin/true|command\s+true|exec\s+true)", _shell_resolve(step_run, env_ctx), _re.IGNORECASE)
+            assert len(ignored_failures) == 1, f"commit step has more than the rebase-abort || true: {ignored_failures}"
+        else:
+            assert not _re.search(r"(?:[12]?>|&>)\s*[^;\n|]*?null", resolved_run), f"{job_name}/{step_name} has a swallowed command"
+            assert not _re.search(r"\|\|\s*(?:true|:|echo|printf|exit\s*0|sh\s*-c|bash\s*-c|xargs|env\s+true|env\s+-i\s+true|/bin/true|/usr/bin/true|command\s+true|exec\s+true)", _shell_resolve(step_run, env_ctx), _re.IGNORECASE), f"{job_name}/{step_name} has a general || true"
+        # Destroys: no rm at all outside the WasmEdge install's temp-dir trap.
+        if step_name == "Install WasmEdge (pinned release archive + SHA-256)":
+            assert step_run.count("rm") == 1 and "trap 'rm -rf \"$tmp\"' EXIT" in step_run, "wasmedge step's only rm must be the trap's single rm -rf \"$tmp\""
+        else:
+            assert not _re.search(r"\brm\b", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} destroys chain evidence"
+        assert not _re.search(r"-delete\b", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} has a find -delete destroy"
+        py_code = _py_resolve(_shell_resolve(step_run, env_ctx))
+        assert "map(chr" not in py_code and "chr(" not in py_code and not _re.search(r"(?<![a-z_])bytes", py_code), f"{job_name}/{step_name} constructs names or bytes dynamically"
+        assert "getattr(" not in py_code and "__import__(" not in py_code and "importlib.import_module" not in py_code, f"{job_name}/{step_name} uses dynamic dispatch"
+        assert "__builtins__" not in py_code and "vars(" not in py_code, f"{job_name}/{step_name} uses dictionary dispatch"
+        assert "subprocess" not in py_code and not _re.search(r"\beval\b", py_code) and "exec(" not in py_code, f"{job_name}/{step_name} executes dynamic code"
+        assert not _re.search(r"os\.system\(|os\.spawn|os\.posix_spawn|os\.exec|pty\.spawn|pty\.fork|compile\(|runpy|ctypes|io\.open\(|codecs\.open\(|builtins\.open\(|\bposix_spawn\b|\bspawnv\b|from os import", py_code), f"{job_name}/{step_name} executes or opens via primitives"
+        assert not _re.search(r"from os import|\bposix_spawn\b", _re.sub(r"\s+", " ", step_run)), f"{job_name}/{step_name} imports or spawns via os (raw)"
+        assert "%" not in py_code, f"{job_name}/{step_name} formats strings (opaque construction)"
+        if step_name == "Summarize verification instruments":
+            pinned_f_lines = {
+                'print(f"::error::Cannot read verification receipts: {error}")',
+                'f"failed (exit {status})" if valid_exit else "unavailable or invalid"',
+                'lines.append(f"- {name}: {result}")',
+                'print(f"::warning::Verification instrument {name} {result}; inspect the verify-receipts artifact.")',
+            }
+            for pl in pinned_f_lines:
+                assert pl in step_run, f"{job_name}/{step_name} lost a pinned f-string line: {pl[:60]}"
+            for line in step_run.splitlines():
+                if _re.search(r'(?i)(?<![a-zA-Z0-9_])(?:fr|rf|f)(["\']|\\)', line):
+                    assert line.strip() in pinned_f_lines, f"{job_name}/{step_name} has an unpinned f-string: {line.strip()[:80]}"
+        else:
+            assert not _re.search(r'(?i)(?<![a-zA-Z0-9_])(?:fr|rf|f)(["\']|\\)', step_run), f"{job_name}/{step_name} uses f-strings (opaque construction)"
+        assert not _re.search(r"base64\s*\$?-d|base64\s*\$?--decode|xxd\s*\$?-r|<<<|openssl\s+enc|perl\s+-M|gzip\s+-dc|uudecode|\|\s*(?:/bin/sh|/bin/bash|env\s+sh|xargs\s+sh|sh|bash)\b", _shell_resolve(step_run, env_ctx).replace("${IFS}", " ")), f"{job_name}/{step_name} decodes opaque payloads"
+        assert ".join([" not in py_code and ".join(list([" not in py_code and ".join((" not in py_code and ".format" not in py_code, f"{job_name}/{step_name} constructs names via char lists or format"
+        for _m in _re.finditer(r"\[(\d*):(\d*)(?::\d+)?\]", py_code):
+            _start = _m.group(1) or "0"
+            _end = _m.group(2)
+            assert not (_end and _start == _end), f"{job_name}/{step_name} uses an empty slice"
+        assert "unlink(" not in py_code and "os.remove(" not in py_code and "rmdir(" not in py_code and "rglob(" not in py_code and "glob(" not in py_code, f"{job_name}/{step_name} destroys via python primitives"
+        arith_stripped = _re.sub(r"\$\(\([^)]*\)\)", "", _shell_resolve(step_run, env_ctx))
+        assert "*" not in arith_stripped, f"{job_name}/{step_name} uses glob paths"
+        if step_name == "Summarize verification instruments":
+            assert py_code.count("open(") == 1 and "GITHUB_STEP_SUMMARY" in py_code, "summarize step's only open( must be the step summary"
+        else:
+            assert "open(" not in py_code, f"{job_name}/{step_name} opens a file"
+        assert "os.rename(" not in py_code and "os.replace(" not in py_code and "os.link(" not in py_code and "os.symlink(" not in py_code and "os.truncate(" not in py_code and ".rename(" not in py_code and ".replace(" not in py_code, f"{job_name}/{step_name} copies or destroys via os/pathlib primitives"
+        assert "globals()" not in py_code and "os.path.join(" not in py_code, f"{job_name}/{step_name} uses globals or path construction"
+        assert not _re.search(r"git\s+[^;\n|]*?(?:reset\s*--hard|checkout\s*--|clean\b)", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} has a git destroy verb"
+        # No pathlib writes targeting the chain's evidence paths (a pathlib copy
+        # site into receipts/bundle is a staging site in disguise); the restore
+        # step's state-file writes are not evidence copies.
+        assert not _re.search(r"(?:write_bytes|write_text)\([^)]*(?:receipts|verify-bundle|_ops_state)", py_code), f"{job_name}/{step_name} has a pathlib write site on the evidence paths"
+        assert not _re.search(r"(?:receipts|verify-bundle|_ops_state)[^;\n|]*\.(?:write_bytes|write_text)\(", py_code), f"{job_name}/{step_name} has a pathlib write site on the evidence paths (receiver position)"
+        if step_name == "Restore state and batch-state from the ops-state ledger":
+            assert len(_re.findall(r"shutil\.(copy|copy2|copyfile|copytree|move|rmtree)", step_run)) == 1, "restore step must have exactly one shutil copy"
+            assert "copytree(receipts, pathlib.Path(\"bot/receipts\")" in step_run, "restore copytree must target bot/receipts"
+            assert "/tmp/verify-bundle" not in step_run, "restore step must not touch the bundle"
+        else:
+            assert "shutil" not in _py_resolve(step_run), f"{job_name}/{step_name} has an ad-hoc shutil site"
+        if step_name == "Install WasmEdge (pinned release archive + SHA-256)":
+            # The install exception is count-bound and destination-bound: at
+            # most two cp -a, each ending in $HOME/.wasmedge (the last operand
+            # is the destination).
+            assert step_run.count("cp -a") <= 2, "wasmedge step has more than two cp -a calls"
+            for line in step_run.splitlines():
+                if "cp -a" in line:
+                    assert line.rstrip().endswith('"$HOME/.wasmedge/"') or line.rstrip().endswith("$HOME/.wasmedge/"), f"wasmedge cp -a must end in $HOME/.wasmedge: {line}"
+            stripped = step_run.replace("cp -a", "cp-a")
+            assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|,|$)", stripped), "wasmedge step has a non-install copy command"
+        elif step_name in ("Install verification Python deps", "Install academic-research-kernel"):
+            # pip install is a package install, not a file copy.
+            stripped = _shell_resolve(step_run, env_ctx).replace("pip install", "pip-install")
+            assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|,|$)", stripped), f"{job_name}/{step_name} has a copy command"
+        else:
+            assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|,|$)", _shell_resolve(step_run, env_ctx)), f"{job_name}/{step_name} has a copy command"
+    # The cross-job edge is pinned: the watch job consumes the verify job's
+    # artifact only through needs.
+    assert doc["jobs"]["watch"].get("needs") in ("verify", ["verify"]), f"watch job needs drifted: {doc['jobs']['watch'].get('needs')}"
+    # No step in either job may carry a skipping if: condition or
+    # continue-on-error — a skipped or failed-but-continued stage leaves stale
+    # evidence to reach the pushed tip.
+    always_steps = {"Summarize verification instruments", "Upload verify receipts"}
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            cond = s.get("if")
+            sname = s.get("name", s.get("uses", ""))
+            if sname in always_steps:
+                assert str(cond).strip() == "always()", f"{sname} lost its always()"
+            else:
+                assert cond is None, f"{job_name} step {sname} has an if: {cond}"
+            assert not s.get("continue-on-error"), f"{job_name} step {sname} has continue-on-error"
+        job_cond = doc["jobs"][job_name].get("if")
+        assert job_cond is None, f"{job_name} job has an if: {job_cond}"
+        assert not doc["jobs"][job_name].get("continue-on-error"), f"{job_name} job has continue-on-error"
+        for key, val in (doc["jobs"][job_name].get("env") or {}).items():
+            val_str = str(val)
+            _check_exprs(val_str, f"{job_name} job env {key}")
+            assert not _re.search(r"[>|;&`]|\$\(", val_str), f"{job_name} job env {key} carries shell command content: {val_str[:60]}"
+            expr_stripped = _re.sub(r"\$\{\{.*?\}\}", "", val_str, flags=_re.DOTALL)
+            assert not _re.search(r"\s", expr_stripped.strip()), f"{job_name} job env {key} is a command phrase: {val_str[:60]}"
+            if "/" not in expr_stripped.strip():
+                norm_val = _re.sub(r"[^a-z0-9]", "", expr_stripped.strip().lower())
+                assert not _re.search(r"^[a-z][a-z0-9]{0,15}$", norm_val), f"{job_name} job env {key} is a command word: {val_str[:60]}"
+            assert "/dev/null" not in val_str and not any(ev in val_str for ev in evidence_paths), f"{job_name} job env {key} targets null or the evidence: {val_str[:60]}"
+            assert "*" not in val_str, f"{job_name} job env {key} carries a glob: {val_str[:60]}"
+    for key, val in (doc.get("env") or {}).items():
+        val_str = str(val)
+        _check_exprs(val_str, f"workflow env {key}")
+        assert not _re.search(r"[>|;&`]|\$\(", val_str), f"workflow env {key} carries shell command content: {val_str[:60]}"
+        expr_stripped = _re.sub(r"\$\{\{.*?\}\}", "", val_str, flags=_re.DOTALL)
+        assert not _re.search(r"\s", expr_stripped.strip()), f"workflow env {key} is a command phrase: {val_str[:60]}"
+        if "/" not in expr_stripped.strip():
+            norm_val = _re.sub(r"[^a-z0-9]", "", expr_stripped.strip().lower())
+            assert not _re.search(r"^[a-z][a-z0-9]{0,15}$", norm_val), f"workflow env {key} is a command word: {val_str[:60]}"
+        assert "/dev/null" not in val_str and not any(ev in val_str for ev in evidence_paths), f"workflow env {key} targets null or the evidence: {val_str[:60]}"
+        assert "*" not in val_str, f"workflow env {key} carries a glob: {val_str[:60]}"
+    # Step names are unique: a duplicate named step would hide behind the
+    # first-match lookups.
+    for job_name in ("verify", "watch"):
+        names = [s.get("name", "") for s in doc["jobs"][job_name]["steps"] if s.get("name")]
+        dupes = {n for n in names if names.count(n) > 1}
+        assert not dupes, f"{job_name} job has duplicate step names: {dupes}"
+    # The step sequences are exact — every step, named or not: no extra steps,
+    # no reorders, no hidden uses: steps. Unnamed steps are identified by their
+    # action, and their payloads must not target the evidence paths (the pinned
+    # upload/download steps are the only with.path on the bundle).
+    host_checkout = "Check out the pinned Hermes host"
+    checkout_pins = {
+        host_checkout: ("NousResearch/hermes-agent", "a97930ecec60363a236a436391b7092df86aee40", "host"),
+        "Instrument kit — enforcement-evidence (pinned ref)": ("c0wb0yp0tat0/enforcement-evidence", "ab3926c2ad2dc6c990e33f476252fa9bf0956dde", "enforcement-evidence"),
+        "Instrument kit — portable-instrument-kit (pinned ref)": ("c0wb0yp0tat0/portable-instrument-kit", "863ef9051868cfec5bcad174bddb5afb77ce62a7", "portable-instrument-kit"),
+        "Partner plugin — hermes-memory-chain (pinned ref)": ("kvnloo/hermes-memory-chain", "54225890294f35b7a5c9e13372a192929689a9de", "hermes-memory-chain"),
+        "Ledger checkout — ops-state (dedicated subdir)": ("", "ops-state", "_ops_state"),
+    }
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            if s.get("uses") == "actions/checkout@v4" or s.get("name") == host_checkout:
+                if s.get("name"):
+                    expected = checkout_pins.get(s["name"])
+                    assert expected is not None, f"{job_name} checkout step {s['name']} is not pinned"
+                    repo, ref, path = expected
+                    w = s.get("with") or {}
+                    expected_keys = {"repository", "ref", "path"} if repo else {"ref", "path"}
+                    if s["name"] == host_checkout:
+                        expected_keys.add("persist-credentials")
+                        assert w.get("persist-credentials") is False, "host checkout must not persist credentials"
+                    assert set(w.keys()) == expected_keys, f"{job_name} step {s['name']} with keys drifted: {set(w.keys())}"
+                    assert w.get("repository", "") == repo, f"{job_name} step {s['name']} repository drifted: {w.get('repository')}"
+                    assert str(w.get("ref", "")) == ref, f"{job_name} step {s['name']} ref drifted: {w.get('ref')}"
+                    assert w.get("path", "") == path, f"{job_name} step {s['name']} path drifted: {w.get('path')}"
+                else:
+                    assert not s.get("with"), f"{job_name} unnamed checkout carries with: {s.get('with')}"
+    named_uses = {
+        host_checkout: "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+        "Instrument kit — enforcement-evidence (pinned ref)": "actions/checkout@v4",
+        "Instrument kit — portable-instrument-kit (pinned ref)": "actions/checkout@v4",
+        "Partner plugin — hermes-memory-chain (pinned ref)": "actions/checkout@v4",
+        "Upload verify receipts": "actions/upload-artifact@v4",
+        "Download verify receipts": "actions/download-artifact@v4",
+        "Ledger checkout — ops-state (dedicated subdir)": "actions/checkout@v4",
+        "Restore watch state": "actions/cache@v4",
+    }
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            if s.get("name"):
+                if "uses" in s:
+                    assert s["uses"] == named_uses.get(s["name"]), f"{job_name} step {s['name']} uses drifted: {s.get('uses')}"
+                else:
+                    assert s["name"] not in named_uses, f"{job_name} step {s['name']} lost its action"
+    verify_all = [s.get("name", s.get("uses", "")) for s in doc["jobs"]["verify"]["steps"]]
+    watch_all = [s.get("name", s.get("uses", "")) for s in steps]
+    assert verify_all == ["actions/checkout@v4", "Instrument kit — enforcement-evidence (pinned ref)", "Instrument kit — portable-instrument-kit (pinned ref)", "Partner plugin — hermes-memory-chain (pinned ref)", "actions/setup-python@v5", "Install verification Python deps", "Install WasmEdge (pinned release archive + SHA-256)", host_checkout, "Run inline test suite", "Test WASI comparator failure handling", "Run read-only verification instruments", "Stage verify bundle", "Summarize verification instruments", "Upload verify receipts"], f"verify job sequence drifted: {verify_all}"
+    assert watch_all == ["actions/checkout@v4", "Ledger checkout — ops-state (dedicated subdir)", "Restore watch state", "Restore state and batch-state from the ops-state ledger", "Download verify receipts", "Stage verify receipts", "actions/setup-python@v5", "Install academic-research-kernel", "Watch backlog and repo-local packets", "Sync ledger artifacts into the ops-state checkout", "Commit ledger to ops-state (main stays clean)"], f"watch job sequence drifted: {watch_all}"
+    for job_name in ("verify", "watch"):
+        for s in doc["jobs"][job_name]["steps"]:
+            if "uses" in s and s.get("name") not in ("Upload verify receipts", "Download verify receipts"):
+                wp = (s.get("with") or {}).get("path", "")
+                wp_str = " ".join(wp) if isinstance(wp, list) else str(wp)
+                assert "receipts" not in wp_str and "verify-bundle" not in wp_str, f"{job_name} step {s.get('name', s.get('uses'))} with.path targets the evidence: {wp_str}"
+                _check_exprs(wp_str, f"{job_name} step {s.get('name', s.get('uses'))} with.path")
+            for wkey, wval in (s.get("with") or {}).items():
+                _check_exprs(str(wval), f"{job_name} step {s.get('name', s.get('uses', ''))} with.{wkey}")
+                wval_str = str(wval)
+                if s.get("name") in ("Upload verify receipts", "Download verify receipts") and wkey in ("name", "path"):
+                    continue  # the artifact name and bundle path are pinned separately
+                if s.get("name") == "Restore watch state" and wkey == "path" and wval_str == "bot/state.json":
+                    continue  # the state cache path is pinned separately
+                assert not any(ev in wval_str for ev in evidence_paths), f"{job_name} step {s.get('name', s.get('uses', ''))} with.{wkey} targets the evidence: {wval_str}"
+                if s.get("uses") == "actions/checkout@v4" or s.get("name") == host_checkout:
+                    continue  # checkout with values are pinned per step
+                expr_stripped = _re.sub(r"\$\{\{.*?\}\}", "", wval_str, flags=_re.DOTALL)
+                assert not _re.search(r"\s", expr_stripped.strip()), f"{job_name} step {s.get('name', s.get('uses', ''))} with.{wkey} is a command phrase: {wval_str[:60]}"
+                if "/" not in expr_stripped.strip():
+                    norm_wval = _re.sub(r"[^a-z0-9]", "", expr_stripped.strip().lower())
+                    assert not _re.search(r"^[a-z][a-z0-9]{0,15}$", norm_wval), f"{job_name} step {s.get('name', s.get('uses', ''))} with.{wkey} is a command word: {wval_str[:60]}"
+            for key, val in (s.get("env") or {}).items():
+                val_str = str(val)
+                _check_exprs(val_str, f"{job_name} step {s.get('name', s.get('uses', ''))} env {key}")
+                assert not _re.search(r"[>|;&`]|\$\(", val_str), f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} carries shell command content: {val_str[:60]}"
+                expr_stripped = _re.sub(r"\$\{\{.*?\}\}", "", val_str, flags=_re.DOTALL)
+                assert not _re.search(r"\s", expr_stripped.strip()), f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} is a command phrase: {val_str[:60]}"
+                if "/" not in expr_stripped.strip():
+                    norm_val = _re.sub(r"[^a-z0-9]", "", expr_stripped.strip().lower())
+                    assert not _re.search(r"^[a-z][a-z0-9]{0,15}$", norm_val), f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} is a command word: {val_str[:60]}"
+                if s.get("name") == "Summarize verification instruments" and key == "RECEIPTS_FILE" and val_str == "/tmp/verify-receipts.json":
+                    continue  # the pinned receipts-file env
+                assert "/dev/null" not in val_str and not any(ev in val_str for ev in evidence_paths), f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} targets null or the evidence: {val_str[:60]}"
+                assert "*" not in val_str, f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} carries a glob: {val_str[:60]}"
+                if any(ev in val_str for ev in evidence_paths):
+                    assert s.get("name") == "Summarize verification instruments" and key == "RECEIPTS_FILE" and val_str == "/tmp/verify-receipts.json", f"{job_name} step {s.get('name', s.get('uses', ''))} env {key} targets the evidence: {val_str}"
+    # The chain order is pinned end to end: producer staging < upload < restore <
+    # download < stage < watch < sync < commit — the artifact must exist before it
+    # is consumed, and the restore must land before the stage prunes.
+    verify_names = [s.get("name", "") for s in doc["jobs"]["verify"]["steps"]]
+    watch_names = [s.get("name", "") for s in steps]
+    assert verify_names.index("Stage verify bundle") < verify_names.index("Upload verify receipts"), "producer staging must precede upload"
+    assert watch_names.index("Restore state and batch-state from the ops-state ledger") < watch_names.index("Download verify receipts") < watch_names.index("Stage verify receipts") < watch_names.index("Watch backlog and repo-local packets") < watch_names.index("Sync ledger artifacts into the ops-state checkout") < watch_names.index("Commit ledger to ops-state (main stays clean)"), "chain order drifted"
+    # The producer side (verify job) must call the single implementation too:
+    # the dedicated step's call line must carry it — no inline copy commands, no
+    # swallow, no ad-hoc staging (a comment mentioning the name must not satisfy
+    # the pin).
+    verify_steps = doc["jobs"]["verify"]["steps"]
+    bundle_step = next(s for s in verify_steps if s.get("name") == "Stage verify bundle")
+    bundle_lines = [ln.strip() for ln in bundle_step["run"].splitlines()
+                    if ln.strip() and not ln.strip().startswith("#")]
+    assert len(bundle_lines) == 2 and bundle_lines[0] == "set -euo pipefail"
+    expected_bundle = "python3 -c \"import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_bundle(pathlib.Path('/tmp/verify-receipts.json'), pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'))\""
+    assert bundle_lines[1] == expected_bundle, f"unexpected producer call line: {bundle_lines[1]}"
+    assert "2>/dev/null || true" not in bundle_step["run"]
+    assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|,|$)", bundle_step["run"])
+    # The sync call line must be exact too: no appended duplicates after it.
+    sync_lines = [ln.strip() for ln in sync["run"].splitlines()
+                  if ln.strip() and not ln.strip().startswith("#")]
+    sync_call = next(ln for ln in sync_lines if "sync_ledger_artifacts" in ln)
+    assert sync_call == "bw.sync_ledger_artifacts(pathlib.Path(\".\"), pathlib.Path(\"_ops_state/bot\"), pathlib.Path(\"bot/state.json\"))", f"unexpected sync call line: {sync_call}"
+    # No residual ad-hoc copy site: the receipts copy lives in stage_verify_logs.
+    # Structural, not syntax-specific: the step's run must be exactly the set line
+    # plus the single-implementation call — no shell copy command, no inline
+    # shutil, no tab-variant escapes.
+    lines = [ln.strip() for ln in stage["run"].splitlines()
+             if ln.strip() and not ln.strip().startswith("#")]
+    assert len(lines) == 2 and lines[0] == "set -euo pipefail", f"unexpected stage run: {lines}"
+    # The call line must be exactly the single-implementation call, ending with it:
+    # no appended '; rsync ...' or other duplicate staging sites.
+    call = lines[1]
+    expected = "python3 -c \"import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_logs(pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'), pathlib.Path('/tmp/verify-receipts.json'))\""
+    assert call == expected, f"unexpected call line: {call}"
+    assert "shutil" not in stage["run"]
+    assert not _re.search(r"(?<![\w-])(cp|install|mv|rsync)(\s|,|$)", stage["run"])
+
+
+def _stage_step_run() -> str:
+    import yaml
+    doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    steps = doc["jobs"]["watch"]["steps"]
+    stage = next(s for s in steps if s.get("name") == "Stage verify receipts")
+    return stage["run"]
+
+
+def _run_stage_step(workspace: Path, bundle: Path, receipts_file: Path) -> subprocess.CompletedProcess:
+    """Execute the REAL 'Stage verify receipts' step (its run string, paths
+    substituted) in a temp workspace — the wiring must be pinned, not the function."""
+    return _run_staging(_stage_step_run(), workspace, bundle, receipts_file)
+
+
+def _run_staging(script, workspace, bundle, receipts_file):
+    # Do not interpolate the runner's native temp path into quoted Python source.
+    for name, path in (("verify-bundle", bundle), ("verify-receipts.json", receipts_file)):
+        script = script.replace("/tmp/" + name, Path(os.path.relpath(path, workspace)).as_posix())
+    return _workflow(script, cwd=workspace)
+
+
+def test_stage_step_cleans_stale_logs_when_bundle_has_none(tmp_path):
+    """A run whose instruments were all skipped must not re-sync the previous run's logs.
+
+    The watch job restores bot/receipts from the ops-state ledger (which holds the last
+    run's instrument logs). If the current bundle carries no logs, those restored logs
+    are stale evidence: the receipts say 'skipped' but the logs show the old run's output.
+    The stage step must drop them so the ledger's evidence matches its record.
+    """
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "receipts" / "read-restore.log").write_text("RUN-N output\n", encoding="utf-8")
+    (workspace / "bot" / "receipts" / "wasi-case-table.log").write_text("RUN-N output\n", encoding="utf-8")
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": None, "signal": "skipped (instrument not present on this host)"},
+        "wasi-case-table": {"exit": None, "signal": "skipped (instrument not present on this host)"},
+        "proto": {"exit": 0, "signal": "passed"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    remaining = sorted(p.name for p in (workspace / "bot" / "receipts").glob("*.log"))
+    assert remaining == [], f"stale logs survived a no-log run: {remaining}"
+
+
+def test_stage_step_keeps_logs_when_bundle_has_them(tmp_path):
+    """Negative control: a bundle that carries logs stages them (and does not clean them)."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "read-restore.log").write_text("RUN-N+1 output\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": 0, "signal": "RECEIPT_SHA256 abc"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    staged = (workspace / "bot" / "receipts" / "read-restore.log").read_text(encoding="utf-8")
+    assert staged == "RUN-N+1 output\n"
+
+
+def test_stage_step_warns_when_ran_instrument_log_is_missing(tmp_path):
+    """An instrument that ran (exit is an int) must have its log in the bundle; a missing
+    log is a silent evidence drop and must surface as a warning, not vanish."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": 0, "signal": "RECEIPT_SHA256 abc"},
+        "wasi-case-table": {"exit": 1, "signal": "RESULT FAIL"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "read-restore" in out.stdout and "missing" in out.stdout, f"no warning for missing log: {out.stdout}"
+
+
+def test_stage_step_no_warning_when_logs_present(tmp_path):
+    """Negative control: instruments that ran and have their logs produce no warning."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "read-restore.log").write_text("output\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": 0, "signal": "RECEIPT_SHA256 abc"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "missing" not in out.stdout
+
+
+def test_stage_step_cleans_stale_logs_on_partial_bundle(tmp_path):
+    """A partial bundle (proto.log always exists) must still not leave the previous
+    run's logs beside receipts that say 'skipped': the stage step's log set must
+    match the bundle exactly, not all-or-nothing."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "receipts" / "read-restore.log").write_text("RUN-N output\n", encoding="utf-8")
+    (workspace / "bot" / "receipts" / "wasi-case-table.log").write_text("RUN-N output\n", encoding="utf-8")
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "proto.log").write_text("RUN-N+1 proto output\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": None, "signal": "skipped (instrument not present on this host)"},
+        "wasi-case-table": {"exit": None, "signal": "skipped (instrument not present on this host)"},
+        "proto": {"exit": 0, "signal": "passed"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    remaining = sorted(p.name for p in (workspace / "bot" / "receipts").glob("*.log"))
+    assert remaining == ["proto.log"], f"stale logs survived a partial bundle: {remaining}"
+    assert (workspace / "bot" / "receipts" / "proto.log").read_text(encoding="utf-8") == "RUN-N+1 proto output\n"
+
+
+def _gitx(*a: str, cwd: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, check=True)
+
+
+def test_sync_prunes_stale_ledger_logs(tmp_path):
+    """End-to-end: the durable ledger's log set must match the workspace's after
+    stage -> sync -> commit -> push. The sync's copytree is additive, so stale
+    *.log files from a previous run must be pruned or the F1 harm persists on the
+    pushed tip. Exercises the real commit/push layer against a bare origin."""
+    import yaml
+    # A real bare origin + a clone as the ops-state checkout.
+    origin = tmp_path / "origin.git"
+    _gitx("init", "-q", "--bare", str(origin), cwd=tmp_path)
+    workspace = tmp_path / "ws"
+    # The production guard (find_spec("backlog_watch")) must pass: the workspace
+    # carries the real bot package (backlog_watch imports operations, decisions).
+    shutil.copytree(Path(bw.__file__).parent, workspace / "bot", dirs_exist_ok=True)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "state.json").write_text("{}", encoding="utf-8")
+    (workspace / "bot" / "batch-state.json").write_text("{}", encoding="utf-8")
+    (workspace / "bot" / "receipts" / "proto.log").write_text("RUN-N+1\n", encoding="utf-8")
+    _gitx("clone", "-q", str(origin), str(workspace / "_ops_state"), cwd=tmp_path)
+    ops = workspace / "_ops_state"
+    (ops / "bot" / "receipts").mkdir(parents=True)
+    (ops / "bot" / "receipts" / "proto.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "read-restore.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "wasi-case-table.log").write_text("RUN-N\n", encoding="utf-8")
+    _gitx("-C", str(ops), "add", "-A", cwd=tmp_path)
+    _gitx("-C", str(ops), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "seed", cwd=tmp_path)
+    _gitx("-C", str(ops), "push", "-q", "origin", "HEAD:ops-state", cwd=tmp_path)
+    # Run the real workflow sync step (approval-id checks + single implementation).
+    doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    steps = doc["jobs"]["watch"]["steps"]
+    sync = next(s for s in steps if s.get("name") == "Sync ledger artifacts into the ops-state checkout")
+    out = _workflow(sync["run"], cwd=workspace)
+    assert out.returncode == 0, out.stderr
+    # Commit and push, then inspect the pushed tip's log set.
+    _gitx("-C", str(ops), "add", "-A", cwd=tmp_path)
+    _gitx("-C", str(ops), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "sync", cwd=tmp_path)
+    _gitx("-C", str(ops), "push", "-q", "origin", "HEAD:ops-state", cwd=tmp_path)
+    tip = _gitx("ls-tree", "-r", "--name-only", "origin/ops-state", "--", "bot/receipts", cwd=ops)
+    tip_logs = sorted(p.split("/")[-1] for p in tip.stdout.splitlines() if p.endswith(".log"))
+    assert tip_logs == ["proto.log"], f"stale logs survived to the pushed tip: {tip_logs}"
+
+
+def test_stage_step_fails_loudly_on_copy_failure(tmp_path):
+    """A copy failure must fail the step, never silently destroy the restored evidence."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "receipts" / "read-restore.log").write_text("RUN-N\n", encoding="utf-8")
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "proto.log").mkdir()  # a directory, not a file: cp fails
+    (bundle / "verify-receipts.json").write_text(json.dumps({"proto": {"exit": 0, "signal": "passed"}}), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode != 0, "copy failure was swallowed"
+
+
+def test_stage_step_warns_and_prunes_log_for_skipped_instrument(tmp_path):
+    """A log present for an instrument the receipts say was skipped is stale
+    evidence; the stage step must warn and prune it, not re-enter it in the ledger."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "read-restore.log").write_text("stale\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": None, "signal": "skipped"},
+        "proto": {"exit": 0, "signal": "passed"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "skipped" in out.stdout, f"no warning for skipped-with-log: {out.stdout}"
+    remaining = sorted(p.name for p in (workspace / "bot" / "receipts").glob("*.log"))
+    assert remaining == [], f"skipped instrument's log was not pruned: {remaining}"
+
+
+def test_stage_step_warns_and_prunes_log_with_no_receipt(tmp_path):
+    """A log with no receipt at all is unknown evidence; it must warn and prune,
+    not re-enter the ledger silently."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "mystery.log").write_text("who knows\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "proto": {"exit": 0, "signal": "passed"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "no receipt" in out.stdout, f"no warning for unknown log: {out.stdout}"
+    remaining = sorted(p.name for p in (workspace / "bot" / "receipts").glob("*.log"))
+    assert remaining == [], f"unknown log was not pruned: {remaining}"
+
+
+def test_stage_step_warns_on_malformed_exit(tmp_path):
+    """A receipt whose exit is neither an int nor None is malformed; it must warn,
+    not be admitted silently."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "logs" / "read-restore.log").write_text("output\n", encoding="utf-8")
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "read-restore": {"exit": "weird", "signal": "?"},
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "malformed" in out.stdout, f"no warning for malformed exit: {out.stdout}"
+
+
+def _seed_bot_package(directory: Path) -> None:
+    """A real checkout carries the bot package; temp workspaces that run the
+    workflow's sync step (which imports backlog_watch) must carry it too."""
+    (directory / "bot").mkdir(parents=True, exist_ok=True)
+    for mod in ("backlog_watch.py", "operations.py", "decisions.py"):
+        src_mod = Path(bw.__file__).parent / mod
+        if src_mod.exists():
+            shutil.copy2(src_mod, directory / "bot" / mod)
+
+
+def test_commit_ops_state_prunes_stale_logs_on_pushed_tip(tmp_path):
+    """The _commit_ops_state call site must delegate to the single implementation:
+    its pushed tip's log set must match the workspace's. An inline duplicate
+    without the prune must fail this test (the round-3 failure mode)."""
+    origin, root = _ops_fixture(tmp_path)
+    ops = root / "_ops_state"
+    (ops / "bot" / "receipts").mkdir(parents=True)
+    (ops / "bot" / "receipts" / "proto.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "read-restore.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "wasi-case-table.log").write_text("RUN-N\n", encoding="utf-8")
+    _gitx("-C", str(ops), "add", "-A", cwd=tmp_path)
+    _gitx("-C", str(ops), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "seed stale", cwd=tmp_path)
+    _gitx("-C", str(ops), "push", "-q", "origin", "HEAD:ops-state", cwd=tmp_path)
+    # The workspace's current run produced only proto.log.
+    (root / "bot" / "receipts").mkdir(parents=True, exist_ok=True)
+    (root / "bot" / "receipts" / "proto.log").write_text("RUN-N+1\n", encoding="utf-8")
+    assert bw._commit_ops_state(root) is True
+    tip = _gitx("ls-tree", "-r", "--name-only", "origin/ops-state", "--", "bot/receipts", cwd=ops)
+    tip_logs = sorted(p.split("/")[-1] for p in tip.stdout.splitlines() if p.endswith(".log"))
+    assert tip_logs == ["proto.log"], f"stale logs survived _commit_ops_state to the pushed tip: {tip_logs}"
+
+
+def test_workflow_commit_step_stages_deletions_to_pushed_tip(tmp_path):
+    """The workflow's commit step (git add bot/) must stage the sync's deletions:
+    the prune only reaches the pushed tip through it. An --ignore-removal mutation
+    must fail this test (the live F1 recurrence)."""
+    import yaml
+    origin = tmp_path / "origin.git"
+    _gitx("init", "-q", "--bare", str(origin), cwd=tmp_path)
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "state.json").write_text("{}", encoding="utf-8")
+    (workspace / "bot" / "batch-state.json").write_text("{}", encoding="utf-8")
+    (workspace / "bot" / "receipts" / "proto.log").write_text("RUN-N+1\n", encoding="utf-8")
+    _gitx("clone", "-q", str(origin), str(workspace / "_ops_state"), cwd=tmp_path)
+    ops = workspace / "_ops_state"
+    (ops / "bot" / "receipts").mkdir(parents=True)
+    (ops / "bot" / "receipts" / "proto.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "read-restore.log").write_text("RUN-N\n", encoding="utf-8")
+    (ops / "bot" / "receipts" / "wasi-case-table.log").write_text("RUN-N\n", encoding="utf-8")
+    _gitx("-C", str(ops), "add", "-A", cwd=tmp_path)
+    _gitx("-C", str(ops), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "seed", cwd=tmp_path)
+    _gitx("-C", str(ops), "push", "-q", "origin", "HEAD:ops-state", cwd=tmp_path)
+    doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    steps = doc["jobs"]["watch"]["steps"]
+    sync = next(s for s in steps if s.get("name") == "Sync ledger artifacts into the ops-state checkout")
+    commit = next(s for s in steps if s.get("name") == "Commit ledger to ops-state (main stays clean)")
+    out = _workflow(sync["run"], cwd=workspace)
+    assert out.returncode == 0, out.stderr
+    out = _workflow(commit["run"], cwd=workspace)
+    assert out.returncode == 0, out.stderr
+    tip = _gitx("ls-tree", "-r", "--name-only", "origin/ops-state", "--", "bot/receipts", cwd=ops)
+    tip_logs = sorted(p.split("/")[-1] for p in tip.stdout.splitlines() if p.endswith(".log"))
+    assert tip_logs == ["proto.log"], f"stale logs survived the workflow commit step: {tip_logs}"
+
+
+def test_sync_prunes_ledger_logs_when_workspace_receipts_absent(tmp_path):
+    """The ledger's log set must match the workspace's even when the workspace has
+    no receipts dir at all: the prune runs unconditionally."""
+    workspace = tmp_path / "ws"
+    (workspace / "bot").mkdir(parents=True)
+    (workspace / "bot" / "state.json").write_text("{}", encoding="utf-8")
+    (workspace / "bot" / "batch-state.json").write_text("{}", encoding="utf-8")
+    (workspace / "_ops_state" / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "_ops_state" / "bot" / "receipts" / "stale.log").write_text("RUN-N\n", encoding="utf-8")
+    bw.sync_ledger_artifacts(workspace, workspace / "_ops_state" / "bot")
+    ledger_logs = sorted(p.name for p in (workspace / "_ops_state" / "bot" / "receipts").glob("*.log"))
+    assert ledger_logs == [], f"stale logs survived with no workspace receipts dir: {ledger_logs}"
+
+
+def test_stage_step_warns_on_non_object_receipt(tmp_path):
+    """A receipt that is not an object must warn on stdout like every other warning."""
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    (bundle / "logs").mkdir(parents=True)
+    (bundle / "verify-receipts.json").write_text(json.dumps({
+        "proto": "not-an-object",
+    }), encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    out = _run_stage_step(workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert "not an object" in out.stdout, f"no warning on stdout: {out.stdout!r} {out.stderr!r}"
+
+
+def test_stage_verify_bundle_stages_logs(tmp_path):
+    """The producer-side single implementation stages the receipts and logs into
+    the upload bundle; a copy failure fails loudly."""
+    receipts_file = tmp_path / "verify-receipts.json"
+    receipts_file.write_text('{"proto": {"exit": 0}}', encoding="utf-8")
+    receipts_dir = tmp_path / "bot" / "receipts"
+    receipts_dir.mkdir(parents=True)
+    (receipts_dir / "proto.log").write_text("output\n", encoding="utf-8")
+    bundle = tmp_path / "bundle"
+    bw.stage_verify_bundle(receipts_file, bundle, receipts_dir)
+    assert (bundle / "verify-receipts.json").read_text(encoding="utf-8") == '{"proto": {"exit": 0}}'
+    assert (bundle / "logs" / "proto.log").read_text(encoding="utf-8") == "output\n"
+
+
+def test_stage_verify_bundle_no_logs_is_ok(tmp_path):
+    """All instruments skipped: no logs to stage, no failure."""
+    receipts_file = tmp_path / "verify-receipts.json"
+    receipts_file.write_text('{"proto": {"exit": null}}', encoding="utf-8")
+    receipts_dir = tmp_path / "bot" / "receipts"
+    receipts_dir.mkdir(parents=True)
+    bundle = tmp_path / "bundle"
+    bw.stage_verify_bundle(receipts_file, bundle, receipts_dir)
+    assert sorted(p.name for p in (bundle / "logs").glob("*.log")) == []
+
+
+def test_stage_verify_bundle_fails_loudly_on_directory_log(tmp_path):
+    """A non-regular instrument log must fail the staging, never be dropped."""
+    receipts_file = tmp_path / "verify-receipts.json"
+    receipts_file.write_text('{"proto": {"exit": 0}}', encoding="utf-8")
+    receipts_dir = tmp_path / "bot" / "receipts"
+    receipts_dir.mkdir(parents=True)
+    (receipts_dir / "proto.log").mkdir()
+    bundle = tmp_path / "bundle"
+    try:
+        bw.stage_verify_bundle(receipts_file, bundle, receipts_dir)
+        raise AssertionError("directory log did not fail loudly")
+    except RuntimeError as exc:
+        assert "not a regular file" in str(exc)
+
+
+def test_stage_verify_bundle_step_executes(tmp_path):
+    """The producer call site is executed: the real 'Stage verify bundle' step's
+    run string (paths substituted) stages the receipts and logs into the bundle."""
+    import yaml
+    workspace = tmp_path / "ws"
+    _seed_bot_package(workspace)
+    (workspace / "bot" / "receipts").mkdir(parents=True)
+    (workspace / "bot" / "receipts" / "proto.log").write_text("output\n", encoding="utf-8")
+    receipts_file = tmp_path / "verify-receipts.json"
+    receipts_file.write_text('{"proto": {"exit": 0}}', encoding="utf-8")
+    bundle = tmp_path / "bundle"
+    doc = yaml.safe_load((Path(bw.ROOT) / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    verify_steps = doc["jobs"]["verify"]["steps"]
+    step = next(s for s in verify_steps if s.get("name") == "Stage verify bundle")
+    out = _run_staging(step["run"], workspace, bundle, receipts_file)
+    assert out.returncode == 0, out.stderr
+    assert (bundle / "verify-receipts.json").read_text(encoding="utf-8") == '{"proto": {"exit": 0}}'
+    assert (bundle / "logs" / "proto.log").read_text(encoding="utf-8") == "output\n"
+
+
+def test_replay_does_not_advance_poll_continuity(monkeypatch, tmp_path):
+    """A replay is a diagnostic: it must not refresh last_event_poll_day NOR persist the live ETag."""
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={
+        "seen_event_ids": ["ancient-1"], "last_event_poll_day": "2020-01-01", "etag": '"etag-1"',
+    })
+    replay = tmp_path / "replay.json"
+    replay.write_text(json.dumps([{"id": "new-1", "type": "IssuesEvent", "payload": {
+        "action": "closed", "issue": {"number": 54572, "title": "t"}}}]))
+    # The live poll inside a replay run returns a MOVED stream (fresh etag + a real
+    # event the replay discards); the stored etag must not drift to it.
+    real_event = {"id": "real-9", "type": "IssuesEvent", "payload": {
+        "action": "opened", "issue": {"number": 54572, "title": "t"}}}
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"etag-2"', [real_event]))
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(
+        json.loads(env["state_path"].read_text())["items"]["54572"], state="closed"))
+    monkeypatch.setattr(bw, "_newest_bot_post", lambda number: "")
+    out = env["root"] / "bot" / "outbox"
+    assert bw.main(["--state", str(env["state_path"]), "--out", str(out), "--no-issue",
+                    "--replay-events", str(replay)]) == 0
+    saved = json.loads(env["state_path"].read_text())
+    assert saved["last_event_poll_day"] == "2020-01-01"
+    assert saved["etag"] == '"etag-1"'
+    assert "real-9" not in saved["seen_event_ids"]
+
+
+def test_304_after_retention_length_outage_flags_once_then_advances(monkeypatch, tmp_path):
+    """A 304 cannot disprove events that arrived and expired during a >=89-day outage."""
+    import datetime as dt
+    today = dt.datetime.now(dt.timezone.utc).date()
+    for days_ago, expect_gap in ((100, True), (8, False), (None, False)):
+        # days_ago=None: pre-token legacy state is the documented upgrade-window
+        # exception — continuity tracking starts when the token first appears.
+        last = (today - dt.timedelta(days=days_ago)).isoformat() if days_ago is not None else None
+        env = _setup_offline_main(monkeypatch, tmp_path / f"d{days_ago}", state_data={
+            "seen_event_ids": ["ancient-1"], **({"last_event_poll_day": last} if last else {}),
+        })
+        monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
+        monkeypatch.setattr(bw, "snapshot_issue", lambda number, _env=env: dict(
+            json.loads(_env["state_path"].read_text())["items"]["54572"]))
+        monkeypatch.setattr(bw, "_newest_bot_post", lambda number: "")
+        out = env["root"] / "bot" / "outbox"
+        assert bw.main(["--state", str(env["state_path"]), "--out", str(out), "--no-issue"]) == 0
+        digest_path = out / "latest.json"
+        if expect_gap:
+            digest = json.loads(digest_path.read_text())
+            assert [c for c in digest["changes"] if c["type"] == "event_gap"], f"days={days_ago}"
+        else:
+            assert not digest_path.exists() or not [
+                c for c in json.loads(digest_path.read_text())["changes"] if c["type"] == "event_gap"
+            ]
+        saved = json.loads(env["state_path"].read_text())
+        assert saved["last_event_poll_day"] == today.isoformat()
+
+
+def test_two_distinct_outages_each_flag_despite_unchanged_seen_set(monkeypatch, tmp_path):
+    """The gap identity carries the outage's last-poll day, so outage 2 is not deduped away."""
+    import datetime as dt
+    today = dt.datetime.now(dt.timezone.utc).date()
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={
+        "seen_event_ids": ["ancient-1"],
+        "last_event_poll_day": (today - dt.timedelta(days=200)).isoformat(),
+    })
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(
+        json.loads(env["state_path"].read_text())["items"]["54572"]))
+    monkeypatch.setattr(bw, "_newest_bot_post", lambda number: "")
+    out = env["root"] / "bot" / "outbox"
+    args = ["--state", str(env["state_path"]), "--out", str(out), "--no-issue"]
+    assert bw.main(args) == 0
+    first = json.loads((out / "latest.json").read_text())
+    first_gap = [c for c in first["changes"] if c["type"] == "event_gap"][0]
+    assert first_gap["since_poll"] == (today - dt.timedelta(days=200)).isoformat()
+    # A DISTINCT second outage: its last-poll day is the first outage's flag day,
+    # wound back 100 days — different evidence, so a different warning identity.
+    state = json.loads(env["state_path"].read_text())
+    state["last_event_poll_day"] = (today - dt.timedelta(days=100)).isoformat()
+    env["state_path"].write_text(json.dumps(state))
+    assert bw.main(args) == 0
+    second = json.loads((out / "latest.json").read_text())
+    second_gap = [c for c in second["changes"] if c["type"] == "event_gap"][0]
+    assert bw.change_fingerprint(first_gap, json.loads(env["state_path"].read_text())["items"]) != \
+        bw.change_fingerprint(second_gap, json.loads(env["state_path"].read_text())["items"])
+
+
+def test_200_with_overlap_after_retention_outage_still_flags(monkeypatch, tmp_path):
+    """Overlap does not disprove expired intervening events when the outage spans retention."""
+    import datetime as dt
+    poll = bw.conditional_events  # save the real one BEFORE the fixture mocks it
+    today = dt.datetime.now(dt.timezone.utc).date()
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={
+        "seen_event_ids": ["still-there"],
+        "last_event_poll_day": (today - dt.timedelta(days=100)).isoformat(),
+    })
+    rows = [{"id": "still-there", "type": "WatchEvent"}]
+
+    def api(cmd, **kwargs):
+        return subprocess.CompletedProcess(cmd, 0, 'HTTP/2 200 OK\nETag: "e"\n\n' + json.dumps(rows), "")
+
+    monkeypatch.setattr(bw, "conditional_events", poll)
+    monkeypatch.setattr(bw.subprocess, "run", api)
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(
+        json.loads(env["state_path"].read_text())["items"]["54572"]))
+    out = env["root"] / "bot" / "outbox"
+    assert bw.main(["--state", str(env["state_path"]), "--out", str(out), "--no-issue"]) == 0
+    digest = json.loads((out / "latest.json").read_text())
+    assert [c for c in digest["changes"] if c["type"] == "event_gap"]
+
+
 def test_packet_parse_owner_only_valid_actions():
     comments = _cmts(
         (1, "c0wb0yp0tat0", "/packet 54572 approve\n/packet 72269 stack"),
@@ -118,7 +1581,7 @@ def test_packet_scan_consumed_ids_filtered(monkeypatch, tmp_path):
     st.write_text(json.dumps({"batches": {"9": {"packets": [54572]}}}), encoding="utf-8")
     monkeypatch.setattr(bw, "_comments_all", lambda repo, number: _cmts((77, "c0wb0yp0tat0", "/packet 54572 approve")))
     assert bw.scan_packets(st, set()) == [
-        {"number": 54572, "action": "approve", "comment_id": 77, "batch_issue": 9}
+        {"number": 54572, "action": "approve", "comment_id": 77, "batch_issue": 9, "command_index": 0}
     ]
     assert bw.scan_packets(st, {77}) == []
 
@@ -149,6 +1612,199 @@ def test_packet_crash_after_post_does_not_duplicate(monkeypatch, tmp_path):
     assert len(env["posted_private"]) == 1, "confirmation duplicated after crash"
     bst = json.loads(env["batch_state_path"].read_text())
     assert bst["processed"]["54572"]["packet_comment_ids"] == [911]
+
+
+def test_packet_cold_retry_reconciles_each_command_without_receipt(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 approve\n/packet 72269 hold"))}
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments,
+                              batch_state={"batches": {"9": {"packets": [54572, 72269]}}, "processed": {}})
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+
+    def post_then_crash(num, body):
+        env["posted_private"].append((num, body))
+        raise RuntimeError("cold runner crash")
+
+    monkeypatch.setattr(bw, "comment_issue", post_then_crash)
+    with pytest.raises(RuntimeError, match="cold runner"):
+        _run_main(args)
+    comments[9].append({"id": 1000, "user": {"login": "github-actions[bot]"}, "body": env["posted_private"][0][1]})
+    for path in env["receipts_dir"].glob("packet-confirmation-*.json"):
+        path.unlink()
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: env["posted_private"].append((num, body)))
+    assert _run_main(args) == 0
+    assert len(env["posted_private"]) == 2
+    assert "/packet 72269 hold" in env["posted_private"][1][1]
+    assert len(list(env["receipts_dir"].glob("packet-confirmation-*.json"))) == 2
+    processed = json.loads(env["batch_state_path"].read_text())["processed"]
+    assert processed["54572"]["status"] == "approved" and processed["72269"]["status"] == "hold"
+
+
+@pytest.mark.parametrize("crash_after", [1, 2])
+def test_packet_cold_runner_recovers_with_real_ledger_remote(monkeypatch, tmp_path, crash_after):
+    import yaml
+
+    root = Path(__file__).resolve().parents[1]
+    workflow = yaml.safe_load((root / ".github/workflows/backlog-watch.yml").read_text())
+    steps = workflow["jobs"]["watch"]["steps"]
+
+    def script(name):
+        return next(s["run"] for s in steps if s.get("name", "").startswith(name))
+
+    def git(directory, *args):
+        location = ["--git-dir", str(directory)] if directory.name == "ledger.git" else ["-C", str(directory)]
+        return subprocess.check_output(["git", *location, *args], text=True, stderr=subprocess.PIPE).strip()
+
+    remote, seed = tmp_path / "ledger.git", tmp_path / "seed"
+    git(tmp_path, "init", "--bare", "--initial-branch=ops-state", str(remote))
+    git(tmp_path, "clone", str(remote), str(seed))
+    (seed / "bot" / "receipts").mkdir(parents=True)
+    state = {"items": {"54572": {"number": 54572, "title": "t", "state": "open", "labels": [],
+                                  "updated_at": "2026-12-06T00:00:00Z", "comments": 0}},
+             "baseline_at": "2026-12-06", "issue_number": 1, "seen_event_ids": [],
+             "watch_numbers": [54572], "last_digest": "existing"}
+    bw.write_json(seed / "bot/state.json", state)
+    bw.write_json(seed / "bot/batch-state.json", {"batches": {"9": {"packets": [54572, 72269]}}, "processed": {}})
+    bw.write_json(seed / "bot/receipts/earlier.json", {"seed": True})
+    git(seed, "add", "bot")
+    git(seed, "-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-m", "seed")
+    git(seed, "push", "origin", "HEAD:ops-state")
+    initial = git(remote, "rev-parse", "ops-state")
+    comments = {9: _cmts((911, bw.OWNER, "/packet 54572 approve\n/packet 72269 hold"))}
+    posts = []
+    monkeypatch.setattr(bw, "TRACKED", [54572])
+    monkeypatch.setattr(bw, "SEARCHES", [])
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
+    monkeypatch.setattr(bw, "_comments_all", lambda repo, number: list(comments.get(number, [])))
+
+    def post(number, body):
+        posts.append(body)
+        comments[number].append({"id": 1000 + len(posts), "user": {"login": "github-actions[bot]"}, "body": body})
+        if len(posts) == crash_after:
+            raise RuntimeError("runner lost after accepted post")
+
+    monkeypatch.setattr(bw, "comment_issue", post)
+
+    def runner(name):
+        directory = tmp_path / name
+        _seed_bot_package(directory)
+        git(directory, "clone", "--branch", "ops-state", str(remote), "_ops_state")
+        _workflow(script("Restore state and batch-state"), cwd=directory, check=True)
+        monkeypatch.setattr(bw, "ROOT", directory)
+        monkeypatch.setattr(bw, "REPORTS_DIR", directory / "bot/reports")
+        result = bw.main(["--state", str(directory / "bot/state.json"), "--out",
+                          str(directory / "bot/outbox"), "--packets", "--no-issue"])
+        assert result == 0
+        _workflow(script("Sync ledger artifacts"), cwd=directory, check=True,
+                       env={"PYTHONPATH": str(Path(operations.__file__).parent)})
+        _workflow(script("Commit ledger to ops-state"), cwd=directory, check=True)
+
+    with pytest.raises(RuntimeError, match="runner lost"):
+        runner("interrupted")
+    assert git(remote, "rev-parse", "ops-state") == initial
+    runner("fresh")
+    assert len(posts) == 2
+    recovered = git(remote, "rev-parse", "ops-state")
+    assert recovered != initial
+    batch = json.loads(git(remote, "show", "ops-state:bot/batch-state.json"))["processed"]
+    assert batch["54572"]["status"] == "approved" and batch["72269"]["status"] == "hold"
+    assert json.loads(git(remote, "show", "ops-state:bot/receipts/earlier.json")) == {"seed": True}
+    runner("again")
+    assert len(posts) == 2 and git(remote, "rev-parse", "ops-state") == recovered
+
+
+def test_packet_partial_batch_state_does_not_hide_unfinished_command(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 approve\n/packet 72269 hold"))}
+    batch = {"batches": {"9": {"packets": [54572, 72269]}},
+             "processed": {"54572": {"status": "approved", "packet_comment_id": 911,
+                                      "packet_comment_ids": [911]}}}
+    first = bw.packet_confirmation_body({"number": 54572, "action": "approve", "comment_id": 911}, "approved")
+    comments[9].append({"id": 1000, "user": {"login": "github-actions[bot]"}, "body": first})
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments, batch_state=batch)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    assert _run_main(args) == 0
+    processed = json.loads(env["batch_state_path"].read_text())["processed"]
+    assert processed["54572"]["status"] == "approved"
+    assert processed["72269"]["status"] == "hold"
+    assert len(env["posted_private"]) == 1 and "/packet 72269 hold" in env["posted_private"][0][1]
+
+
+def test_packet_repeated_target_commands_recover_independently(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 hold\n/packet 54572 approve"))}
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments,
+                              batch_state={"batches": {"9": {"packets": [54572]}}, "processed": {}})
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    def post(number, body):
+        env["posted_private"].append((number, body))
+        if len(env["posted_private"]) == 2:
+            raise RuntimeError("interrupted")
+    monkeypatch.setattr(bw, "comment_issue", post)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        _run_main(args)
+    comments[9].extend({"id": 1000 + i, "user": {"login": "github-actions[bot]"}, "body": body}
+                       for i, (_, body) in enumerate(env["posted_private"]))
+    monkeypatch.setattr(bw, "comment_issue", lambda num, body: env["posted_private"].append((num, body)))
+    assert _run_main(args) == 0
+    row = json.loads(env["batch_state_path"].read_text())["processed"]["54572"]
+    assert row["status"] == "approved"
+    assert row["packet_command_ids"] == ["9:911:0:54572", "9:911:1:54572"]
+    assert len(env["posted_private"]) == 2
+    assert _run_main(args) == 0
+    assert len(env["posted_private"]) == 2
+
+
+def test_packet_ambiguous_legacy_commands_fail_without_posting(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 hold\n/packet 54572 approve"))}
+    batch = {"batches": {"9": {"packets": [54572]}},
+             "processed": {"54572": {"status": "hold", "packet_comment_id": 911, "packet_comment_ids": [911]}}}
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments, batch_state=batch)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    with pytest.raises(RuntimeError, match="ambiguous legacy"):
+        _run_main(args)
+    assert env["posted_private"] == []
+
+
+def test_packet_old_marked_confirmation_is_recovered_when_unique(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 approve"))}
+    old = bw.packet_confirmation_body({"number": 54572, "action": "approve", "comment_id": 911}, "approved")
+    comments[9].append({"id": 1000, "user": {"login": "github-actions[bot]"}, "body": old})
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments,
+                              batch_state={"batches": {"9": {"packets": [54572]}}, "processed": {}})
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    assert _run_main(args) == 0
+    assert env["posted_private"] == []
+    row = json.loads(env["batch_state_path"].read_text())["processed"]["54572"]
+    assert row["packet_command_ids"] == ["9:911:0:54572"]
+
+
+def test_packet_late_recovery_preserves_newer_status(monkeypatch, tmp_path):
+    comments = {9: _cmts((911, "c0wb0yp0tat0", "/packet 54572 hold\n/packet 72269 stack"),
+                         (912, "c0wb0yp0tat0", "/packet 72269 approve"))}
+    batch = {"batches": {"9": {"packets": [54572, 72269]}},
+             "processed": {"54572": {"status": "hold", "packet_comment_id": 911, "packet_comment_ids": [911]},
+                           "72269": {"status": "approved", "packet_comment_id": 912, "packet_comment_ids": [912]}}}
+    env = _setup_offline_main(monkeypatch, tmp_path, batch_comments=comments, batch_state=batch)
+    args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out",
+            str(env["root"] / "bot" / "outbox"), "--packets", "--no-issue"]
+    assert _run_main(args) == 0
+    row = json.loads(env["batch_state_path"].read_text())["processed"]["72269"]
+    assert row["status"] == "approved" and row["packet_comment_id"] == 912
+    assert "9:911:1:72269" in row["packet_command_ids"]
+
+
+def test_packet_confirmation_rejects_another_authors_copy(monkeypatch):
+    packet = {"number": 54572, "action": "approve", "comment_id": 911}
+    body = bw.packet_confirmation_body(packet, "approved")
+    monkeypatch.setattr(bw, "_comments_all", lambda *args: [{"user": {"login": "unrelated"}, "body": body}])
+    assert not bw.packet_confirmation_exists(9, body)
+    monkeypatch.setattr(bw, "_comments_all", lambda *args: [{"user": {"login": "github-actions[bot]"}, "body": body}])
+    assert bw.packet_confirmation_exists(9, body)
+    newer = bw.packet_confirmation_body({**packet, "comment_id": 912}, "approved")
+    assert not bw.packet_confirmation_exists(9, newer)
 
 
 def test_packet_older_verb_does_not_replay_over_newer(monkeypatch, tmp_path):
@@ -419,7 +2075,7 @@ def test_packet_decision_writes_canonical_status(monkeypatch, tmp_path):
     assert bst["processed"]["54572"]["packet_comment_id"] == 99
     assert bst["processed"]["54572"]["packet_comment_ids"] == [99]
     assert env["posted_private"] == [
-        (9, "✅ `/packet 54572 approve` — recorded (status: **approved**).")
+        (9, "✅ `/packet 54572 approve` — recorded (status: **approved**).\n\n<!-- packet-confirmation:99:54572:approve:0 -->")
     ]
 
 
@@ -509,7 +2165,7 @@ def test_main_approve_skips_leg_b_under_repo_only_env_and_runs_packet_and_saves_
     assert 301 in saved.get("consumed_packet_ids", [])
     bst = json.loads(env["batch_state_path"].read_text(encoding="utf-8"))
     assert bst["processed"]["54572"]["status"] == "stack"
-    assert env["posted_private"] == [(9, "✅ `/packet 54572 stack` — recorded (status: **stack**).")]
+    assert env["posted_private"] == [(9, "✅ `/packet 54572 stack` — recorded (status: **stack**).\n\n<!-- packet-confirmation:301:54572:stack:0 -->")]
 
 
 def test_main_approve_403_credential_error_cleans_wal_runs_packet_and_saves_state(
@@ -555,7 +2211,7 @@ def test_main_approve_403_credential_error_cleans_wal_runs_packet_and_saves_stat
     assert saved.get("consumed_packet_ids") == [302]
     bst = json.loads(env["batch_state_path"].read_text(encoding="utf-8"))
     assert bst["processed"]["54572"]["status"] == "hold"
-    assert env["posted_private"] == [(9, "✅ `/packet 54572 hold` — recorded (status: **hold**).")]
+    assert env["posted_private"] == [(9, "✅ `/packet 54572 hold` — recorded (status: **hold**).\n\n<!-- packet-confirmation:302:54572:hold:0 -->")]
 
 
 def test_write_ahead_written_before_post_and_updated_on_success(monkeypatch, tmp_path):
@@ -725,7 +2381,7 @@ def test_packets_flag_runs_only_repo_local_gate_with_zero_upstream_path(monkeypa
     bst = json.loads(env["batch_state_path"].read_text(encoding="utf-8"))
     assert bst["processed"]["54572"]["status"] == "approved"
     assert bst["processed"]["54572"]["packet_comment_ids"] == [902]
-    assert env["posted_private"] == [(9, "✅ `/packet 54572 approve` — recorded (status: **approved**).")]
+    assert env["posted_private"] == [(9, "✅ `/packet 54572 approve` — recorded (status: **approved**).\n\n<!-- packet-confirmation:902:54572:approve:0 -->")]
 
 
 def test_deleted_state_json_packets_replay_emits_zero_duplicate_comments(monkeypatch, tmp_path):
@@ -841,11 +2497,14 @@ def test_backlog_watch_workflow_hardening():
 
     # 4. Read-only verify job: contents: read, pinned WasmEdge + sha256sum -c, inline pytest, --verify-only, upload-artifact.
     assert re.search(r"contents:\s*read", verify_block)
-    assert "write" not in verify_block
+    assert not re.search(r"^\s+\w+:\s*write\s*$", verify_block, re.M)
     assert "https://github.com/WasmEdge/WasmEdge/releases/download/" in verify_block
     assert re.search(r'WASMEDGE_SHA256:\s*"[0-9a-f]{64}"', verify_block)
     assert "sha256sum -c" in verify_block
-    assert "pytest proto conversions/54572-fuzzy-guard bot" in verify_block
+    assert "python3 -I checks/full_suite.py" in verify_block
+    assert "HERMES_AGENT_ROOT:" in verify_block and "KVNLOO_PLUGIN_CORE:" in verify_block
+    runner = (wf_path.parents[2] / "checks/full_suite.py").read_text(encoding="utf-8")
+    assert all(name in runner for name in ("proto.test_proto", "conversions.54572-fuzzy-guard.test_hermes_host", "bot.test_bot_gate"))
     assert "--verify-only --receipts-file /tmp/verify-receipts.json" in verify_block
     assert "actions/upload-artifact@v4" in verify_block
 
@@ -1029,14 +2688,10 @@ def test_site_workflow_stops_before_tip_when_render_fails(tmp_path):
         stubs = tmp_path / "bin"
         (work / "_site").mkdir(parents=True)
         stubs.mkdir()
-        bash = shutil.which("bash")
-        if bash is None or sys.platform == "win32":
-            pytest.skip("needs a POSIX bash")
-        for name, body in (("python3", f'case "$*" in *render_site.py*) echo ran > "{work}/renderer-ran"; exit 3;; esac; exit 0'), ("pip", "exit 0")):
-            (stubs / name).write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
-            (stubs / name).chmod(0o755)
+        for name, body in (("python3", 'case "$*" in *render_site.py*) echo ran > renderer-ran; exit 3;; esac; exit 0'), ("pip", "exit 0")):
+            _executable(stubs / name, "#!/bin/sh\n" + body + "\n")
         script = re.sub(r"\$\{\{[^}]*\}\}", "key", run)
-        done = subprocess.run([bash, "-e", "-c", script], cwd=work, env={**os.environ, "PATH": f"{stubs}{os.pathsep}{os.environ['PATH']}"}, capture_output=True, text=True)
+        done = _workflow(script, cwd=work, stubs=stubs)
         assert (work / "renderer-ran").is_file()  # the failure came from the renderer, not an earlier command
         assert done.returncode == 3
         assert not (work / "_site" / "tip.txt").exists()
@@ -1088,7 +2743,8 @@ def _fake_issue_api(monkeypatch, bodies, issue_body=""):
         url = cmd[-1]
         if "/comments" in url:
             page = int(url.rsplit("page=", 1)[1])
-            batch = [b if isinstance(b, dict) else {"body": b, "user": _BOT} for b in bodies[(page - 1) * 100:page * 100]]
+            batch = [dict({"id": i + 1}, **(b if isinstance(b, dict) else {"body": b, "user": _BOT}))
+                     for i, b in enumerate(bodies[(page - 1) * 100:page * 100], start=(page - 1) * 100)]
             return subprocess.CompletedProcess(cmd, 0, json.dumps(batch), "")
         return subprocess.CompletedProcess(cmd, 0, json.dumps({"comments": len(bodies), "body": issue_body, "user": _BOT}), "")
 
@@ -1111,6 +2767,44 @@ def test_newest_marker_is_found_beyond_a_thousand_later_comments(monkeypatch):
     _fake_issue_api(monkeypatch, bodies, issue_body=bw.digest_marker(older))
     assert bw.last_posted_key(7) == newest
     assert not bw.already_posted(7, older)
+
+
+def test_newest_marker_rejects_repeated_tail_pages(monkeypatch):
+    calls = []
+
+    def fake_run(cmd, timeout=90):
+        if "/comments?" not in cmd[-1]:
+            return subprocess.CompletedProcess(cmd, 0, '{"comments": 0}', "")
+        calls.append(cmd)
+        if len(calls) > 2:
+            raise AssertionError("tail paging did not reject repeated comments")
+        return subprocess.CompletedProcess(cmd, 0, '[{"id": 42, "user": {"login": "someone"}}]', "")
+
+    monkeypatch.setattr(bw, "_run", fake_run)
+    with pytest.raises(RuntimeError, match="duplicate"):
+        bw.last_posted_key(7)
+
+
+@pytest.mark.parametrize("case", ["missing", "duplicate-page", "duplicate-across-pages"])
+def test_newest_marker_rejects_bad_backward_pages(monkeypatch, case):
+    marker = bw.digest_marker("a" * 64)
+    if case == "missing":
+        pages = {1: [{"body": marker, "user": _BOT}]}
+    elif case == "duplicate-page":
+        pages = {1: [{"id": 1, "body": "other", "user": _BOT}, {"id": 1, "body": marker, "user": _BOT}]}
+    else:
+        pages = {1: [{"id": 2, "body": marker, "user": _BOT}],
+                 2: [{"id": n, "body": "noise", "user": _BOT} for n in range(2, 102)]}
+
+    def fake_run(cmd, timeout=90):
+        if "/comments?" not in cmd[-1]:
+            return subprocess.CompletedProcess(cmd, 0, json.dumps({"comments": 101 if case == "duplicate-across-pages" else 2}), "")
+        page = int(cmd[-1].rsplit("page=", 1)[1])
+        return subprocess.CompletedProcess(cmd, 0, json.dumps(pages.get(page, [])), "")
+
+    monkeypatch.setattr(bw, "_run", fake_run)
+    with pytest.raises(RuntimeError, match="invalid comment ID|duplicate"):
+        bw.last_posted_key(7)
 
 
 def test_repeating_transition_sequence_still_announces_the_final_flip(monkeypatch):
@@ -1143,7 +2837,7 @@ def test_reused_watch_issue_still_posts_a_changed_digest(monkeypatch, tmp_path):
     fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
     monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
     event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [event]))
     monkeypatch.setattr(bw, "find_watch_issue", lambda: 42)
     monkeypatch.setattr(bw, "last_posted_key", lambda n: "f" * 64)  # an older digest
     created, posted = [], []
@@ -1220,8 +2914,13 @@ def test_verify_job_installs_every_module_its_test_run_imports():
 
     wf = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
     install = next(s["run"] for s in wf["jobs"]["verify"]["steps"] if s.get("name", "").startswith("Install verification Python deps"))
-    for module in ("pytest", "markdown", "bleach", "pyyaml"):
-        assert module in install, module
+    assert "-r requirements.txt" in install
+    dependencies = (Path(__file__).resolve().parents[1] / "requirements.txt").read_text(encoding="utf-8")
+    packages = {re.split(r"[<>=!~;\s]", line.strip())[0].lower() for line in dependencies.splitlines()
+                if line.strip() and not line.lstrip().startswith("#")}
+    assert {"pytest", "markdown", "bleach", "pyyaml"} <= packages
+    if (Path(__file__).resolve().parents[1] / "kernel/ark.py").exists():
+        assert "academic-research-kernel" in packages
 
 
 def test_main_posts_once_even_when_the_state_commit_is_lost(monkeypatch, tmp_path):
@@ -1230,7 +2929,7 @@ def test_main_posts_once_even_when_the_state_commit_is_lost(monkeypatch, tmp_pat
     fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
     monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
     event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [event]))
     original = env["state_path"].read_text(encoding="utf-8")
     posted = []
     monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
@@ -1258,7 +2957,7 @@ def test_stale_state_cannot_veto_a_post_when_a_newer_marker_exists(monkeypatch, 
     fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
     monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
     event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [event]))
     posted = []
     monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
     monkeypatch.setattr(bw, "last_posted_key", lambda n: None)
@@ -1306,7 +3005,7 @@ def test_look_alike_events_with_distinct_ids_both_announce(monkeypatch, tmp_path
 
     args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")]
     for event_id in ("e1", "e2"):
-        monkeypatch.setattr(bw, "conditional_events", lambda etag, ev=review(event_id): (200, etag, [ev]))
+        monkeypatch.setattr(bw, "conditional_events", lambda etag, *_, ev=review(event_id): (200, etag, [ev]))
         _run_main(args)
     assert len(posted) == 2
     env["state_path"].write_text(original, encoding="utf-8")  # replay of e2 after a lost commit stays a duplicate
@@ -1329,17 +3028,17 @@ def test_every_unseen_event_for_one_issue_is_announced_after_a_lost_commit(monke
         return {"id": event_id, "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "labeled", "issue": {"number": 54572, "title": "t"}}}
 
     args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")]
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e1")]))
     _run_main(args)
     env["state_path"].write_text(original, encoding="utf-8")  # commit lost
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e2"), ev("e1")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e2"), ev("e1")]))
     _run_main(args)
     assert len(posted) == 2
     latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
     assert [c["event_id"] for c in latest["changes"]] == ["e2"]  # e1 is already in the first post: no overlap
     assert bw._EVENTS_RE.search(posted[-1]).group(1) == "e1,e2"
     env["state_path"].write_text(original, encoding="utf-8")  # replay in the opposite API order is still a duplicate
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1"), ev("e2")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e1"), ev("e2")]))
     _run_main(args)
     assert len(posted) == 2
 
@@ -1367,7 +3066,7 @@ def test_event_is_kept_next_to_a_snapshot_change_and_issue_order_is_deterministi
     monkeypatch.setattr(bw, "comment_issue", lambda num, body: None)
     monkeypatch.setattr(bw, "last_posted_key", lambda n: None)
     ev = {"id": "e9", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "labeled", "issue": {"number": 54572, "title": "t"}}}
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev]))
     _run_main(["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")])
     latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
     kinds = {c["type"] for c in latest["changes"]}
@@ -1403,17 +3102,17 @@ def test_lost_commit_does_not_repeat_a_transition_when_a_new_event_arrives(monke
         return {"id": event_id, "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
 
     args = ["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")]
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e1")]))
     _run_main(args)
     env["state_path"].write_text(original, encoding="utf-8")  # commit lost
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e2"), ev("e1")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e2"), ev("e1")]))
     _run_main(args)
     latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
     assert [c["type"] for c in latest["changes"]] == ["activity"] and latest["changes"][0]["event_id"] == "e2"
     saved = json.loads(env["state_path"].read_text(encoding="utf-8"))
     assert saved["items"]["54572"]["state"] == "closed"  # the snapshot was refreshed even though e1 was filtered
     env["state_path"].write_text(original, encoding="utf-8")  # a retry that sees only the already-announced event
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [ev("e1")]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [ev("e1")]))
     _run_main(args)
     assert json.loads(env["state_path"].read_text(encoding="utf-8"))["items"]["54572"]["state"] == "closed"
 
@@ -1430,7 +3129,7 @@ def test_lost_state_with_no_issue_number_reconciles_before_filtering_announced_e
     monkeypatch.setattr(bw, "comment_issue", lambda num, body: posted.append(body))
     monkeypatch.setattr(bw, "posted_event_ids", lambda n: {"e1"})
     monkeypatch.setattr(bw, "last_posted_key", lambda n: None)
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [first, second]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [first, second]))
     _run_main(["backlog_watch.py", "--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox")])
     latest = json.loads((env["root"] / "bot" / "outbox" / "latest.json").read_text(encoding="utf-8"))
     assert [c["event_id"] for c in latest["changes"]] == ["e2"]
@@ -1519,7 +3218,7 @@ def test_newest_bot_post_reads_past_a_stale_comment_count(monkeypatch):
     # The count said 100 (one full page) but a watcher post landed after it was read: page 2 holds the newest marker.
     old, new = "a" * 64, "b" * 64
     pages = {1: [{"user": {"login": "github-actions[bot]", "type": "Bot"}, "body": f"x\n<!-- backlog-watch:{old} -->"}] * 100,
-             2: [{"user": {"login": "github-actions[bot]", "type": "Bot"}, "body": f"y\n<!-- backlog-watch:{new} -->"}]}
+             2: [{"id": 101, "user": {"login": "github-actions[bot]", "type": "Bot"}, "body": f"y\n<!-- backlog-watch:{new} -->"}]}
 
     def fake_run(cmd, timeout=90):
         url = cmd[-1]
@@ -1555,8 +3254,252 @@ def _ops_fixture(tmp_path: Path):
     (root / "bot" / "state.json").write_text('{"seen_event_ids": ["1"]}\n', encoding="utf-8")
     (root / "bot" / "batch-state.json").write_text("{}\n", encoding="utf-8")
     (root / "bot" / "reports" / "watch-1.md").write_text("report\n", encoding="utf-8")
+    # The workflow's sync step imports the bot package (backlog_watch -> operations,
+    # decisions): the fixture must carry it like a real checkout does.
+    for mod in ("backlog_watch.py", "operations.py", "decisions.py"):
+        src_mod = Path(bw.__file__).parent / mod
+        if src_mod.exists():
+            shutil.copy2(src_mod, root / "bot" / mod)
     subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(root / "_ops_state")], check=True)
     return origin, root
+
+
+def test_durable_approval_pending_survives_cold_runner(monkeypatch, tmp_path):
+    import yaml
+
+    origin, root = _ops_fixture(tmp_path)
+    state = {"items": {"54572": {"number": 54572, "title": "t", "state": "open", "labels": [],
+                                  "updated_at": "2026-12-06T00:00:00Z", "comments": 0}},
+             "baseline_at": "2026-12-06", "issue_number": 1, "seen_event_ids": [],
+             "watch_numbers": [54572], "last_digest": "existing"}
+    bw.write_json(root / "bot/state.json", state)
+    assert bw._commit_ops_state(root, state_path=root / "bot/state.json")
+    stale = tmp_path / "stale"
+    (stale / "bot").mkdir(parents=True)
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(stale / "_ops_state")], check=True)
+    monkeypatch.setattr(bw, "ROOT", root)
+    monkeypatch.setattr(bw, "TRACKED", [54572])
+    monkeypatch.setattr(bw, "SEARCHES", [])
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
+    monkeypatch.setattr(bw, "_comments_all", lambda repo, number: _cmts((42, bw.OWNER, "/approve 54572 comment\napproved text")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    posted = []
+    path = "bot/receipts/upstream-write-54572-approval-42.json"
+
+    def post(number, body):
+        result = subprocess.run(["git", "--git-dir", str(origin), "show", f"ops-state:{path}"],
+                                capture_output=True, text=True)
+        assert result.returncode == 0, "remote pending receipt absent before POST"
+        pending = json.loads(result.stdout)
+        assert pending["status"] == "pending" and pending["approval_comment_id"] == 42
+        posted.append((number, body))
+        raise RuntimeError("lost response after accepted write")
+
+    monkeypatch.setattr(bw, "post_upstream_comment", post)
+    args = ["--state", str(root / "bot/state.json"), "--approve", "--durable-ops-state", "--no-issue"]
+    with pytest.raises(RuntimeError, match="lost response"):
+        bw.main(args)
+    assert len(posted) == 1
+
+    fresh = tmp_path / "cold"
+    (fresh / "bot").mkdir(parents=True)
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(fresh / "_ops_state")], check=True)
+    workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/backlog-watch.yml").read_text())
+    restore = next(s["run"] for s in workflow["jobs"]["watch"]["steps"] if s.get("name", "").startswith("Restore state and batch-state"))
+    _workflow(restore, cwd=fresh, check=True)
+    assert (fresh / path).exists()
+    monkeypatch.setattr(bw, "ROOT", fresh)
+    assert bw.main(["--state", str(fresh / "bot/state.json"), "--approve", "--durable-ops-state", "--no-issue"]) == 0
+    assert len(posted) == 1
+    _workflow(restore, cwd=stale, check=True)
+    assert not (stale / path).exists()
+    monkeypatch.setattr(bw, "ROOT", stale)
+    assert bw.main(["--state", str(stale / "bot/state.json"), "--approve", "--durable-ops-state", "--no-issue"]) == 0
+    assert len(posted) == 1
+
+
+def test_durable_approval_does_not_post_if_pending_commit_fails(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    monkeypatch.setattr(bw, "remote_approval_ids", lambda root: set())
+    monkeypatch.setattr(bw, "_commit_ops_state", lambda **kwargs: False)
+    posted = []
+    def post(*args):
+        posted.append(args)
+        raise AssertionError("upstream post should not run after durable commit failure")
+    monkeypatch.setattr(bw, "post_upstream_comment", post)
+    rc = bw.main(["--state", str(env["state_path"]), "--approve", "--durable-ops-state", "--no-issue"])
+    assert rc != 0 and not posted
+
+
+def test_durable_approval_rejects_malformed_local_receipt(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    (env["receipts_dir"] / "upstream-write-54572-approval-42.json").write_text("{")
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    monkeypatch.setattr(bw, "remote_approval_ids", lambda root: set())
+    monkeypatch.setattr(bw, "_commit_ops_state", lambda **kwargs: True)
+    posted = []
+
+    def post(*args):
+        posted.append(args)
+        raise AssertionError("malformed receipt must not authorize a post")
+
+    monkeypatch.setattr(bw, "post_upstream_comment", post)
+    assert bw.main(["--state", str(env["state_path"]), "--approve", "--durable-ops-state", "--no-issue"]) != 0
+    assert not posted
+
+
+def test_remote_approval_ids_rejects_malformed_receipt(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    receipt = root / "_ops_state/bot/receipts/upstream-write-54572-approval-42.json"
+    receipt.parent.mkdir(parents=True)
+    receipt.write_text("{", encoding="utf-8")
+    ops = root / "_ops_state"
+    _git(ops, "add", "bot/receipts")
+    _git(ops, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "malformed fixture")
+    _git(ops, "push", "-q", "origin", "ops-state")
+    with pytest.raises(RuntimeError, match="invalid committed approval receipt"):
+        bw.remote_approval_ids(root)
+
+
+@pytest.mark.parametrize("status", [None, "unknown"])
+def test_durable_approval_rejects_unknown_receipt_status(tmp_path, status):
+    origin, root = _ops_fixture(tmp_path)
+    receipt = root / "bot/receipts/upstream-write-54572-approval-42.json"
+    bw.write_json(receipt, {"approval_comment_id": 42, "status": status})
+    with pytest.raises(RuntimeError, match="invalid local approval receipt"):
+        bw.load_committed_approval_ids(receipt.parent, strict=True)
+    target = root / "_ops_state/bot/receipts/upstream-write-54572-approval-42.json"
+    bw.write_json(target, {"approval_comment_id": 42, "status": status})
+    ops = root / "_ops_state"
+    _git(ops, "add", "bot/receipts")
+    _git(ops, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "unknown fixture")
+    _git(ops, "push", "-q", "origin", "ops-state")
+    with pytest.raises(RuntimeError, match="invalid approval receipt status"):
+        bw.remote_approval_ids(root)
+
+
+def test_remote_approval_ids_excludes_definite_denials(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    receipts = root / "bot/receipts"
+    bw.write_json(receipts / "upstream-write-1-approval-10.json", {"approval_comment_id": 10, "status": "pending"})
+    bw.write_json(receipts / "upstream-write-2-approval-20.json", {"approval_comment_id": 20, "status": "denied"})
+    assert bw._commit_ops_state(root)
+    assert bw.remote_approval_ids(root) == {10}
+
+
+def test_remote_denial_does_not_replace_local_pending_receipt(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    receipt = root / "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "denied"})
+    assert bw._commit_ops_state(root)
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "pending"})
+    assert bw.remote_approval_ids(root) == set()
+    assert json.loads(receipt.read_text())["status"] == "pending"
+
+
+def test_remote_receipt_conflicting_with_local_identity_fails_closed(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    receipt = root / "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "posted"})
+    assert bw._commit_ops_state(root)
+    bw.write_json(receipt, {"approval_comment_id": 20, "status": "posted"})
+    with pytest.raises(RuntimeError, match="could not reconcile approval receipt"):
+        bw.remote_approval_ids(root)
+    assert json.loads(receipt.read_text())["approval_comment_id"] == 20
+
+
+def test_durable_approval_preserves_newer_remote_receipt(monkeypatch, tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    state = {"items": {"54572": {"number": 54572, "title": "t", "state": "open", "labels": [],
+                                  "updated_at": "2026-12-06T00:00:00Z", "comments": 0}},
+             "baseline_at": "2026-12-06", "issue_number": 1, "seen_event_ids": [],
+             "watch_numbers": [54572], "last_digest": "existing"}
+    bw.write_json(root / "bot/state.json", state)
+    old_path = root / "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(old_path, {"approval_comment_id": 10, "status": "pending"})
+    assert bw._commit_ops_state(root, state_path=root / "bot/state.json")
+    bw.write_json(root / "bot/batch-state.json", {"stale": True})
+    bw.write_json(old_path, {"approval_comment_id": 10, "status": "denied"})
+    monkeypatch.setattr(bw, "ROOT", root)
+    monkeypatch.setattr(bw, "TRACKED", [54572])
+    monkeypatch.setattr(bw, "SEARCHES", [])
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
+    monkeypatch.setattr(bw, "_comments_all", lambda repo, number: _cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    monkeypatch.setattr(bw, "post_upstream_comment", lambda *args: {"id": 123, "url": "https://example.invalid/123", "created_at": "2026-01-01T00:00:00Z"})
+    assert bw.main(["--state", str(root / "bot/state.json"), "--approve", "--durable-ops-state", "--no-issue"]) == 0
+    persisted = json.loads(_bare(origin, "show", "ops-state:bot/receipts/upstream-write-54572-approval-10.json"))
+    assert persisted["status"] == "pending"
+    assert json.loads(_bare(origin, "show", "ops-state:bot/batch-state.json")) == {}
+
+
+def test_general_ops_sync_preserves_remote_pending_over_stale_denial(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    receipt = root / "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "pending"})
+    assert bw._commit_ops_state(root)
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "denied"})
+    assert bw._commit_ops_state(root)
+    persisted = json.loads(_bare(origin, "show", "ops-state:bot/receipts/upstream-write-54572-approval-10.json"))
+    assert persisted["status"] == "pending"
+
+
+def test_durable_approval_stops_when_remote_receipts_are_unavailable(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    posted = []
+    monkeypatch.setattr(bw, "post_upstream_comment", lambda *args: posted.append(args))
+    assert bw.main(["--state", str(env["state_path"]), "--approve", "--durable-ops-state", "--no-issue"]) != 0
+    assert not posted
+
+
+def test_approval_preflight_failure_does_not_block_packet_leg(monkeypatch, tmp_path):
+    env = _setup_offline_main(
+        monkeypatch, tmp_path,
+        gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")),
+        batch_comments={9: _cmts((911, bw.OWNER, "/packet 54572 approve"))},
+        batch_state={"batches": {"9": {"packets": [54572]}}, "processed": {}},
+    )
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    posted = []
+    monkeypatch.setattr(bw, "post_upstream_comment", lambda *args: posted.append(args))
+    assert bw.main(["--state", str(env["state_path"]), "--approve", "--packets", "--durable-ops-state", "--no-issue"]) == 4
+    assert not posted
+    assert json.loads(env["batch_state_path"].read_text())["processed"]["54572"]["status"] == "approved"
+    assert len(env["posted_private"]) == 1
+
+
+def test_durable_approval_surfaces_terminal_commit_failure(monkeypatch, tmp_path, capsys):
+    env = _setup_offline_main(monkeypatch, tmp_path, gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    monkeypatch.setattr(bw, "remote_approval_ids", lambda root: set())
+    commits = iter([True, False])
+    monkeypatch.setattr(bw, "_commit_ops_state", lambda **kwargs: next(commits))
+    monkeypatch.setattr(bw, "post_upstream_comment", lambda *args: {"id": 123, "url": "https://example.invalid/123", "created_at": "2026-01-01T00:00:00Z"})
+    assert bw.main(["--state", str(env["state_path"]), "--approve", "--durable-ops-state", "--no-issue"]) != 0
+    assert "posted receipt not confirmed durable" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("outcome", ["posted", "denied"])
+def test_durable_approval_persists_terminal_status(monkeypatch, tmp_path, outcome):
+    env = _setup_offline_main(monkeypatch, tmp_path, gate_comments=_cmts((42, bw.OWNER, "/approve 54572 comment\ntext")))
+    monkeypatch.setattr(bw, "_leg_b_enabled", lambda: (True, "test"))
+    monkeypatch.setattr(bw, "remote_approval_ids", lambda root: set())
+    statuses = []
+    path = env["receipts_dir"] / "upstream-write-54572-approval-42.json"
+    monkeypatch.setattr(bw, "_commit_ops_state", lambda **kwargs: statuses.append(json.loads(path.read_text())["status"]) or True)
+
+    def post(*args):
+        if outcome == "denied":
+            raise bw.UpstreamCredentialError("definite permission denial")
+        return {"id": 123, "url": "https://example.invalid/123", "created_at": "2026-01-01T00:00:00Z"}
+
+    monkeypatch.setattr(bw, "post_upstream_comment", post)
+    assert bw.main(["--state", str(env["state_path"]), "--approve", "--durable-ops-state", "--no-issue"]) == 0
+    assert statuses == ["pending", outcome]
+    consumed = bw.load_committed_approval_ids(env["receipts_dir"])
+    assert (42 in consumed) == (outcome == "posted")
 
 
 def test_commit_ops_state_pushes_head_with_state_and_reports(tmp_path):
@@ -1566,6 +3509,17 @@ def test_commit_ops_state_pushes_head_with_state_and_reports(tmp_path):
     assert '"seen_event_ids"' in shown
     assert _bare(origin, "show", "ops-state:bot/reports/watch-1.md") == "report"
     assert _git(root / "_ops_state", "rev-parse", "HEAD") == _bare(origin, "rev-parse", "ops-state")
+
+
+def test_approval_receipt_commit_refuses_dirty_ledger_checkout(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    dirty = root / "_ops_state/README"
+    dirty.write_text("uncommitted work\n", encoding="utf-8")
+    receipt = root / "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(receipt, {"approval_comment_id": 10, "status": "pending"})
+    assert not bw._commit_ops_state(root, approval_receipt=receipt)
+    assert dirty.read_text(encoding="utf-8") == "uncommitted work\n"
+    assert "bot/receipts" not in _bare(origin, "ls-tree", "-r", "--name-only", "ops-state")
 
 
 def test_commit_ops_state_recovers_from_a_push_conflict(tmp_path):
@@ -1578,8 +3532,9 @@ def test_commit_ops_state_recovers_from_a_push_conflict(tmp_path):
     # The other writer lands between our pull and our push, once: the first push is rejected, the retry must rebase.
     hook = root / "_ops_state" / ".git" / "hooks" / "pre-push"
     marker = tmp_path / "fired"
-    hook.write_text(f'#!/bin/sh\n[ -e "{marker}" ] && exit 0\n: > "{marker}"\nunset GIT_DIR GIT_WORK_TREE\ngit -C "{other}" push -q origin ops-state\n', encoding="utf-8")
-    hook.chmod(0o755)
+    # pre-push runs at the root of the worktree; keep host paths out of sh.
+    _executable(hook, '#!/bin/sh\n[ -e ../../fired ] && exit 0\n: > ../../fired\n'
+                      'unset GIT_DIR GIT_WORK_TREE\ngit -C ../../other push -q origin ops-state\n')
     assert bw._commit_ops_state(root, retries=1, sleep=lambda s: None) is False  # without a retry the conflict is fatal
     marker.unlink()
     (other / "again.txt").write_text("y\n", encoding="utf-8")
@@ -1588,6 +3543,38 @@ def test_commit_ops_state_recovers_from_a_push_conflict(tmp_path):
     assert bw._commit_ops_state(root, retries=3, sleep=lambda s: None) is True
     assert _bare(origin, "show", "ops-state:other.txt") == "x" and _bare(origin, "show", "ops-state:again.txt") == "y"
     assert _bare(origin, "show", "ops-state:bot/state.json").startswith("{")
+
+
+def test_durable_commit_refreshes_a_concurrently_updated_batch_before_later_sync(tmp_path):
+    import yaml
+
+    origin, root = _ops_fixture(tmp_path)
+    ops = root / "_ops_state"
+    (ops / "bot").mkdir()
+    (ops / "bot" / "batch-state.json").write_text('{"batches": {}}\n', encoding="utf-8")
+    _git(ops, "add", "bot")
+    _git(ops, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "initial batch state")
+    _git(ops, "push", "-q", "origin", "ops-state")
+    (root / "bot" / "batch-state.json").write_text('{"batches": {}}\n', encoding="utf-8")
+    other = tmp_path / "other-batch-writer"
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(other)], check=True)
+    newer = '{"batches": {"42": {"status": "new"}}}\n'
+    (other / "bot" / "batch-state.json").write_text(newer, encoding="utf-8")
+    _git(other, "add", "bot")
+    _git(other, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "other batch")
+    _git(other, "push", "-q", "origin", "ops-state")
+
+    assert bw._commit_ops_state(root, sleep=lambda _: None)
+    assert _bare(origin, "show", "ops-state:bot/batch-state.json") == newer.strip()
+    # The following workflow sync copies from root/bot into the ledger checkout.
+    # A stale root copy would silently overwrite the just-pulled batch.
+    assert (root / "bot" / "batch-state.json").read_text(encoding="utf-8") == newer
+    workflow = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["watch"]["steps"]
+    for name in ("Sync ledger artifacts into the ops-state checkout", "Commit ledger to ops-state (main stays clean)"):
+        script = next(step["run"] for step in steps if step.get("name") == name)
+        _workflow(script, cwd=root, check=True, env={"PYTHONPATH": str(Path(operations.__file__).parent)})
+    assert _bare(origin, "show", "ops-state:bot/batch-state.json") == newer.strip()
 
 
 def test_commit_ops_state_pushes_a_previously_committed_unpushed_head(tmp_path):
@@ -1619,19 +3606,17 @@ def test_commit_ops_state_rejects_a_remote_tip_that_is_not_the_local_head(tmp_pa
     # A push that is accepted but leaves the remote somewhere else is not durable; the hook moves the tip after every push.
     origin, root = _ops_fixture(tmp_path)
     hook = origin / "hooks" / "post-receive"
-    hook.write_text(
+    _executable(hook,
         "#!/bin/sh\n"
         "t=$(git rev-parse refs/heads/ops-state^{tree}); p=$(git rev-parse refs/heads/ops-state)\n"
         "c=$(GIT_AUTHOR_NAME=x GIT_AUTHOR_EMAIL=x@x GIT_COMMITTER_NAME=x GIT_COMMITTER_EMAIL=x@x git commit-tree $t -p $p -m moved)\n"
         "git update-ref refs/heads/ops-state $c\n",
-        encoding="utf-8",
     )
-    hook.chmod(0o755)
     assert bw._commit_ops_state(root, retries=1, sleep=lambda s: None) is False  # a later attempt would fast-forward onto the moved tip and converge
     assert "push failed" in capsys.readouterr().err
 
 
-def test_commit_ops_state_reports_add_and_commit_failures_and_backs_off_between_attempts(tmp_path, capsys):
+def test_commit_ops_state_reports_add_and_commit_failures_and_backs_off_between_attempts(monkeypatch, tmp_path, capsys):
     origin, root = _ops_fixture(tmp_path)
     git_dir = root / "_ops_state" / ".git"
     (git_dir / "index.lock").write_text("", encoding="utf-8")  # a held index lock makes `git add` fail
@@ -1639,12 +3624,12 @@ def test_commit_ops_state_reports_add_and_commit_failures_and_backs_off_between_
     assert "git add failed" in capsys.readouterr().err
     (git_dir / "index.lock").unlink()
     hook = git_dir / "hooks" / "pre-commit"
-    hook.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
-    hook.chmod(0o755)
+    _executable(hook, "#!/bin/sh\nexit 1\n")
     assert bw._commit_ops_state(root) is False
     assert "commit failed" in capsys.readouterr().err
     hook.unlink()
     _git(root / "_ops_state", "remote", "set-url", "origin", str(tmp_path / "gone.git"))
+    monkeypatch.setattr(bw, "remote_approval_ids", lambda root: set())
     naps = []
     assert bw._commit_ops_state(root, retries=3, sleep=naps.append) is False
     assert naps == [3, 6]  # backs off between attempts, not after the last
@@ -1652,7 +3637,7 @@ def test_commit_ops_state_reports_add_and_commit_failures_and_backs_off_between_
 
 def test_no_issue_flag_never_touches_the_watch_issue(monkeypatch, tmp_path):
     env = _setup_offline_main(monkeypatch, tmp_path, state_data={"issue_number": None, "baseline_at": "2026-01-01"})  # the harness seeds items, so this is the live path
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e1"', [{"id": "9", "type": "WatchEvent"}]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e1"', [{"id": "9", "type": "WatchEvent"}]))
 
     def boom(*a, **k):
         raise AssertionError("watch issue API called under --no-issue")
@@ -1668,7 +3653,7 @@ def test_no_issue_flag_posts_nothing_even_with_an_existing_issue_and_a_changed_i
         fresh = {**json.loads(env["state_path"].read_text())["items"]["54572"], "state": "closed", "updated_at": "2026-12-07T00:00:00Z"}
         monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
         event = {"id": "e1", "type": "IssuesEvent", "actor": {"login": "u"}, "payload": {"action": "closed", "issue": {"number": 54572, "title": "t"}}}
-        monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, etag, [event]))
+        monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, etag, [event]))
         calls = []
         monkeypatch.setattr(bw, "find_watch_issue", lambda: calls.append("find") or 42)
         monkeypatch.setattr(bw, "last_posted_key", lambda n: calls.append("key") or "f" * 64)
@@ -1728,6 +3713,169 @@ def test_a_directory_named_index_html_fails_the_render_instead_of_dropping_the_l
         rs.render_dir_indexes(ledger, out)
 
 
+def test_commit_ops_state_aborts_rebase_and_restores_clean_head_on_conflict(tmp_path):
+    origin, root = _ops_fixture(tmp_path)
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(other)], check=True)
+    receipt_rel = "bot/receipts/upstream-write-54572-approval-42.json"
+    (other / receipt_rel).parent.mkdir(parents=True, exist_ok=True)
+    (other / receipt_rel).write_text('{"approval_comment_id": 42, "status": "posted"}\n', encoding="utf-8")
+    _git(other, "add", receipt_rel)
+    _git(other, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "remote posted")
+    _git(other, "push", "-q", "origin", "ops-state")
+
+    local_receipt = root / receipt_rel
+    local_receipt.parent.mkdir(parents=True, exist_ok=True)
+    local_receipt.write_text('{"approval_comment_id": 42, "status": "pending"}\n', encoding="utf-8")
+    ops = root / "_ops_state"
+    orig_head = _git(ops, "rev-parse", "HEAD").strip()
+
+    assert bw._commit_ops_state(root, approval_receipt=local_receipt, retries=2, sleep=lambda _: None) is False
+    assert not (ops / ".git" / "rebase-merge").exists()
+    assert not (ops / ".git" / "rebase-apply").exists()
+    assert _git(ops, "status", "--porcelain", "--untracked-files=all") == ""
+    assert _git(ops, "rev-parse", "HEAD").strip() == orig_head
+
+    # Also verify TimeoutExpired during pull/push rolls back the local approval commit cleanly.
+    real_run = subprocess.run
+    def timeout_on_pull(cmd, **kw):
+        if "pull" in cmd:
+            raise subprocess.TimeoutExpired(cmd, 120)
+        return real_run(cmd, **kw)
+    local_receipt2 = root / "bot/receipts/upstream-write-54572-approval-43.json"
+    local_receipt2.write_text('{"approval_comment_id": 43, "status": "pending"}\n', encoding="utf-8")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(subprocess, "run", timeout_on_pull)
+        assert bw._commit_ops_state(root, approval_receipt=local_receipt2, retries=1, sleep=lambda _: None) is False
+    assert _git(ops, "status", "--porcelain", "--untracked-files=all") == ""
+    assert _git(ops, "rev-parse", "HEAD").strip() == orig_head
+
+
+def test_workflow_sync_reconciles_remote_receipts_and_commit_retries_rebase_failure(tmp_path):
+    import yaml
+
+    origin, root = _ops_fixture(tmp_path)
+    receipt_rel = "bot/receipts/upstream-write-54572-approval-10.json"
+    bw.write_json(root / receipt_rel, {"approval_comment_id": 10, "status": "pending"})
+    assert bw._commit_ops_state(root)
+
+    bw.write_json(root / receipt_rel, {"approval_comment_id": 10, "status": "denied"})
+    workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/backlog-watch.yml").read_text())
+    steps = workflow["jobs"]["watch"]["steps"]
+    sync_script = next(s["run"] for s in steps if s.get("name", "").startswith("Sync ledger artifacts"))
+    commit_script = next(s["run"] for s in steps if s.get("name", "").startswith("Commit ledger to ops-state"))
+
+    env = {"PYTHONPATH": str(Path(operations.__file__).parent)}
+    _workflow(sync_script, cwd=root, env=env, check=True)
+    synced = json.loads((root / "_ops_state" / receipt_rel).read_text(encoding="utf-8"))
+    assert synced["status"] == "pending", "workflow sync must not overwrite remote pending receipt with stale denial"
+
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(other)], check=True)
+    (other / "bot" / "state.json").write_text('{"conflict": "remote"}\n', encoding="utf-8")
+    _git(other, "add", "bot/state.json")
+    _git(other, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "remote conflict")
+    _git(other, "push", "-q", "origin", "ops-state")
+    (root / "_ops_state" / "bot" / "state.json").write_text('{"conflict": "local"}\n', encoding="utf-8")
+    stubs = tmp_path / "bin"
+    stubs.mkdir()
+    _executable(stubs / "sleep", "#!/bin/sh\nexit 0\n")
+    proc = _workflow(commit_script, cwd=root, stubs=stubs)
+    assert proc.returncode != 0
+    assert "retrying after rebase" in proc.stderr
+    assert "failed after 3" in proc.stderr
+    assert not (root / "_ops_state" / ".git" / "rebase-merge").exists()
+
+
+def test_find_watch_issue_rejects_malformed_and_repeated_pages(monkeypatch):
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, '{"message":"err"}', ""))
+    with pytest.raises(RuntimeError, match="expected a JSON list"):
+        bw.find_watch_issue()
+
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, '[{"number": true}]', ""))
+    with pytest.raises(RuntimeError, match="invalid issue number"):
+        bw.find_watch_issue()
+
+    page = [{"number": i, "title": "other", "user": {"login": "someone"}} for i in range(1, 101)]
+    monkeypatch.setattr(bw, "_run", lambda cmd, timeout=90: subprocess.CompletedProcess(cmd, 0, json.dumps(page), ""))
+    with pytest.raises(RuntimeError, match="repeated an earlier page"):
+        bw.find_watch_issue()
+
+
+def test_post_upstream_comment_uses_json_stdin(monkeypatch):
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen["cmd"] = cmd
+        seen["input"] = kw.get("input")
+        return subprocess.CompletedProcess(
+            cmd, 0, stdout=json.dumps({"id": 7, "html_url": "https://example.invalid/7", "created_at": "2026-12-06T00:00:00Z"}), stderr=""
+        )
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    res = bw.post_upstream_comment(54572, "hello body")
+    assert res["id"] == 7
+    assert "--input" in seen["cmd"] and "-" in seen["cmd"]
+    assert not any(str(arg).startswith("body=") for arg in seen["cmd"])
+    assert json.loads(seen["input"]) == {"body": "hello body"}
+
+
+def test_verify_uses_sys_executable_and_handles_timeout(monkeypatch, tmp_path):
+    monkeypatch.setattr(bw, "ROOT", tmp_path)
+    seen_cmds = []
+
+    def fake_run(cmd, **kw):
+        seen_cmds.append(cmd)
+        raise subprocess.TimeoutExpired(cmd, 300)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    receipts = bw.verify()
+    assert seen_cmds and seen_cmds[0][0] == sys.executable
+    assert receipts["proto"]["exit"] == -1
+    assert "timed out" in receipts["proto"]["signal"].lower()
+
+
+def test_batch_prep_table_columns_and_stdin_issue_creation(monkeypatch, tmp_path):
+    import batch_prep as bp
+
+    packets = [{
+        "number": 54572, "title": "fuzzy edit", "kind": "issue", "priority": "P1",
+        "author": "alice", "recommendation": "draft",
+    }]
+    body = bp.render_issue_body(packets, "2026-12-06T00:00:00Z", "bot/batches/b.md")
+    table_lines = [ln for ln in body.splitlines() if ln.startswith("|")]
+    assert len(table_lines) == 3
+    counts = [len([c for c in ln.strip("|").split("|")]) for ln in table_lines]
+    assert counts == [5, 5, 5], f"markdown table column mismatch: {counts}"
+
+    calls = []
+    monkeypatch.setattr(bp, "STATE_PATH", tmp_path / "batch-state.json")
+    monkeypatch.setattr(bp, "fetch_issue", lambda n: {"number": n, "title": "t", "state": "open", "body": "b", "user": {"login": "a"}, "labels": []})
+    monkeypatch.setattr(bp, "assess", lambda iss: {**packets[0], "number": iss["number"], "labels": [], "fix_shape": "s", "stack_heavy": False, "has_repro": False, "has_patch_hint": False})
+
+    def fake_run(cmd, **kw):
+        calls.append((cmd, kw.get("input")))
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps({"number": 99, "html_url": "https://example.invalid/99"}), stderr="")
+
+    monkeypatch.setattr(bp, "_run", fake_run)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess(a[0], 0, "", ""))
+    monkeypatch.setattr(sys, "argv", ["batch_prep.py", "--numbers", "54572", "--out", str(tmp_path / "batches")])
+    assert bp.main() == 0
+    post_cmd, post_stdin = calls[-1]
+    assert "--input" in post_cmd and "-" in post_cmd
+    assert not any(str(arg).startswith("body=") for arg in post_cmd)
+    payload = json.loads(post_stdin)
+    assert payload["assignees"] == [bp.OWNER] and "54572" in payload["body"]
+
+    # Also verify the default search path (without --numbers) consumes operations.search()'s list[int].
+    monkeypatch.setattr(bp.operations, "search", lambda run_fn, q: [99999])
+    monkeypatch.setattr(sys, "argv", ["batch_prep.py", "--no-issue", "--out", str(tmp_path / "batches2")])
+    assert bp.main() == 0
+    saved = json.loads((tmp_path / "batch-state.json").read_text(encoding="utf-8"))
+    assert "99999" in saved["processed"]
+
+
+
 def test_directory_named_like_a_page_is_skipped_not_read(tmp_path):
     rs = _load_render_site()
     out = tmp_path / "site"
@@ -1754,7 +3902,7 @@ def test_baseline_events_stay_unseen_when_the_ops_state_commit_fails(monkeypatch
     env["state_path"].write_text(json.dumps({"items": {}, "etag": '"old"', "seen_event_ids": ["7"], "issue_number": 1}), encoding="utf-8")
     original = json.loads(env["state_path"].read_text(encoding="utf-8"))
     monkeypatch.setattr(bw, "snapshot", lambda nums: {"54572": {"number": 54572, "title": "new"}})
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
     rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"])
     assert rc == 4
     assert "ops-state" in capsys.readouterr().err
@@ -1768,7 +3916,7 @@ def test_baseline_events_are_marked_seen_after_the_commit_succeeds(monkeypatch, 
         seen_at_commit.append(json.loads(env["state_path"].read_text(encoding="utf-8"))["seen_event_ids"])
         return True
     env, _ = _baseline_main(monkeypatch, tmp_path, committer)
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e2"', [{"id": "101"}, {"id": "102"}]))
     rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"])
     assert rc == 0
     assert seen_at_commit == [["101", "102"]]  # the committed candidate already carries the marks
@@ -1786,7 +3934,7 @@ def test_truncated_report_is_durable_before_the_issue_points_at_it(monkeypatch, 
     big = "x" * 70000
     for ok in (False, True):
         env, posted = _baseline_main(monkeypatch, tmp_path / str(ok), lambda *a, ok=ok, **k: ok, body=big)
-        monkeypatch.setattr(bw, "conditional_events", lambda etag: (304, etag, []))
+        monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (304, etag, []))
         rc = bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--durable-ops-state"])
         saved = json.loads(env["state_path"].read_text(encoding="utf-8"))
         assert rc == (0 if ok else 4)  # 4 is the documented "not durable, retry whole" exit code
@@ -1828,6 +3976,30 @@ def test_no_change_poll_leaves_state_json_byte_identical(monkeypatch, tmp_path):
 
 def _render(tmp_path, monkeypatch, files: dict[str, str]):
     rs = _load_render_site()
+    if any(c in name for name in files for c in '<>"'):
+        # NTFS cannot store these POSIX names. Keep the original names at the
+        # renderer boundary and encode only the fixture's directory entries.
+        to_disk = str.maketrans('<>"', '＜＞＂')
+        from_disk = str.maketrans('＜＞＂', '<>"')
+        base = tmp_path
+
+        class LedgerPath(type(base)):
+            def __fspath__(self):
+                rel = self.relative_to(base)
+                return str(base / str(rel).translate(to_disk))
+
+            def _entries(self, entries):
+                for entry in entries:
+                    yield type(self)(base / str(entry.relative_to(base)).translate(from_disk))
+
+            def iterdir(self):
+                return self._entries(Path(os.fspath(self)).iterdir())
+
+            def rglob(self, pattern):
+                return self._entries(Path(os.fspath(self)).rglob(pattern))
+
+        tmp_path = LedgerPath(base)
+        monkeypatch.setattr(rs, "Path", LedgerPath)
     ledger = tmp_path / "ledger"
     files = {"index.html": "<h1>hub</h1>", **files}  # the root hub is required to publish
     for name, text in files.items():
@@ -1918,20 +4090,16 @@ def test_site_workflow_skips_only_when_the_live_site_already_publishes_the_tip()
 
     site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
     steps = site["jobs"]["build"]["steps"]
+    deploy_steps = site["jobs"]["deploy"]["steps"]
     uses = [s.get("uses", "") for s in steps]
-    names = [s.get("name", "") for s in steps]
-    gate_i = next(i for i, s in enumerate(steps) if s.get("id") == "gate")
-    render = next(i for i, n in enumerate(names) if n.startswith("Render site"))
+    render = next(i for i, s in enumerate(steps) if s.get("name", "").startswith("Render site"))
     upload = next(i for i, u in enumerate(uses) if u.startswith("actions/upload-pages-artifact"))
-    assert gate_i < render < upload
-    for i in (render, *[i for i, u in enumerate(uses) if u.startswith(("actions/configure-pages", "actions/upload-pages-artifact"))]):
-        assert "steps.gate.outputs.deploy == 'true'" in steps[i]["if"], steps[i]
-    # A cache is branch-scoped, rerun-ambiguous and silently unsaved on failure; the live site cannot lie about itself.
+    assert render < upload
     assert not any(u.startswith("actions/cache") for u in uses) and "cache-mode" not in site["jobs"]["build"]
-    gate = steps[gate_i]["run"]
+    gate = next(step for step in deploy_steps if step.get("id") == "gate")["run"]
     assert 'github.event_name }}" != "workflow_run"' in gate  # pushes and manual runs always redeploy
-    assert ".github.io\" ]" in gate  # a user site (<owner>.github.io) is served from the root, not /<repo>
-    assert "tip.txt" in gate and '&& live=$(' in gate and "|| true" not in gate and '!= "${{ steps.tip.outputs.key }}"' in gate  # fetch failure => deploy
+    assert ".github.io\" ]" in gate
+    assert "tip.txt" in gate and '&& live=$(' in gate and "|| true" not in gate and '!= "${{ needs.build.outputs.key }}"' in gate
     assert "tip.txt" in steps[render]["run"] and "steps.tip.outputs.key" in steps[render]["run"]  # published with the site
 
 
@@ -1939,19 +4107,19 @@ def _site_gate(tmp_path, event, key, live, curl_rc=0):
     import yaml
 
     site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
-    run = next(s for s in site["jobs"]["build"]["steps"] if s.get("id") == "gate")["run"]
-    run = run.replace("${{ github.event_name }}", event).replace("${{ steps.tip.outputs.key }}", key)
+    run = next(s for s in site["jobs"]["deploy"]["steps"] if s.get("id") == "gate")["run"]
+    run = run.replace("${{ github.event_name }}", event).replace("${{ needs.build.outputs.key }}", key)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
-    (bin_dir / "curl").write_text(
+    _executable(bin_dir / "curl",
         '#!/bin/bash\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; last="$1"; shift; done\n'
-        f'echo "$last" >> "{tmp_path}/urls"\nprintf %s {live!r} > "$out"\nexit {curl_rc}\n', encoding="utf-8")
-    (bin_dir / "curl").chmod(0o755)
+        'echo "$last" >> urls\nprintf %s "$FAKE_LIVE" > "$out"\nexit "$CURL_RC"\n')
     gh_out = tmp_path / "out"
     gh_out.write_text("", encoding="utf-8")
-    env = {"PATH": f"{bin_dir}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(gh_out), "RUNNER_TEMP": str(tmp_path), "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1",
+    env = {"FAKE_LIVE": live, "CURL_RC": str(curl_rc), "GITHUB_OUTPUT": gh_out.name, "RUNNER_TEMP": ".", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1",
            "GITHUB_REPOSITORY": "alice/the-elephant", "GITHUB_REPOSITORY_OWNER": "alice"}
-    subprocess.run(["bash", "-e", "-c", run], env=env, check=True, capture_output=True)
+    _workflow(run, cwd=tmp_path, stubs=bin_dir, env=env, check=True)
+    assert (tmp_path / "urls").is_file()
     return gh_out.read_text(encoding="utf-8").strip()
 
 
@@ -1963,6 +4131,14 @@ def test_site_gate_skips_only_a_poll_whose_live_tip_matches(tmp_path):
     assert _site_gate(tmp_path, "workflow_dispatch", key, key) == "deploy=true"
     assert _site_gate(tmp_path, "workflow_run", key, key, curl_rc=18) == "deploy=true"  # truncated fetch is a failed fetch
     assert "https://alice.github.io/the-elephant/tip.txt" in (tmp_path / "urls").read_text(encoding="utf-8")
+
+
+def test_site_gate_rechecks_live_tip_after_an_older_deploy_finishes(tmp_path):
+    newer, older = "site-new-engine-new-ledger", "site-old-engine-old-ledger"
+    assert _site_gate(tmp_path, "workflow_run", newer, newer) == "deploy=false"
+    # The newer run must execute its decision after the older deploy releases
+    # the lock, not while that older deploy is still waiting or running.
+    assert _site_gate(tmp_path, "workflow_run", newer, older) == "deploy=true"
 
 
 def test_site_job_guard_admits_only_trusted_triggers():
@@ -1987,7 +4163,8 @@ def test_dependency_contract_is_declared_in_requirements_txt_and_used_by_ci():
     root = Path(__file__).resolve().parent.parent
     declared = {re.split(r"[<>=!~\s]", line.strip(), 1)[0].lower() for line in (root / "requirements.txt").read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")}
     assert {"pytest", "pyyaml", "ruamel.yaml", "markdown", "bleach"} <= declared
-    assert "requirements.txt" in (root / "kernel" / "engine-manifest.txt").read_text(encoding="utf-8").split()  # pin-check: tree == manifest
+    assert any("  requirements.txt" in p.read_text(encoding="utf-8")
+               for p in (root / "checks/pins").glob("*.sha256"))
     assert "pip install -q -r requirements.txt" in (root / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
 
 
@@ -2002,7 +4179,7 @@ def test_commit_ops_state_persists_the_selected_state_path_not_the_default(tmp_p
 def test_main_hands_its_state_path_to_the_ops_state_commit(monkeypatch, tmp_path):
     got = []
     env, _ = _baseline_main(monkeypatch, tmp_path, lambda *a, **k: got.append(k.get("state_path")) or True)
-    monkeypatch.setattr(bw, "conditional_events", lambda etag: (200, '"e2"', [{"id": "101"}]))
+    monkeypatch.setattr(bw, "conditional_events", lambda etag, *_: (200, '"e2"', [{"id": "101"}]))
     assert bw.main(["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--baseline", "--no-issue", "--durable-ops-state"]) == 0
     assert got == [env["state_path"]]
 
@@ -2052,36 +4229,413 @@ def test_site_deploy_runs_in_its_own_job_after_the_artifact_is_finalized():
     build, deploy = site["jobs"]["build"], site["jobs"].get("deploy")
     assert not any(st.get("uses", "").startswith("actions/deploy-pages") for st in build["steps"])
     assert deploy is not None and deploy["needs"] == "build"
-    assert [st.get("uses") for st in deploy["steps"]] == [None, "actions/deploy-pages@v4"]
-    assert deploy["if"] == "needs.build.outputs.deploy == 'true'"
-    assert build["outputs"]["deploy"] == "${{ steps.gate.outputs.deploy }}"
+    assert [st.get("uses") for st in deploy["steps"]] == [None, None, "actions/deploy-pages@v4"]
+    assert build["outputs"]["key"] == "${{ steps.tip.outputs.key }}"
+    assert build["steps"][0]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
     assert deploy["environment"]["name"] == "github-pages"
     assert "environment" not in build  # one deployment record per run, created by the job that deploys
     # Builds are serialised in `pages`; deploys need their own queue so an older build's deploy cannot land after a newer one.
     assert deploy["concurrency"] == {"group": "pages-deploy", "cancel-in-progress": False}
 
 
-def test_deploy_skips_a_superseded_build_and_deploys_when_current_or_lookup_fails(tmp_path):
+def test_deploy_skips_a_superseded_build_and_rejects_bad_lookups(tmp_path):
     # Behavioural: run the real freshness step with a fake `gh`. Job start order is not guaranteed, so an older build must not land last.
-    import os, subprocess, yaml
+    import yaml
 
     site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
-    fresh = site["jobs"]["deploy"]["steps"][0]
-    assert fresh["id"] == "fresh" and site["jobs"]["deploy"]["steps"][1]["if"] == "steps.fresh.outputs.fresh == 'true'"
+    fresh = next(step for step in site["jobs"]["deploy"]["steps"] if step.get("id") == "fresh")
+    assert "steps.fresh.outputs.fresh == 'true'" in site["jobs"]["deploy"]["steps"][-1]["if"]
     gh = tmp_path / "gh"
-    gh.write_text('#!/bin/sh\ncase "$*" in *ops-state*) [ -n "$FAKE_OPS" ] && echo "$FAKE_OPS" || exit 1;; *) [ -n "$FAKE_MAIN" ] && echo "$FAKE_MAIN" || exit 1;; esac\n')
-    gh.chmod(0o755)
+    _executable(gh, '#!/bin/sh\ncase "$*" in *ops-state*) [ -n "$FAKE_OPS" ] && echo "$FAKE_OPS" || exit 1;; *) [ -n "$FAKE_MAIN" ] && echo "$FAKE_MAIN" || exit 1;; esac\n')
+
+    built_ops, built_main = "a" * 40, "b" * 40
 
     def run(ops, main, ref="main"):
         out = tmp_path / "out"
         out.write_text("")
-        env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_OUTPUT": str(out), "GITHUB_REPOSITORY": "o/r", "GITHUB_REF_NAME": ref,
-               "BUILT_OPS": "o1", "BUILT_SHA": "m1", "DEFAULT": "main", "FAKE_OPS": ops, "FAKE_MAIN": main}
-        subprocess.run(["bash", "-e", "-c", fresh["run"]], env=env, check=True, capture_output=True)
-        return out.read_text().strip()
+        env = {"GITHUB_OUTPUT": out.name, "GITHUB_REPOSITORY": "o/r", "GITHUB_REF_NAME": ref,
+               "BUILT_OPS": built_ops, "BUILT_SHA": built_main, "DEFAULT": "main", "FAKE_OPS": ops, "FAKE_MAIN": main}
+        result = _workflow(fresh["run"], cwd=tmp_path, stubs=tmp_path, env=env)
+        return result.returncode, out.read_text().strip()
 
-    assert run("o1", "m1") == "fresh=true"
-    assert run("o2", "m1") == "fresh=false"  # ledger moved on
-    assert run("o1", "m2") == "fresh=false"  # main moved on
-    assert run("", "") == "fresh=true"  # lookup failure deploys
-    assert run("o1", "m2", ref="ops-state") == "fresh=true"  # an ops-state push builds at its own sha
+    assert run(built_ops, built_main) == (0, "fresh=true")
+    assert run("c" * 40, built_main) == (0, "fresh=false")
+    assert run(built_ops, "c" * 40) == (0, "fresh=false")
+    assert run(built_ops, "c" * 40, ref="ops-state") == (0, "fresh=false")
+    for ops, main in [("", built_main), (built_ops, ""), ("null", built_main), (built_ops, "broken")]:
+        rc, output = run(ops, main)
+        assert rc != 0 and "fresh=true" not in output
+
+
+def test_tip_decision_is_made_under_the_deploy_lock():
+    import yaml
+
+    site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
+    build = site["jobs"]["build"]
+    deploy = site["jobs"]["deploy"]
+    # If a newer run skips in build, an already-pending older deploy can still
+    # overwrite the matching live tip after the newer run has finished.
+    assert not any(step.get("id") == "gate" for step in build["steps"])
+    gate = next(i for i, step in enumerate(deploy["steps"]) if step.get("id") == "gate")
+    release = next(i for i, step in enumerate(deploy["steps"]) if step.get("uses", "").startswith("actions/deploy-pages"))
+    assert gate < release
+    assert deploy["concurrency"]["group"] == "pages-deploy"
+
+
+def test_ci_surfaces_failed_and_missing_instruments_without_blocking(tmp_path):
+    import yaml
+
+    workflow = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "backlog-watch.yml").read_text(encoding="utf-8"))
+    step = next(s for s in workflow["jobs"]["verify"]["steps"] if s.get("name") == "Summarize verification instruments")
+    upload = next(s for s in workflow["jobs"]["verify"]["steps"] if s.get("name") == "Upload verify receipts")
+    assert step["if"] == upload["if"] == "always()"
+    receipts = tmp_path / "receipts.json"
+    summary = tmp_path / "summary"
+    env = {"RECEIPTS_FILE": receipts.name, "GITHUB_STEP_SUMMARY": summary.name}
+
+    def run(values):
+        receipts.write_text(json.dumps(values), encoding="utf-8")
+        summary.write_text("", encoding="utf-8")
+        result = _workflow(step["run"], cwd=tmp_path, env=env)
+        assert result.returncode == 0
+        return result.stdout, summary.read_text(encoding="utf-8")
+
+    green = {name: {"exit": 0} for name in ("proto", "read-restore", "wasi-case-table")}
+    output, text = run(green)
+    assert "::warning" not in output
+    assert all(name in text for name in green)
+    output, text = run({"proto": {"exit": 1}, "read-restore": {"exit": 0}})
+    assert "::warning" in output and "proto" in output and "wasi-case-table" in output
+    assert "proto" in text and "wasi-case-table" in text
+    output, _ = run({**green, "proto": {"exit": False}})
+    assert "::warning" in output and "proto" in output
+    receipts.unlink()
+    result = _workflow(step["run"], cwd=tmp_path, env=env)
+    assert result.returncode != 0 and "::error::" in result.stdout
+    assert all(name in result.stdout for name in green)
+    receipts.write_text("{", encoding="utf-8")
+    result = _workflow(step["run"], cwd=tmp_path, env=env)
+    assert result.returncode != 0 and "::error::" in result.stdout
+
+
+@pytest.mark.parametrize("heading", ["Expected behavior", "Actual behavior"])
+def test_batch_expected_or_actual_behavior_alone_is_not_reproduction(heading):
+    from bot import batch_prep
+
+    issue = {"number": 1, "title": "queue update", "kind": "issue", "labels": [],
+             "author": "contributor", "body": f"## {heading}\nA queue result."}
+    packet = batch_prep.assess(issue)
+    assert not packet["has_repro"] and not packet["plugin_ready"]
+    assert packet["recommendation"] == "human read required"
+    issue["body"] = "## Steps to reproduce\nOpen a document."
+    assert batch_prep.assess(issue)["has_repro"]
+
+
+def test_batch_reads_comments_beyond_thousand(monkeypatch):
+    from types import SimpleNamespace
+
+    def fetch(args):
+        page = int(args[-1].rsplit("=", 1)[1])
+        return SimpleNamespace(stdout=json.dumps([{"id": n} for n in range((page - 1) * 100, min(page * 100, 1027))]))
+
+    monkeypatch.setattr(bp, "_run", fetch)
+    comments = bp._comments_all("owner/repo", 1)
+    assert len(comments) == 1027 and comments[-1]["id"] == 1026
+
+
+def test_freshness_is_checked_after_live_tip_probe(tmp_path):
+    import yaml
+
+    site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
+    steps = site["jobs"]["deploy"]["steps"]
+    gate = next(i for i, step in enumerate(steps) if step.get("id") == "gate")
+    fresh = next(i for i, step in enumerate(steps) if step.get("id") == "fresh")
+    deploy = next(i for i, step in enumerate(steps) if step.get("uses", "").startswith("actions/deploy-pages"))
+    assert gate < fresh and fresh + 1 == deploy
+    assert "steps.gate.outputs.deploy == 'true'" in steps[fresh]["if"]
+
+    ops, main, newer = "a" * 40, "b" * 40, "c" * 40
+    tip = tmp_path / "main"
+    tip.write_text(main)
+    curl = tmp_path / "curl"
+    _executable(curl, f"#!/bin/sh\nprintf '%s' '{newer}' > main\nexit 1\n")
+    gh = tmp_path / "gh"
+    _executable(gh, f'#!/bin/sh\ncase "$*" in *ops-state*) echo {ops};; *) cat main;; esac\n')
+    output = tmp_path / "out"
+    output.write_text("")
+    env = {"GITHUB_OUTPUT": output.name, "RUNNER_TEMP": ".",
+           "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REPOSITORY": "alice/the-elephant",
+           "GITHUB_REPOSITORY_OWNER": "alice", "BUILT_OPS": ops, "BUILT_SHA": main, "DEFAULT": "main"}
+    gate_script = steps[gate]["run"].replace("${{ github.event_name }}", "push").replace("${{ needs.build.outputs.key }}", "site-key")
+    _workflow(gate_script, cwd=tmp_path, stubs=tmp_path, env=env, check=True)
+    assert tip.read_text() == newer
+    _workflow(steps[fresh]["run"], cwd=tmp_path, stubs=tmp_path, env=env, check=True)
+    assert output.read_text().splitlines() == ["deploy=true", "fresh=false"]
+
+
+def test_freshness_lookup_failure_never_authorizes_a_stale_deployment(tmp_path):
+    import yaml
+
+    site = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8"))
+    fresh = next(step for step in site["jobs"]["deploy"]["steps"] if step.get("id") == "fresh")
+    gh = tmp_path / "gh"
+    _executable(gh, "#!/bin/sh\nexit 1\n")
+    out = tmp_path / "output"
+    out.write_text("", encoding="utf-8")
+    env = {"GITHUB_OUTPUT": out.name, "GITHUB_REPOSITORY": "o/r",
+           "GITHUB_REF_NAME": "main", "BUILT_OPS": "o1", "BUILT_SHA": "m1", "DEFAULT": "main"}
+    result = _workflow(fresh["run"], cwd=tmp_path, stubs=tmp_path, env=env)
+    assert result.returncode != 0
+    assert "fresh=true" not in out.read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def reload_bw(monkeypatch):
+    import importlib
+
+    def load(repo):
+        for name in ("GITHUB_REPOSITORY", "ELEPHANT_REPOSITORY"):
+            monkeypatch.delenv(name, raising=False)
+        if repo:
+            monkeypatch.setenv("GITHUB_REPOSITORY", repo)
+        return importlib.reload(bw)
+
+    yield load
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
+    importlib.reload(bw)
+
+
+def test_repo_and_owner_follow_the_running_repository_and_default_to_the_maintainer(reload_bw, monkeypatch):
+    mod = reload_bw(None)
+    assert (mod.PRIVATE_REPO, mod.OWNER) == ("c0wb0yp0tat0/the-elephant", "c0wb0yp0tat0")
+
+    mod = reload_bw("someone/the-elephant")
+    assert (mod.PRIVATE_REPO, mod.OWNER, mod._WATCH_REPO) == ("someone/the-elephant",) * 1 + ("someone", "someone/the-elephant")
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append((cmd, kw.get("input")))
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"number": 5}', stderr="")
+
+    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    assert mod.create_issue("b") == 5
+    mod.comment_issue(5, "c")
+    assert calls[0][0][2] == "repos/someone/the-elephant/issues" and json.loads(calls[0][1])["assignees"] == ["someone"]
+    assert calls[1][0][2] == "repos/someone/the-elephant/issues/5/comments"
+    assert all("c0wb0yp0tat0" not in " ".join(c[0]) + (c[1] or "") for c in calls)
+
+
+def test_packet_and_approval_scans_read_the_running_repository(reload_bw, monkeypatch, tmp_path):
+    mod = reload_bw("someone/the-elephant")
+    seen = []
+    monkeypatch.setattr(mod, "_comments_all", lambda repo, number: seen.append(repo) or [])
+    mod.scan_packets(tmp_path / "batch-state.json")
+    mod.parse_packet_comments([{"id": 1, "user": {"login": "c0wb0yp0tat0"}, "body": "x"}])
+    assert set(seen) <= {"someone/the-elephant"}
+    assert mod.parse_packet_comments.__defaults__ == ("someone",)
+
+
+def test_batch_prep_follows_the_running_repository(monkeypatch):
+    import importlib
+    monkeypatch.setenv("GITHUB_REPOSITORY", "someone/the-elephant")
+    mod = importlib.reload(bp)
+    try:
+        assert mod.PRIVATE_REPO == "someone/the-elephant" and mod.OWNER == "someone"
+        src = Path(mod.__file__).read_text(encoding="utf-8")
+        assert "c0wb0yp0tat0" not in src.split("PRIVATE_REPO =", 1)[1].split("ROOT =", 1)[1]
+    finally:
+        monkeypatch.setenv("GITHUB_REPOSITORY", "c0wb0yp0tat0/the-elephant")
+        importlib.reload(bp)
+
+
+def test_search_resumes_page_and_splits_over_platform_limit():
+    # Behaviour and fixture adapted from xngg1021's fix/audit-p0-p3 (cbc1619).
+    import datetime as dt
+    from types import SimpleNamespace
+    day = dt.datetime.now(dt.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) - dt.timedelta(days=2)
+    rows = [(day + dt.timedelta(seconds=i * 120), i + 1) for i in range(1003)]
+    calls, cursor = [], {}
+    interrupt = True
+
+    def api(cmd):
+        nonlocal interrupt
+        q = next(v for v in cmd if v.startswith("q="))
+        start, end = re.search(r"created:(\S+)\.\.(\S+)", q).groups()
+        ids = [i for t, i in rows if dt.datetime.fromisoformat(start) <= t <= dt.datetime.fromisoformat(end)]
+        page = int(next(v[5:] for v in cmd if v.startswith("page=")))
+        calls.append((start, end, page))
+        fail = interrupt and page == 3
+        if fail:
+            interrupt = False
+        return SimpleNamespace(stdout=json.dumps({"total_count": len(ids), "incomplete_results": fail,
+                                                  "items": [{"number": i} for i in ids[(page - 1) * 100:page * 100]]}))
+
+    query = "repo:sample/ledger is:open created:>=" + day.date().isoformat()
+    with pytest.raises(RuntimeError, match="incomplete"):
+        operations.search(api, query, cursor)
+    assert cursor["truncated"] and not cursor["complete"]
+    stopped, count = calls[-1], len(calls)
+    cursor = json.loads(json.dumps(cursor))
+    assert operations.search(api, query, cursor) == list(range(1, 1004))
+    assert calls[count] == stopped
+    assert cursor["complete"] and not cursor["truncated"] and cursor["result_count"] == 1003
+
+
+def test_comments_are_read_past_the_tenth_page():
+    from types import SimpleNamespace
+
+    def api(cmd):
+        page = int(cmd[-1].rsplit("=", 1)[1])
+        return SimpleNamespace(stdout=json.dumps([{"id": i} for i in range((page - 1) * 100, min(page * 100, 1027))]))
+
+    assert len(operations.comments(api, "sample/project", 4)) == 1027
+
+
+def test_comment_pagination_rejects_malformed_and_repeated_pages():
+    from types import SimpleNamespace
+
+    with pytest.raises(RuntimeError, match="non-list"):
+        operations.comments(lambda _: SimpleNamespace(stdout="{}"), "sample/project", 4)
+    with pytest.raises(RuntimeError, match="invalid comment ID"):
+        operations.comments(lambda _: SimpleNamespace(stdout='[{"id": null}]'), "sample/project", 4)
+    calls = []
+
+    def repeated(cmd):
+        calls.append(cmd)
+        if len(calls) > 2:
+            raise AssertionError("pagination did not reject the repeated page")
+        return SimpleNamespace(stdout=json.dumps([{"id": i} for i in range(100)]))
+
+    with pytest.raises(RuntimeError, match="duplicate"):
+        operations.comments(repeated, "sample/project", 4)
+
+
+def test_failed_search_keeps_its_cursor_and_a_finished_one_leaves_no_state_churn(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"baseline_at": "2026-01-01"})
+    monkeypatch.setattr(bw, "SEARCHES", ["is:issue"])
+    args = ["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--no-issue"]
+    before = json.loads(env["state_path"].read_text())
+
+    def failing(query, cursor=None):
+        cursor.update(query=query, complete=False, pending=[{"start": 1, "end": 2, "page": 3, "read": []}], numbers=[7])
+        raise RuntimeError("incomplete results")
+
+    monkeypatch.setattr(bw, "search_numbers", failing)
+    with pytest.raises(RuntimeError, match="incomplete"):
+        bw.main(args)
+    saved = json.loads(env["state_path"].read_text())
+    assert list(saved["search_cursors"].values())[0]["pending"][0]["page"] == 3
+    assert {k: v for k, v in saved.items() if k != "search_cursors"} == before
+
+    seen = []
+
+    def resuming(query, cursor=None):
+        seen.append(dict(cursor))
+        cursor.update(complete=True, truncated=False)
+        return []
+
+    monkeypatch.setattr(bw, "search_numbers", resuming)
+    assert bw.main(args) == 0
+    assert seen[0]["pending"][0]["page"] == 3  # resumed from the saved cursor
+    assert "search_cursors" not in json.loads(env["state_path"].read_text())
+
+
+def test_failed_search_persists_cursor_for_a_new_runner(monkeypatch, tmp_path):
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"baseline_at": "2026-01-01"})
+    gitcase = tmp_path / "gitcase"
+    gitcase.mkdir()
+    origin, _ = _ops_fixture(gitcase)
+    subprocess.run(["git", "clone", "-q", "-b", "ops-state", str(origin), str(env["root"] / "_ops_state")], check=True)
+    monkeypatch.setattr(bw, "SEARCHES", ["is:issue"])
+
+    def failing(query, cursor=None):
+        cursor.update(query=query, complete=False, pending=[{"start": 1, "end": 2, "page": 3, "read": []}], numbers=[7])
+        raise RuntimeError("incomplete results")
+
+    monkeypatch.setattr(bw, "search_numbers", failing)
+    args = ["--state", str(env["state_path"]), "--out", str(env["root"] / "bot" / "outbox"), "--no-issue", "--durable-ops-state"]
+    with pytest.raises(RuntimeError, match="incomplete"):
+        bw.main(args)
+    restored = json.loads(_bare(origin, "show", "ops-state:bot/state.json"))
+    assert list(restored["search_cursors"].values())[0]["pending"][0]["page"] == 3
+    env["state_path"].write_text(json.dumps(restored), encoding="utf-8")
+    seen = []
+
+    def resuming(query, cursor=None):
+        seen.append(dict(cursor))
+        cursor.update(complete=True)
+        return []
+
+    monkeypatch.setattr(bw, "search_numbers", resuming)
+    assert bw.main(args) == 0
+    assert seen[0]["pending"][0]["page"] == 3
+
+
+def test_failed_search_reports_cursor_persistence_failure(monkeypatch, tmp_path, capsys):
+    env = _setup_offline_main(monkeypatch, tmp_path)
+    before = json.loads(env["state_path"].read_text())
+    monkeypatch.setattr(bw, "SEARCHES", ["is:issue"])
+
+    def failing(query, cursor=None):
+        cursor.update(query=query, complete=False, pending=[{"page": 2}])
+        raise RuntimeError("incomplete results")
+
+    monkeypatch.setattr(bw, "search_numbers", failing)
+    monkeypatch.setattr(bw, "_commit_ops_state", lambda **kwargs: False)
+    args = ["--state", str(env["state_path"]), "--no-issue", "--durable-ops-state"]
+    with pytest.raises(RuntimeError, match="incomplete"):
+        bw.main(args)
+    assert json.loads(env["state_path"].read_text()) == before
+    assert "cursor could not be persisted" in capsys.readouterr().err
+
+
+def test_events_follow_next_page_and_fail_on_a_later_page_error(monkeypatch):
+    calls = []
+    second_status = [200]
+
+    def api(cmd, **kwargs):
+        calls.append(cmd)
+        page = 2 if "page=2" in cmd[3] else 1
+        if page == 1:
+            response = 'HTTP/2 200 OK\nETag: "first"\nLink: <https://api.github.com/next>; rel="next"\n\n'
+            response += json.dumps([{"id": str(i)} for i in range(100)])
+        else:
+            response = f'HTTP/2 {second_status[0]} result\n\n' + json.dumps([{"id": "older"}])
+        return subprocess.CompletedProcess(cmd, 0, response, "")
+
+    monkeypatch.setattr(bw.subprocess, "run", api)
+    status, etag, events = bw.conditional_events('"old"')
+    assert status == 200 and etag == '"first"'
+    assert len(events) == 101 and events[-1]["id"] == "older"
+    assert any("If-None-Match" in arg for arg in calls[0])
+    assert not any("If-None-Match" in arg for arg in calls[1])
+    second_status[0] = 503
+    assert bw.conditional_events('"old"') == (503, '"first"', [])
+    second_status[0] = 304
+    with pytest.raises(RuntimeError, match="unexpected 304"):
+        bw.conditional_events('"old"')
+
+
+def test_events_retention_gap_reconciles_snapshots_and_reports_limit(monkeypatch, tmp_path):
+    poll = bw.conditional_events
+    env = _setup_offline_main(monkeypatch, tmp_path, state_data={"seen_event_ids": ["old"]})
+    monkeypatch.setattr(bw, "conditional_events", poll)
+    fresh = json.loads(env["state_path"].read_text())["items"]["54572"]
+    fresh["state"] = "closed"
+    monkeypatch.setattr(bw, "snapshot_issue", lambda number: dict(fresh))
+
+    def api(cmd, **kwargs):
+        page = int(cmd[3].rsplit("page=", 1)[1])
+        link = 'Link: <https://api.github.com/next>; rel="next"\n' if page < 3 else ""
+        rows = [{"id": f"{page}-{i}", "type": "WatchEvent"} for i in range(99)]
+        return subprocess.CompletedProcess(cmd, 0, f'HTTP/2 200 OK\nETag: "new"\n{link}\n' + json.dumps(rows), "")
+
+    monkeypatch.setattr(bw.subprocess, "run", api)
+    assert not poll(None, {"3-98"})[2].retention_gap
+    out = env["root"] / "bot" / "outbox"
+    assert bw.main(["--state", str(env["state_path"]), "--out", str(out), "--no-issue"]) == 0
+    saved = json.loads(env["state_path"].read_text())
+    digest = json.loads((out / "latest.json").read_text())
+    assert saved["items"]["54572"]["state"] == "closed"
+    assert {change["type"] for change in digest["changes"]} >= {"event_gap", "state"}
+    assert "older individual events may be unrecoverable" in bw.render_markdown(digest)

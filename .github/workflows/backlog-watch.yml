@@ -1,7 +1,7 @@
 name: backlog-watch
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: c0wb0yp0tat0/enforcement-evidence
-          ref: bb645530969df0baa1b5139ad77ac5e8d743c5d1
+          ref: ab3926c2ad2dc6c990e33f476252fa9bf0956dde
           path: enforcement-evidence
       - name: Instrument kit — portable-instrument-kit (pinned ref)
         uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install verification Python deps
-        run: pip install -q pytest markdown bleach pyyaml
+        run: pip install -q -r requirements.txt
       - name: Install WasmEdge (pinned release archive + SHA-256)
         env:
           WASMEDGE_VERSION: "0.18.1"
@@ -59,10 +59,20 @@ jobs:
             cp -a "${top}/." "$HOME/.wasmedge/"
           fi
           "$HOME/.wasmedge/bin/wasmedge" --version
+      - name: Check out the pinned Hermes host
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: NousResearch/hermes-agent
+          ref: a97930ecec60363a236a436391b7092df86aee40
+          path: host
+          persist-credentials: false
       - name: Run inline test suite
         env:
           KVNLOO_PLUGIN_CORE: ${{ github.workspace }}/hermes-memory-chain/memory-chain
-        run: python3 -m pytest proto conversions/54572-fuzzy-guard bot -q --no-header -p no:cacheprovider
+          HERMES_AGENT_ROOT: ${{ github.workspace }}/host
+        run: python3 -I checks/full_suite.py
+      - name: Test WASI comparator failure handling
+        run: python3 -m unittest discover -s enforcement-evidence/kit/wasm -p test_xcheck.py -q
       - name: Run read-only verification instruments
         env:
           ELEPHANT_READ_RESTORE_KIT: ${{ github.workspace }}/portable-instrument-kit/kit
@@ -71,10 +81,48 @@ jobs:
         run: |
           set -euo pipefail
           python3 bot/backlog_watch.py --verify-only --receipts-file /tmp/verify-receipts.json
-          mkdir -p /tmp/verify-bundle/logs
-          cp /tmp/verify-receipts.json /tmp/verify-bundle/verify-receipts.json
-          cp bot/receipts/*.log /tmp/verify-bundle/logs/ 2>/dev/null || true
+      - name: Stage verify bundle
+        run: |
+          set -euo pipefail
+          # Single implementation in the bot: receipts copy and log staging live
+          # in stage_verify_bundle — a copy failure fails the step, the no-log
+          # case (all instruments skipped) is the guard.
+          python3 -c "import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_bundle(pathlib.Path('/tmp/verify-receipts.json'), pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'))"
+      - name: Summarize verification instruments
+        if: always()
+        env:
+          RECEIPTS_FILE: /tmp/verify-receipts.json
+        run: |
+          python3 - "$RECEIPTS_FILE" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          try:
+              receipts = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+              if not isinstance(receipts, dict):
+                  raise ValueError("receipt root must be an object")
+              error = None
+          except (OSError, ValueError) as exc:
+              receipts = {}
+              error = str(exc)
+              print(f"::error::Cannot read verification receipts: {error}")
+          lines = ["## Verification instruments", ""]
+          for name in ("proto", "read-restore", "wasi-case-table"):
+              receipt = receipts.get(name)
+              status = receipt.get("exit") if isinstance(receipt, dict) else None
+              valid_exit = type(status) is int
+              result = "passed" if valid_exit and status == 0 else (
+                  f"failed (exit {status})" if valid_exit else "unavailable or invalid"
+              )
+              lines.append(f"- {name}: {result}")
+              if not valid_exit or status != 0:
+                  print(f"::warning::Verification instrument {name} {result}; inspect the verify-receipts artifact.")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+          if error is not None:
+              sys.exit(1)
+          PY
       - name: Upload verify receipts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: verify-receipts
@@ -105,14 +153,27 @@ jobs:
         # The ledger only advances on a successful commit, so it is the authoritative state; the cache above is a fallback.
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, shutil
           for name in ("state.json", "batch-state.json"):
               src = pathlib.Path("_ops_state/bot") / name
               dst = pathlib.Path("bot") / name
-              if src.exists():
-                  dst.write_bytes(src.read_bytes())
-              elif name == "batch-state.json" and not dst.exists():
-                  dst.write_text("{}\n", encoding="utf-8")
+              present = src.exists()
+              if present:
+                  restored = src.read_bytes()
+                  dst.write_bytes(restored)
+              elif name == "batch-state.json":
+                  restored = b"{}\n"
+                  if dst.exists() and dst.read_bytes() != restored:
+                      raise RuntimeError("batch-state missing on ledger; restore in a clean workspace")
+                  dst.write_bytes(restored)
+              if name == "batch-state.json":
+                  pathlib.Path(".batch-state-base").write_bytes(restored)
+              else:
+                  # Record absence separately from cached state on a cold start.
+                  pathlib.Path(".watch-state-base").write_bytes(b"1" + restored if present else b"0")
+          receipts = pathlib.Path("_ops_state/bot/receipts")
+          if receipts.is_dir():
+              shutil.copytree(receipts, pathlib.Path("bot/receipts"), dirs_exist_ok=True)
           PY
       - name: Download verify receipts
         uses: actions/download-artifact@v4
@@ -122,7 +183,10 @@ jobs:
       - name: Stage verify receipts
         run: |
           set -euo pipefail
-          cp /tmp/verify-bundle/verify-receipts.json /tmp/verify-receipts.json
+          # Single implementation in the bot: receipts copy, log staging, stale-log
+          # prune, and receipt validation all live in stage_verify_logs — the
+          # workflow calls it, it does not re-implement any of it.
+          python3 -c "import pathlib, sys; sys.path.insert(0, 'bot'); import backlog_watch as bw; bw.stage_verify_logs(pathlib.Path('/tmp/verify-bundle'), pathlib.Path('bot/receipts'), pathlib.Path('/tmp/verify-receipts.json'))"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -139,16 +203,13 @@ jobs:
       - name: Sync ledger artifacts into the ops-state checkout
         run: |
           python3 - <<'PY'
-          import pathlib, shutil
-          src = pathlib.Path("bot")
-          dst = pathlib.Path("_ops_state/bot")
-          dst.mkdir(parents=True, exist_ok=True)
-          for name in ("state.json", "batch-state.json"):
-              (dst / name).write_bytes((src / name).read_bytes())
-          for sub in ("receipts", "outbox", "reports", "batches"):
-              sub_src = src / sub
-              if sub_src.exists():
-                  shutil.copytree(sub_src, dst / sub, dirs_exist_ok=True)
+          import pathlib, sys
+          sys.path.insert(0, "bot")
+          import backlog_watch as bw
+          bw.load_committed_approval_ids(pathlib.Path("bot/receipts"), strict=True)
+          bw.remote_approval_ids(pathlib.Path("."))
+          # Single implementation in the bot: sync + stale-log prune.
+          bw.sync_ledger_artifacts(pathlib.Path("."), pathlib.Path("_ops_state/bot"), pathlib.Path("bot/state.json"))
           PY
       - name: Commit ledger to ops-state (main stays clean)
         run: |
@@ -158,13 +219,21 @@ jobs:
           git -C _ops_state add bot/
           if git -C _ops_state diff --cached --quiet; then
             echo "No digest or receipt changes to commit."
-            exit 0
+          else
+            git -C _ops_state commit -m "chore(bot): backlog watch digest"
           fi
-          git -C _ops_state commit -m "chore(bot): backlog watch digest"
           for attempt in 1 2 3; do
-            git -C _ops_state pull --rebase --autostash origin ops-state
-            if git -C _ops_state push origin HEAD:ops-state; then
-              exit 0
+            if git -C _ops_state pull --rebase --autostash origin ops-state; then
+              if git -C _ops_state push origin HEAD:ops-state; then
+                head=$(git -C _ops_state rev-parse HEAD)
+                if remote=$(git -C _ops_state ls-remote --exit-code origin refs/heads/ops-state) &&
+                   [[ "$remote" == "$head"$'\t'refs/heads/ops-state ]]; then
+                  exit 0
+                fi
+                echo "Cannot confirm local HEAD $head on origin/ops-state" >&2
+              fi
+            else
+              git -C _ops_state rebase --abort 2>/dev/null || true
             fi
             if [ "$attempt" -lt 3 ]; then
               echo "git push failed on attempt ${attempt}; retrying after rebase..." >&2
