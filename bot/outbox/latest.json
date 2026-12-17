@@ -2,69 +2,75 @@
   "baseline": false,
   "changes": [
     {
-      "number": 171580,
+      "number": 171750,
       "state": "open",
-      "title": "[Feature]: Add persistent compaction rules and source-linked transcript recovery",
+      "title": "/memory approve all: consolidation retry cap exhausts across records \u2014 'Approved 0' on an applicable queue",
       "type": "new"
     },
     {
-      "from": 1,
-      "number": 170499,
-      "preview": "**Works on v1.0.5 \u2014 can't reproduce the silent orphan since upgrading.**\n\nUpgraded from v1.0.4 (`3158e0779add`, the build this was filed against) to v1.0.5 (`e84079c39520`). Since then auto-compaction has fired and completed cleanly in norm",
-      "to": 2,
-      "type": "comments",
-      "user": "RobynStarbrook"
+      "number": 171831,
+      "state": "open",
+      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
+      "type": "new"
     },
     {
-      "action": "created",
-      "event": "comment",
-      "event_id": "23813793959",
-      "number": 170499,
-      "preview": "**Works on v1.0.5 \u2014 can't reproduce the silent orphan since upgrading.**\n\nUpgraded from v1.0.4 (`3158e0779add`, the build this was filed against) to v1.0.5 (`e84079c39520`). Since then auto-compaction has fired and completed cleanly in norm",
-      "title": "[Bug]: Auto-compaction completion is never logged; provider client cache-evict retires the connection ~3.5 min into a compaction (silent, unauditable)",
+      "action": "opened",
+      "event": "issue",
+      "event_id": "23859467025",
+      "number": 171831,
+      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
       "type": "activity",
-      "user": "RobynStarbrook"
+      "user": "dimasaurrus"
     },
     {
-      "from": 1,
-      "number": 170504,
-      "preview": "**Works on v1.0.5 \u2014 can't reproduce the stuck trigger since upgrading.**\n\nUpgraded from v1.0.4 (`3158e0779add`, the build this was filed against) to v1.0.5 (`e84079c39520`). Since then auto-compaction has fired on threshold crossing in norm",
-      "to": 2,
-      "type": "comments",
-      "user": "RobynStarbrook"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "23813796139",
-      "number": 170504,
-      "preview": "**Works on v1.0.5 \u2014 can't reproduce the stuck trigger since upgrading.**\n\nUpgraded from v1.0.4 (`3158e0779add`, the build this was filed against) to v1.0.5 (`e84079c39520`). Since then auto-compaction has fired on threshold crossing in norm",
-      "title": "[Bug]: Auto-compaction silently stops firing when the session is over threshold; correlated with repeated session-state reloads (orphaned-lease reclaim) desyncing the compression trigger",
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23859631639",
+      "number": 171831,
+      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
       "type": "activity",
-      "user": "RobynStarbrook"
+      "user": "argus-nous[bot]"
     },
     {
-      "from": 0,
-      "number": 170566,
-      "preview": "I'd like to share some real-world findings and a working mitigation from our investigation into context exhaustion with local LLMs.\n\n## Environment\n\n- OS: Windows 11 Pro\n- GPU: NVIDIA RTX 5070 (12 GB VRAM)\n- System RAM: 32 GB\n- Hermes Agent",
-      "to": 2,
-      "type": "comments",
-      "user": "GanggaRinaldi"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "23814192177",
-      "number": 170566,
-      "preview": "I'd like to share some real-world findings and a working mitigation from our investigation into context exhaustion with local LLMs.\n\n## Environment\n\n- OS: Windows 11 Pro\n- GPU: NVIDIA RTX 5070 (12 GB VRAM)\n- System RAM: 32 GB\n- Hermes Agent",
-      "title": "[Bug]: Preflight context-pressure estimation undercounts dense JSON tool results in tool-heavy sessions",
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23859632020",
+      "number": 171831,
+      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
       "type": "activity",
-      "user": "GanggaRinaldi"
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23859632293",
+      "number": 171831,
+      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23859632794",
+      "number": 171831,
+      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23859633096",
+      "number": 171831,
+      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-17T10:15:25Z",
-  "item_count": 179,
+  "generated_at": "2026-12-17T16:46:46Z",
+  "item_count": 181,
   "receipts": {
     "proto": {
       "exit": 0,
@@ -79,7 +85,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 118,
-  "sha256": "a263a76285cdb4996b798e907968a14307bdfba5a08c8602b58171a9b9c08349",
+  "search_count": 120,
+  "sha256": "d116ec80ea4204c6c4b4946c6c15168da6a8c83d5422d6c701739e1319dab964",
   "tracked_count": 10
 }
