@@ -2,33 +2,15 @@
   "baseline": false,
   "changes": [
     {
-      "number": 171120,
+      "number": 171445,
       "state": "open",
-      "title": "Background process heartbeats run memory recall and retain as if they were user turns",
-      "type": "new"
-    },
-    {
-      "number": 171202,
-      "state": "open",
-      "title": "Memory prefetch times out at hard-coded 8.0s (_EXTERNAL_PREFETCH_TIMEOUT_S), causing turns to run without recalled context",
-      "type": "new"
-    },
-    {
-      "number": 171232,
-      "state": "open",
-      "title": "[Bug]: Codex app-server turns discard streamed assistant text on cancel/crash and fail on post-turn compaction errors",
-      "type": "new"
-    },
-    {
-      "number": 171272,
-      "state": "open",
-      "title": "Session pin re-asserts after /new: unpin lineage (compression-only CTE) disagrees with pin inheritance",
+      "title": "[Bug]: auxiliary.compression with provider: auto inherits a fallback model without its endpoint - summarizer 404/413, then a failed split blanks the Desktop chat",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-16T23:10:33Z",
-  "item_count": 177,
+  "generated_at": "2026-12-17T03:23:46Z",
+  "item_count": 178,
   "receipts": {
     "proto": {
       "exit": 0,
@@ -44,6 +26,6 @@
     }
   },
   "search_count": 117,
-  "sha256": "321a1b9458170c216fe93a1674ba5f3715b5776cbff63cd228054f1cf42771a5",
+  "sha256": "8c7c45d95817b68df989b18fc22537f620596c9f55834fc212bad7fa8edc5969",
   "tracked_count": 10
 }
