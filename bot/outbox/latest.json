@@ -2,79 +2,79 @@
   "baseline": false,
   "changes": [
     {
-      "number": 171750,
+      "number": 171933,
       "state": "open",
-      "title": "/memory approve all: consolidation retry cap exhausts across records \u2014 'Approved 0' on an applicable queue",
+      "title": "[Bug]: Desktop context meter shows the profile default's catalog window (128K) for an idle session on a non-default custom provider",
       "type": "new"
     },
     {
-      "number": 171831,
+      "number": 171982,
       "state": "open",
-      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
+      "title": "Memory query rewrite silently falls back on reasoning-mandatory models due to fixed 96-token budget",
       "type": "new"
     },
     {
-      "action": "opened",
-      "event": "issue",
-      "event_id": "23859467025",
-      "number": 171831,
-      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
-      "type": "activity",
-      "user": "dimasaurrus"
-    },
-    {
       "action": "labeled",
       "event": "issue",
-      "event_id": "23859631639",
-      "number": 171831,
-      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
+      "event_id": "23886568247",
+      "number": 171982,
+      "title": "Memory query rewrite silently falls back on reasoning-mandatory models due to fixed 96-token budget",
       "type": "activity",
       "user": "argus-nous[bot]"
     },
     {
       "action": "labeled",
       "event": "issue",
-      "event_id": "23859632020",
-      "number": 171831,
-      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
+      "event_id": "23886568487",
+      "number": 171982,
+      "title": "Memory query rewrite silently falls back on reasoning-mandatory models due to fixed 96-token budget",
       "type": "activity",
       "user": "argus-nous[bot]"
     },
     {
       "action": "labeled",
       "event": "issue",
-      "event_id": "23859632293",
-      "number": 171831,
-      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
+      "event_id": "23886568719",
+      "number": 171982,
+      "title": "Memory query rewrite silently falls back on reasoning-mandatory models due to fixed 96-token budget",
       "type": "activity",
       "user": "argus-nous[bot]"
     },
     {
       "action": "labeled",
       "event": "issue",
-      "event_id": "23859632794",
-      "number": 171831,
-      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
+      "event_id": "23886568942",
+      "number": 171982,
+      "title": "Memory query rewrite silently falls back on reasoning-mandatory models due to fixed 96-token budget",
       "type": "activity",
       "user": "argus-nous[bot]"
     },
     {
       "action": "labeled",
       "event": "issue",
-      "event_id": "23859633096",
-      "number": 171831,
-      "title": "Discussion rooms: a member silently misses other members' messages posted during its own long turn (watermark jumps to the member's own message seq)",
+      "event_id": "23886569154",
+      "number": 171982,
+      "title": "Memory query rewrite silently falls back on reasoning-mandatory models due to fixed 96-token budget",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23887352575",
+      "number": 171982,
+      "title": "Memory query rewrite silently falls back on reasoning-mandatory models due to fixed 96-token budget",
       "type": "activity",
       "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-17T16:46:46Z",
-  "item_count": 181,
+  "generated_at": "2026-12-17T20:53:06Z",
+  "item_count": 183,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.06s"
     },
     "read-restore": {
       "exit": 0,
@@ -85,7 +85,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 120,
-  "sha256": "d116ec80ea4204c6c4b4946c6c15168da6a8c83d5422d6c701739e1319dab964",
+  "search_count": 122,
+  "sha256": "c8225685083c85a09e4b76fb677487a7302cdd02373a41c7f3c2c1be30c21093",
   "tracked_count": 10
 }
