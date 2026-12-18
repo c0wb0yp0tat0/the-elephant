@@ -2,49 +2,49 @@
   "baseline": false,
   "changes": [
     {
-      "number": 172204,
+      "number": 172307,
       "state": "open",
-      "title": "Kanban workers exit 1 after prepared compaction: `_prepared_compaction_summary` is not in `SIDECAR_KEYS`",
+      "title": "[Bug][Mobile Android] Memory Provider settings sheet: \"No MemoryProvidersConfigResponse variant matched\" \u2014 declared surface sends boolean value for an unset bool field",
       "type": "new"
     },
     {
-      "number": 172206,
+      "number": 172337,
       "state": "open",
-      "title": "Auto-compaction re-fires seconds after a completed pass: no minimum-new-messages guard after compaction",
+      "title": "[Bug]: Desktop Bot Chat: after context compression the tab caption degrades and /new stops rerouting to /compact (canonical_session id drifts off the lineage root)",
       "type": "new"
     },
     {
-      "number": 172286,
+      "number": 172339,
       "state": "open",
-      "title": "[Bug]: In-place compaction collapses separate assistant replies in DISPLAY history when carrying a repaired tail",
+      "title": "[Bug]:Stale legacy custom_providers row shadows the keyed provider \u2014 Desktop context edits appear to revert; `config migrate` does not merge duplicates",
       "type": "new"
     },
     {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "23927554400",
-      "number": 172286,
-      "title": "[Bug]: In-place compaction collapses separate assistant replies in DISPLAY history when carrying a repaired tail",
-      "type": "activity",
-      "user": "argus-nous[bot]"
+      "number": 172366,
+      "state": "open",
+      "title": "[Bug]: Catalog update can leave an active memory plugin without its first Node runtime dependency (OpenViking 3.0.2)",
+      "type": "new"
     },
     {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "23927554529",
-      "number": 172286,
-      "title": "[Bug]: In-place compaction collapses separate assistant replies in DISPLAY history when carrying a repaired tail",
-      "type": "activity",
-      "user": "argus-nous[bot]"
+      "number": 172376,
+      "state": "open",
+      "title": "[Bug]: compression.checkpoint_required=true refuses manual /compress even when the memory provider implements checkpoint API v2 (auto compaction works)",
+      "type": "new"
+    },
+    {
+      "number": 172411,
+      "state": "open",
+      "title": "[Bug][Mobile iOS] Internal messages appear as my own and earlier replies are hard to reach in long Desktop chats",
+      "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-18T05:42:37Z",
-  "item_count": 187,
+  "generated_at": "2026-12-18T11:46:36Z",
+  "item_count": 193,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.06s"
     },
     "read-restore": {
       "exit": 0,
@@ -55,7 +55,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 126,
-  "sha256": "91862c65a43256616a28fc8d81f5147fece386e49510eb4a4ede4947fd35e428",
+  "search_count": 129,
+  "sha256": "c20840dcaf81fcbb91cc51a73eef611faf28e5608d2f9f4570e30038b7400eba",
   "tracked_count": 10
 }
