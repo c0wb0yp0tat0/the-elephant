@@ -2,49 +2,85 @@
   "baseline": false,
   "changes": [
     {
-      "number": 172307,
+      "number": 172584,
       "state": "open",
-      "title": "[Bug][Mobile Android] Memory Provider settings sheet: \"No MemoryProvidersConfigResponse variant matched\" \u2014 declared surface sends boolean value for an unset bool field",
+      "title": "[Bug]: overflow recovery blames a 150-token transcript when system prompt + tool schemas exceed the window; session auto-resets every turn",
       "type": "new"
     },
     {
-      "number": 172337,
+      "number": 172636,
       "state": "open",
-      "title": "[Bug]: Desktop Bot Chat: after context compression the tab caption degrades and /new stops rerouting to /compact (canonical_session id drifts off the lineage root)",
+      "title": "[Feature]: Add context-usage meter to Hermes Mobile (Android/iOS)",
       "type": "new"
     },
     {
-      "number": 172339,
+      "number": 172662,
       "state": "open",
-      "title": "[Bug]:Stale legacy custom_providers row shadows the keyed provider \u2014 Desktop context edits appear to revert; `config migrate` does not merge duplicates",
+      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
       "type": "new"
     },
     {
-      "number": 172366,
-      "state": "open",
-      "title": "[Bug]: Catalog update can leave an active memory plugin without its first Node runtime dependency (OpenViking 3.0.2)",
-      "type": "new"
+      "action": "opened",
+      "event": "issue",
+      "event_id": "23995306939",
+      "number": 172662,
+      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
+      "type": "activity",
+      "user": "yqecea"
     },
     {
-      "number": 172376,
-      "state": "open",
-      "title": "[Bug]: compression.checkpoint_required=true refuses manual /compress even when the memory provider implements checkpoint API v2 (auto compaction works)",
-      "type": "new"
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23995744500",
+      "number": 172662,
+      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
+      "type": "activity",
+      "user": "argus-nous[bot]"
     },
     {
-      "number": 172411,
-      "state": "open",
-      "title": "[Bug][Mobile iOS] Internal messages appear as my own and earlier replies are hard to reach in long Desktop chats",
-      "type": "new"
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23995744788",
+      "number": 172662,
+      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23995745091",
+      "number": 172662,
+      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23995745379",
+      "number": 172662,
+      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23995745597",
+      "number": 172662,
+      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
+      "type": "activity",
+      "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-18T11:46:36Z",
-  "item_count": 193,
+  "generated_at": "2026-12-18T17:05:59Z",
+  "item_count": 196,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.06s"
+      "signal": "33 passed in 0.05s"
     },
     "read-restore": {
       "exit": 0,
@@ -55,7 +91,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 129,
-  "sha256": "c20840dcaf81fcbb91cc51a73eef611faf28e5608d2f9f4570e30038b7400eba",
+  "search_count": 132,
+  "sha256": "99eca87be4464167cc7f333a785eab84496fea2cce1049c0d211a13c7b0e93b6",
   "tracked_count": 10
 }
