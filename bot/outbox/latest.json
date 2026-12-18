@@ -2,85 +2,47 @@
   "baseline": false,
   "changes": [
     {
-      "number": 172584,
+      "number": 172717,
       "state": "open",
-      "title": "[Bug]: overflow recovery blames a 150-token transcript when system prompt + tool schemas exceed the window; session auto-resets every turn",
+      "title": "Compression exhaustion hides the original project chat in Desktop and Conduit",
       "type": "new"
     },
     {
-      "number": 172636,
+      "number": 172750,
       "state": "open",
-      "title": "[Feature]: Add context-usage meter to Hermes Mobile (Android/iOS)",
+      "title": "[Bug]: v1.0.7 Docker image records the py<3.14-gated neutts extra, so stage2's dependency refresh fails and plugin deps (honcho-ai) vanish",
       "type": "new"
     },
     {
-      "number": 172662,
+      "number": 172751,
       "state": "open",
-      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
+      "title": "[Bug]: /compact can never succeed in a Bot Chat \u2014 split needs an admission, but the command's own turn holds the conversation-root lease (session_split_failed: admission_conflict)",
       "type": "new"
     },
     {
-      "action": "opened",
-      "event": "issue",
-      "event_id": "23995306939",
-      "number": 172662,
-      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
-      "type": "activity",
-      "user": "yqecea"
+      "number": 172790,
+      "state": "open",
+      "title": "[Bug]: dashboard memory provider setup runs install commands of a provider in plugins.disabled",
+      "type": "new"
     },
     {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "23995744500",
-      "number": 172662,
-      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "23995744788",
-      "number": 172662,
-      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "23995745091",
-      "number": 172662,
-      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "23995745379",
-      "number": 172662,
-      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "23995745597",
-      "number": 172662,
-      "title": "Gateway: session.resume display and session.transcript disagree on row order after compaction",
+      "action": "created",
+      "event": "comment",
+      "event_id": "24020915611",
+      "number": 172790,
+      "preview": "#172789 aims to fix this: the dashboard memory provider setup endpoint rejects providers listed in `plugins.disabled` with HTTP 409 before saving values or running install steps.\n\n<!-- argus:v1 item=172790 -->",
+      "title": "[Bug]: dashboard memory provider setup runs install commands of a provider in plugins.disabled",
       "type": "activity",
       "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-18T17:05:59Z",
-  "item_count": 196,
+  "generated_at": "2026-12-18T21:15:46Z",
+  "item_count": 200,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.05s"
+      "signal": "33 passed in 0.07s"
     },
     "read-restore": {
       "exit": 0,
@@ -91,7 +53,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 132,
-  "sha256": "99eca87be4464167cc7f333a785eab84496fea2cce1049c0d211a13c7b0e93b6",
+  "search_count": 136,
+  "sha256": "1dc59e78e3c5247cd738ad0310d4f2082e0c7b221c10861e5f16f532fc9ad64c",
   "tracked_count": 10
 }
