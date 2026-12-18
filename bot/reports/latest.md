@@ -1,8 +1,12 @@
-# Backlog watch — 2026-12-18T00:01:04Z
+# Backlog watch — 2026-12-18T05:42:37Z
 
-**1 change(s)** across 184 tracked items.
+**5 change(s)** across 187 tracked items.
 
-- [#172021](https://github.com/NousResearch/hermes-agent/issues/172021) new in scope: [Bug]: /status can interrupt a running gateway turn after session compression
+- [#172204](https://github.com/NousResearch/hermes-agent/issues/172204) new in scope: Kanban workers exit 1 after prepared compaction: `_prepared_compaction_summary` is not in `SIDECAR_KEYS`
+- [#172206](https://github.com/NousResearch/hermes-agent/issues/172206) new in scope: Auto-compaction re-fires seconds after a completed pass: no minimum-new-messages guard after compaction
+- [#172286](https://github.com/NousResearch/hermes-agent/issues/172286) new in scope: [Bug]: In-place compaction collapses separate assistant replies in DISPLAY history when carrying a repaired tail
+- [#172286](https://github.com/NousResearch/hermes-agent/issues/172286) issue labeled — **argus-nous[bot]** 
+- [#172286](https://github.com/NousResearch/hermes-agent/issues/172286) issue labeled — **argus-nous[bot]** 
 
 ## Rig receipts
 
@@ -14,7 +18,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `7c25add49324f632…`
+- Digest sha256: `23cdf3b3f43a6b9a…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 

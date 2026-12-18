@@ -2,15 +2,45 @@
   "baseline": false,
   "changes": [
     {
-      "number": 172021,
+      "number": 172204,
       "state": "open",
-      "title": "[Bug]: /status can interrupt a running gateway turn after session compression",
+      "title": "Kanban workers exit 1 after prepared compaction: `_prepared_compaction_summary` is not in `SIDECAR_KEYS`",
       "type": "new"
+    },
+    {
+      "number": 172206,
+      "state": "open",
+      "title": "Auto-compaction re-fires seconds after a completed pass: no minimum-new-messages guard after compaction",
+      "type": "new"
+    },
+    {
+      "number": 172286,
+      "state": "open",
+      "title": "[Bug]: In-place compaction collapses separate assistant replies in DISPLAY history when carrying a repaired tail",
+      "type": "new"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23927554400",
+      "number": 172286,
+      "title": "[Bug]: In-place compaction collapses separate assistant replies in DISPLAY history when carrying a repaired tail",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "23927554529",
+      "number": 172286,
+      "title": "[Bug]: In-place compaction collapses separate assistant replies in DISPLAY history when carrying a repaired tail",
+      "type": "activity",
+      "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-18T00:01:04Z",
-  "item_count": 184,
+  "generated_at": "2026-12-18T05:42:37Z",
+  "item_count": 187,
   "receipts": {
     "proto": {
       "exit": 0,
@@ -25,7 +55,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 123,
-  "sha256": "92caea4c1a6e9f6b11e344da89ed945f72d39b8a2550d2fcb0933a4a96c50c51",
+  "search_count": 126,
+  "sha256": "91862c65a43256616a28fc8d81f5147fece386e49510eb4a4ede4947fd35e428",
   "tracked_count": 10
 }
