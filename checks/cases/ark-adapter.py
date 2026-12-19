@@ -17,9 +17,9 @@ def observe(root, normal):
     if not all(t in src for t in tokens):
         return False
     block = json.loads(suite.read_text())
-    return sorted(block.get('tests', {}).get('checks.test_ark_adapter', [])) == [
-        'test_bytes_gate_passes', 'test_bytes_gate_refutes_mutated_export',
-        'test_bytes_gate_refuses_non_raising_failure', 'test_case_roundtrip']
+    return set(block.get('tests', {}).get('checks.test_ark_adapter', [])) == {
+        'test_case_roundtrip', 'test_bytes_gate_passes',
+        'test_bytes_gate_refutes_mutated_export', 'test_bytes_gate_refuses_non_raising_failure'}
 
 
 if __name__ == '__main__':
