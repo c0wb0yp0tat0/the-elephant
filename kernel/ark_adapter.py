@@ -92,7 +92,7 @@ def case_bytes_check(ceg_path, decisions_path, kernel_dir):
         sys.path.insert(0, str(kernel_dir))
     from kernel import ark  # noqa: E402
 
-    res = {"ark_version": ark.ark_version()}
+    res: dict[str, object] = {"ark_version": ark.ark_version()}
     try:
         check = ark.validate_bytes(Path(ceg_path).read_bytes(),
                                    Path(decisions_path).read_bytes())
