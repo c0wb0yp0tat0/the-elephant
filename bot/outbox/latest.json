@@ -2,19 +2,19 @@
   "baseline": false,
   "changes": [
     {
-      "number": 172892,
+      "number": 172968,
       "state": "open",
-      "title": "A request to check saved memory writes a new entry first",
+      "title": "Queued inbound message processed twice when it arrives during in-flight context compression",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-19T00:46:38Z",
-  "item_count": 201,
+  "generated_at": "2026-12-19T05:51:00Z",
+  "item_count": 202,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.09s"
+      "signal": "33 passed in 0.08s"
     },
     "read-restore": {
       "exit": 0,
@@ -26,6 +26,6 @@
     }
   },
   "search_count": 137,
-  "sha256": "c6a622845cd53368f3b2b0115aa812b56fc497a772931025570418f9ff0b08db",
+  "sha256": "eb7000bf6f4de6bde58e1eb938f1b2d6bc75b15412406480703bae4a8525867c",
   "tracked_count": 10
 }
