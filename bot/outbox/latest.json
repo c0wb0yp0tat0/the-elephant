@@ -2,62 +2,97 @@
   "baseline": false,
   "changes": [
     {
-      "number": 173035,
+      "number": 173133,
       "state": "open",
-      "title": "perf(state): compaction tombstones accumulate unboundedly (62% of message rows, FTS-indexed), repeated ~300KB summaries per cycle; archived sessions reclaim nothing; desktop restore fails on multi-generation sessions",
+      "title": "[Feature]: Cache-aware validated checkpoints for long-lived sessions",
       "type": "new"
     },
     {
-      "number": 173037,
+      "number": 173144,
       "state": "open",
-      "title": "[RFC] First-class Agent-to-Agent Protocol & Bidirectional Feedback Loop (OpenCode \u00d7 Hermes)",
+      "title": "Desktop chat shows duplicated messages after context compaction (reload renders correctly)",
       "type": "new"
     },
     {
-      "number": 173070,
-      "state": "open",
-      "title": "[Bug]: Webapp/Desktop frontend: bare session.resume calls in /undo, /retry, /history inline the full transcript instead of the existing slimming paths",
-      "type": "new"
-    },
-    {
-      "number": 173088,
-      "state": "open",
-      "title": "Cross-profile file reads fail open: guard should deny at tool/process boundary (single-user Mac, messaging surfaces)",
-      "type": "new"
-    },
-    {
-      "number": 173101,
-      "state": "open",
-      "title": "[bug] Context-overflow errors are unrecoverable: same-size retry + 600s compression ceiling = permanent deadlock",
-      "type": "new"
+      "from": 3,
+      "number": 164830,
+      "preview": "A use case this PR gets close to but, as far as I can tell from the description, does not fully cover: **long single-turn runs with a hook-injected policy text**.\n\n**Setup.** We inject a short, fixed rules text (about 3.7k chars) through a ",
+      "to": 4,
+      "type": "comments",
+      "user": "leyhux101-bit"
     },
     {
       "action": "created",
       "event": "comment",
-      "event_id": "24069166435",
-      "number": 173070,
-      "preview": "Tracked in #163051 \u00b7 HADESK-1104.",
-      "title": "[Bug]: Webapp/Desktop frontend: bare session.resume calls in /undo, /retry, /history inline the full transcript instead of the existing slimming paths",
+      "event_id": "24083998685",
+      "number": 164830,
+      "preview": "A use case this PR gets close to but, as far as I can tell from the description, does not fully cover: **long single-turn runs with a hook-injected policy text**.\n\n**Setup.** We inject a short, fixed rules text (about 3.7k chars) through a ",
+      "title": "Compaction hooks can tell the summarizer what to keep (pre_compression, salvage #93391)",
       "type": "activity",
-      "user": "teknium1"
+      "user": "leyhux101-bit"
+    },
+    {
+      "from": [
+        "P2",
+        "area/compression",
+        "area/config",
+        "comp/agent",
+        "type/perf"
+      ],
+      "number": 170975,
+      "to": [
+        "P2",
+        "area/compression",
+        "area/config",
+        "comp/agent",
+        "type/bug"
+      ],
+      "type": "labels"
+    },
+    {
+      "from": 1,
+      "number": 170975,
+      "preview": "A data point for the moderate case that #172975 deliberately lets through. It doesn't cause a lockout, but it costs something on every compaction.\n\n**Setup:** Hermes v1.0.6, main model `claude-opus-5-5` (1M window), `threshold_tokens: 22000",
+      "to": 3,
+      "type": "comments",
+      "user": "lucapaderni-repo"
+    },
+    {
+      "action": "created",
+      "event": "comment",
+      "event_id": "24083764899",
+      "number": 170975,
+      "preview": "A data point for the moderate case that #172975 deliberately lets through. It doesn't cause a lockout, but it costs something on every compaction.\n\n**Setup:** Hermes v1.0.6, main model `claude-opus-5-5` (1M window), `threshold_tokens: 22000",
+      "title": "[Bug]: prepare_ahead (default on since f0c5acbde9) splices undersized summaries, so compression reclaims ~1-5% and hits attempts_exhausted:3",
+      "type": "activity",
+      "user": "lucapaderni-repo"
     },
     {
       "action": "labeled",
       "event": "issue",
-      "event_id": "24069299570",
-      "number": 173070,
-      "title": "[Bug]: Webapp/Desktop frontend: bare session.resume calls in /undo, /retry, /history inline the full transcript instead of the existing slimming paths",
+      "event_id": "24084031394",
+      "number": 170975,
+      "title": "[Bug]: prepare_ahead (default on since f0c5acbde9) splices undersized summaries, so compression reclaims ~1-5% and hits attempts_exhausted:3",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "unlabeled",
+      "event": "issue",
+      "event_id": "24084032209",
+      "number": 170975,
+      "title": "[Bug]: prepare_ahead (default on since f0c5acbde9) splices undersized summaries, so compression reclaims ~1-5% and hits attempts_exhausted:3",
       "type": "activity",
       "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-19T11:14:21Z",
-  "item_count": 207,
+  "generated_at": "2026-12-19T15:58:52Z",
+  "item_count": 209,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.06s"
+      "signal": "33 passed in 0.09s"
     },
     "read-restore": {
       "exit": 0,
@@ -68,7 +103,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 142,
-  "sha256": "a01330bcc943a34b5c47311e11979595a0259793444b6b660d23918ae7d17ea9",
+  "search_count": 144,
+  "sha256": "66706baf2ee4ab3a071e2711d49de0d2cd9b070a92b8c7913c52043a49d87c38",
   "tracked_count": 10
 }
