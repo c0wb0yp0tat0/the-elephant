@@ -2,39 +2,99 @@
   "baseline": false,
   "changes": [
     {
-      "number": 173233,
+      "number": 173342,
       "state": "open",
-      "title": "[Bug]: Background review and curator degrade memory and skills over time; the only way to stop it is to disable learning entirely",
+      "title": "Webapp: no pagination to load older messages (limit=500&order=latest) + chats split into sessions at compaction",
       "type": "new"
     },
     {
-      "number": 173254,
+      "number": 173351,
       "state": "open",
-      "title": "Auto-recall re-injects memories extracted from the current session (no way to exclude them)",
+      "title": "[Bug]: a write refused by HERMES_WRITE_SAFE_ROOT is still summarized as \"wrote to\" after compaction (gap in the #131673 fix)",
       "type": "new"
     },
     {
-      "from": 0,
-      "number": 172750,
-      "preview": "Thanks @itnkr and @Isto1966. I reproduced the Python 3.14 rejection in Docker. #173286 (785bd5ea63c91) carries @xytxg\u2019s build fix plus recovery for stale volumes. The original 55-extra fallback record now selects the image offline when no a",
-      "to": 3,
-      "type": "comments",
-      "user": "teknium1"
+      "number": 173365,
+      "state": "open",
+      "title": "[Bug]: Desktop pane collapses to post-compaction tail after in-place compaction; scrollback dead, summarization shows only the stream-wait notice",
+      "type": "new"
     },
     {
-      "action": "created",
-      "event": "comment",
-      "event_id": "24097233449",
-      "number": 172750,
-      "preview": "Thanks @itnkr and @Isto1966. I reproduced the Python 3.14 rejection in Docker. #173286 (785bd5ea63c91) carries @xytxg\u2019s build fix plus recovery for stale volumes. The original 55-extra fallback record now selects the image offline when no a",
-      "title": "[Bug]: v1.0.7 Docker image records the py<3.14-gated neutts extra, so stage2's dependency refresh fails and plugin deps (honcho-ai) vanish",
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24106967343",
+      "number": 173342,
+      "title": "Webapp: no pagination to load older messages (limit=500&order=latest) + chats split into sessions at compaction",
       "type": "activity",
-      "user": "teknium1"
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24106857575",
+      "number": 173365,
+      "title": "[Bug]: Desktop pane collapses to post-compaction tail after in-place compaction; scrollback dead, summarization shows only the stream-wait notice",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24106857690",
+      "number": 173365,
+      "title": "[Bug]: Desktop pane collapses to post-compaction tail after in-place compaction; scrollback dead, summarization shows only the stream-wait notice",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24106857794",
+      "number": 173365,
+      "title": "[Bug]: Desktop pane collapses to post-compaction tail after in-place compaction; scrollback dead, summarization shows only the stream-wait notice",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24106857882",
+      "number": 173365,
+      "title": "[Bug]: Desktop pane collapses to post-compaction tail after in-place compaction; scrollback dead, summarization shows only the stream-wait notice",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24106857974",
+      "number": 173365,
+      "title": "[Bug]: Desktop pane collapses to post-compaction tail after in-place compaction; scrollback dead, summarization shows only the stream-wait notice",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24106858082",
+      "number": 173365,
+      "title": "[Bug]: Desktop pane collapses to post-compaction tail after in-place compaction; scrollback dead, summarization shows only the stream-wait notice",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24106858186",
+      "number": 173365,
+      "title": "[Bug]: Desktop pane collapses to post-compaction tail after in-place compaction; scrollback dead, summarization shows only the stream-wait notice",
+      "type": "activity",
+      "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-19T19:30:37Z",
-  "item_count": 211,
+  "generated_at": "2026-12-19T22:28:39Z",
+  "item_count": 214,
   "receipts": {
     "proto": {
       "exit": 0,
@@ -49,7 +109,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 146,
-  "sha256": "9a194667dc1c4e01cf94ff47473c33b9a7f8a29b8e0e0246efa2ada09cf9bb7c",
+  "search_count": 148,
+  "sha256": "ed16149b4153562ed456529ad7164231c6fd848b728a55620518cb532795267c",
   "tracked_count": 10
 }

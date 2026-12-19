@@ -1,11 +1,18 @@
-# Backlog watch — 2026-12-19T19:30:37Z
+# Backlog watch — 2026-12-19T22:28:39Z
 
-**4 change(s)** across 211 tracked items.
+**11 change(s)** across 214 tracked items.
 
-- [#173233](https://github.com/NousResearch/hermes-agent/issues/173233) new in scope: [Bug]: Background review and curator degrade memory and skills over time; the only way to stop it is to disable learning entirely
-- [#173254](https://github.com/NousResearch/hermes-agent/issues/173254) new in scope: Auto-recall re-injects memories extracted from the current session (no way to exclude them)
-- [#172750](https://github.com/NousResearch/hermes-agent/issues/172750) comments 0→3 — **teknium1**: Thanks @itnkr and @Isto1966. I reproduced the Python 3.14 rejection in Docker. #173286 (785bd5ea63c91) carries @xytxg’s build fix plus recovery for stale volumes. The original 55-extra fallback record now selects the image offline when no a
-- [#172750](https://github.com/NousResearch/hermes-agent/issues/172750) comment created — **teknium1** Thanks @itnkr and @Isto1966. I reproduced the Python 3.14 rejection in Docker. #173286 (785bd5ea63c91) carries @xytxg’s build fix plus recovery for stale volumes. The original 55-extra fallback record now selects the image offline when no a
+- [#173342](https://github.com/NousResearch/hermes-agent/issues/173342) new in scope: Webapp: no pagination to load older messages (limit=500&amp;order=latest) + chats split into sessions at compaction
+- [#173351](https://github.com/NousResearch/hermes-agent/issues/173351) new in scope: [Bug]: a write refused by HERMES_WRITE_SAFE_ROOT is still summarized as "wrote to" after compaction (gap in the #131673 fix)
+- [#173365](https://github.com/NousResearch/hermes-agent/issues/173365) new in scope: [Bug]: Desktop pane collapses to post-compaction tail after in-place compaction; scrollback dead, summarization shows only the stream-wait notice
+- [#173342](https://github.com/NousResearch/hermes-agent/issues/173342) issue labeled — **argus-nous[bot]** 
+- [#173365](https://github.com/NousResearch/hermes-agent/issues/173365) issue labeled — **argus-nous[bot]** 
+- [#173365](https://github.com/NousResearch/hermes-agent/issues/173365) issue labeled — **argus-nous[bot]** 
+- [#173365](https://github.com/NousResearch/hermes-agent/issues/173365) issue labeled — **argus-nous[bot]** 
+- [#173365](https://github.com/NousResearch/hermes-agent/issues/173365) issue labeled — **argus-nous[bot]** 
+- [#173365](https://github.com/NousResearch/hermes-agent/issues/173365) issue labeled — **argus-nous[bot]** 
+- [#173365](https://github.com/NousResearch/hermes-agent/issues/173365) issue labeled — **argus-nous[bot]** 
+- [#173365](https://github.com/NousResearch/hermes-agent/issues/173365) issue labeled — **argus-nous[bot]** 
 
 ## Rig receipts
 
@@ -17,7 +24,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `cf57f33209613170…`
+- Digest sha256: `79e69511b0b788d9…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 
