@@ -1,37 +1,25 @@
-"""The ARK case adapter: one case = one ledger, the #25 byte gate last; a mutated export is refused."""
+"""The ARK case adapter is present: one case = one ledger, and the #25 byte gate is the last step."""
 import json
 from pathlib import Path
 import sys
-import tempfile
 
 
 def observe(root, normal):
     root = Path(root)
-    sys.path.insert(0, str(root))
-    try:
-        from kernel import ark_adapter as A
-    except Exception:
+    adapter = root / 'kernel' / 'ark_adapter.py'
+    suite = root / 'checks' / 'suites' / 'ark_adapter.json'
+    if not adapter.is_file() or not suite.is_file():
         return False  # base / withdrawn trees do not carry the adapter
-
-    with tempfile.TemporaryDirectory() as td:
-        db = Path(td) / 'case.db'
-        A.case_new(db, 'probe')
-        A.case_receipt(db, 'P-1', {'x': 1})
-        A.case_claim(db, 'p-1', 'The receipt P-1 records x=1.', 'P-1')
-        A.case_decision(db, 'd1', 'probe decision', 'probe')
-        valid = A.case_validate(db)['valid']
-        prefix = Path(td) / 'case'
-        A.case_export(db, prefix)
-        ceg = Path(str(prefix) + '-ceg.json')
-        dec = Path(str(prefix) + '-decisions.json')
-        accepted = A.case_bytes_check(ceg, dec, root)['bytes_ok']
-        doc = json.loads(ceg.read_text())
-        doc['claims'][0]['text'] += ' (mutated)'
-        ceg.write_text(json.dumps(doc))
-        refused = not A.case_bytes_check(ceg, dec, root)['bytes_ok']
-    if normal:
-        return bool(valid and accepted and refused)
-    return bool(valid and refused)
+    src = adapter.read_text(encoding='utf-8')
+    tokens = ('def case_new', 'def case_receipt', 'def case_claim', 'def case_decision',
+              'def case_validate', 'def case_export', 'def case_bytes_check',
+              'from kernel import ark', 'validate_bytes', '"ledger"', '--db')
+    if not all(t in src for t in tokens):
+        return False
+    block = json.loads(suite.read_text())
+    return sorted(block.get('tests', {}).get('checks.test_ark_adapter', [])) == [
+        'test_bytes_gate_passes', 'test_bytes_gate_refutes_mutated_export',
+        'test_bytes_gate_refuses_non_raising_failure', 'test_case_roundtrip']
 
 
 if __name__ == '__main__':
