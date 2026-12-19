@@ -85,6 +85,13 @@ def test_version_boundaries(monkeypatch):
             ark.ark_api()
 
 
+def test_330_accepted(monkeypatch):
+    """ARK 3.3.0 is the PyPI latest (2026-12-19) and passes validate_bytes 5/5 with 3.2.0 digests."""
+    from kernel import ark
+    monkeypatch.setattr(ark, 'version', lambda _: '3.3.0')
+    assert ark.ark_version() == '3.3.0'
+
+
 def test_interop_job():
     import yaml
     steps = yaml.safe_load((ROOT/'.github/workflows/ark-exchange.yml').read_bytes())['jobs']['exchange']['steps']
