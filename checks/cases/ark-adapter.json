@@ -1,0 +1,8 @@
+{
+  "finding": "ark-adapter",
+  "source": "kernel/ark_adapter.py",
+  "also": [
+    "checks/suites/ark_adapter.json",
+    "checks/test_ark_adapter.py"
+  ]
+}
