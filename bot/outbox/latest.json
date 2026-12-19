@@ -2,97 +2,43 @@
   "baseline": false,
   "changes": [
     {
-      "number": 173133,
+      "number": 173233,
       "state": "open",
-      "title": "[Feature]: Cache-aware validated checkpoints for long-lived sessions",
+      "title": "[Bug]: Background review and curator degrade memory and skills over time; the only way to stop it is to disable learning entirely",
       "type": "new"
     },
     {
-      "number": 173144,
+      "number": 173254,
       "state": "open",
-      "title": "Desktop chat shows duplicated messages after context compaction (reload renders correctly)",
+      "title": "Auto-recall re-injects memories extracted from the current session (no way to exclude them)",
       "type": "new"
     },
     {
-      "from": 3,
-      "number": 164830,
-      "preview": "A use case this PR gets close to but, as far as I can tell from the description, does not fully cover: **long single-turn runs with a hook-injected policy text**.\n\n**Setup.** We inject a short, fixed rules text (about 3.7k chars) through a ",
-      "to": 4,
-      "type": "comments",
-      "user": "leyhux101-bit"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "24083998685",
-      "number": 164830,
-      "preview": "A use case this PR gets close to but, as far as I can tell from the description, does not fully cover: **long single-turn runs with a hook-injected policy text**.\n\n**Setup.** We inject a short, fixed rules text (about 3.7k chars) through a ",
-      "title": "Compaction hooks can tell the summarizer what to keep (pre_compression, salvage #93391)",
-      "type": "activity",
-      "user": "leyhux101-bit"
-    },
-    {
-      "from": [
-        "P2",
-        "area/compression",
-        "area/config",
-        "comp/agent",
-        "type/perf"
-      ],
-      "number": 170975,
-      "to": [
-        "P2",
-        "area/compression",
-        "area/config",
-        "comp/agent",
-        "type/bug"
-      ],
-      "type": "labels"
-    },
-    {
-      "from": 1,
-      "number": 170975,
-      "preview": "A data point for the moderate case that #172975 deliberately lets through. It doesn't cause a lockout, but it costs something on every compaction.\n\n**Setup:** Hermes v1.0.6, main model `claude-opus-5-5` (1M window), `threshold_tokens: 22000",
+      "from": 0,
+      "number": 172750,
+      "preview": "Thanks @itnkr and @Isto1966. I reproduced the Python 3.14 rejection in Docker. #173286 (785bd5ea63c91) carries @xytxg\u2019s build fix plus recovery for stale volumes. The original 55-extra fallback record now selects the image offline when no a",
       "to": 3,
       "type": "comments",
-      "user": "lucapaderni-repo"
+      "user": "teknium1"
     },
     {
       "action": "created",
       "event": "comment",
-      "event_id": "24083764899",
-      "number": 170975,
-      "preview": "A data point for the moderate case that #172975 deliberately lets through. It doesn't cause a lockout, but it costs something on every compaction.\n\n**Setup:** Hermes v1.0.6, main model `claude-opus-5-5` (1M window), `threshold_tokens: 22000",
-      "title": "[Bug]: prepare_ahead (default on since f0c5acbde9) splices undersized summaries, so compression reclaims ~1-5% and hits attempts_exhausted:3",
+      "event_id": "24097233449",
+      "number": 172750,
+      "preview": "Thanks @itnkr and @Isto1966. I reproduced the Python 3.14 rejection in Docker. #173286 (785bd5ea63c91) carries @xytxg\u2019s build fix plus recovery for stale volumes. The original 55-extra fallback record now selects the image offline when no a",
+      "title": "[Bug]: v1.0.7 Docker image records the py<3.14-gated neutts extra, so stage2's dependency refresh fails and plugin deps (honcho-ai) vanish",
       "type": "activity",
-      "user": "lucapaderni-repo"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24084031394",
-      "number": 170975,
-      "title": "[Bug]: prepare_ahead (default on since f0c5acbde9) splices undersized summaries, so compression reclaims ~1-5% and hits attempts_exhausted:3",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "unlabeled",
-      "event": "issue",
-      "event_id": "24084032209",
-      "number": 170975,
-      "title": "[Bug]: prepare_ahead (default on since f0c5acbde9) splices undersized summaries, so compression reclaims ~1-5% and hits attempts_exhausted:3",
-      "type": "activity",
-      "user": "argus-nous[bot]"
+      "user": "teknium1"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-19T15:58:52Z",
-  "item_count": 209,
+  "generated_at": "2026-12-19T19:30:37Z",
+  "item_count": 211,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.09s"
+      "signal": "33 passed in 0.07s"
     },
     "read-restore": {
       "exit": 0,
@@ -103,7 +49,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 144,
-  "sha256": "66706baf2ee4ab3a071e2711d49de0d2cd9b070a92b8c7913c52043a49d87c38",
+  "search_count": 146,
+  "sha256": "9a194667dc1c4e01cf94ff47473c33b9a7f8a29b8e0e0246efa2ada09cf9bb7c",
   "tracked_count": 10
 }
