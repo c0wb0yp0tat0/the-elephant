@@ -2,47 +2,19 @@
   "baseline": false,
   "changes": [
     {
-      "number": 172717,
+      "number": 172892,
       "state": "open",
-      "title": "Compression exhaustion hides the original project chat in Desktop and Conduit",
+      "title": "A request to check saved memory writes a new entry first",
       "type": "new"
-    },
-    {
-      "number": 172750,
-      "state": "open",
-      "title": "[Bug]: v1.0.7 Docker image records the py<3.14-gated neutts extra, so stage2's dependency refresh fails and plugin deps (honcho-ai) vanish",
-      "type": "new"
-    },
-    {
-      "number": 172751,
-      "state": "open",
-      "title": "[Bug]: /compact can never succeed in a Bot Chat \u2014 split needs an admission, but the command's own turn holds the conversation-root lease (session_split_failed: admission_conflict)",
-      "type": "new"
-    },
-    {
-      "number": 172790,
-      "state": "open",
-      "title": "[Bug]: dashboard memory provider setup runs install commands of a provider in plugins.disabled",
-      "type": "new"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "24020915611",
-      "number": 172790,
-      "preview": "#172789 aims to fix this: the dashboard memory provider setup endpoint rejects providers listed in `plugins.disabled` with HTTP 409 before saving values or running install steps.\n\n<!-- argus:v1 item=172790 -->",
-      "title": "[Bug]: dashboard memory provider setup runs install commands of a provider in plugins.disabled",
-      "type": "activity",
-      "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-18T21:15:46Z",
-  "item_count": 200,
+  "generated_at": "2026-12-19T00:46:38Z",
+  "item_count": 201,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.09s"
     },
     "read-restore": {
       "exit": 0,
@@ -53,7 +25,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 136,
-  "sha256": "1dc59e78e3c5247cd738ad0310d4f2082e0c7b221c10861e5f16f532fc9ad64c",
+  "search_count": 137,
+  "sha256": "c6a622845cd53368f3b2b0115aa812b56fc497a772931025570418f9ff0b08db",
   "tracked_count": 10
 }
