@@ -8,7 +8,10 @@ import tempfile
 def observe(root, normal):
     root = Path(root)
     sys.path.insert(0, str(root))
-    from kernel import ark_adapter as A
+    try:
+        from kernel import ark_adapter as A
+    except Exception:
+        return False  # base / withdrawn trees do not carry the adapter
 
     with tempfile.TemporaryDirectory() as td:
         db = Path(td) / 'case.db'
