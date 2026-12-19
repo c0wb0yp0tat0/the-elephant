@@ -1,0 +1,10 @@
+{
+  "tests": {
+    "checks.test_ark_adapter": [
+      "test_case_roundtrip",
+      "test_bytes_gate_passes",
+      "test_bytes_gate_refutes_mutated_export"
+    ]
+  },
+  "probes": []
+}
