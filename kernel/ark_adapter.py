@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
-ARK_BIN = os.environ.get("ARK_BIN", "/tmp/ark32-venv/bin/academic-research-kernel")
+ARK_BIN = (os.environ.get("ARK_BIN") or shutil.which("academic-research-kernel")
+           or "/tmp/ark32-venv/bin/academic-research-kernel")
 CLAIM_TYPES = {"empirical_finding", "theoretical_claim", "benchmark_result",
                "methodological_assertion", "generic_claim"}
 
