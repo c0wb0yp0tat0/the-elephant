@@ -2,6 +2,7 @@
   "finding": "ark-330",
   "source": "kernel/ark.py",
   "also": [
-    "checks/test_ark_interop.py"
+    "checks/test_ark_interop.py",
+    "checks/suites/ark.json"
   ]
 }
