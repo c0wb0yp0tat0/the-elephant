@@ -15,7 +15,7 @@ It sits on slice #25's byte checks (`kernel/ark.py`: `validate_bytes`,
 - `case_link(db, claim_id, target_claim_id, relation="refines")`
 - `case_decision(db, decision_id, title, rationale, verdict="inconclusive", status="active")`
 - `case_validate(db)` → `validate-ceg` + `validate-decisions`
-- `case_export(db, prefix)` → `prefix-ceg.json`, `prefix-decisions.json`
+- `case_export(db, out_prefix)` → `<out_prefix>-ceg.json`, `<out_prefix>-decisions.json`
 - `case_bytes_check(ceg_path, decisions_path, kernel_dir)` → `ark_version`, `validate_bytes`, `bytes_ok`
 
 ## Run
@@ -31,8 +31,8 @@ ARK_BIN=/tmp/ark32-venv/bin/academic-research-kernel
 
 - provenance is store-scoped (path-bound HMAC): a copy or an import does not carry
   kernel-executed edges; the collector must earn its own in its store.
-- the public demo key is store-local integrity only, not authenticity; name the
-  key tier.
+- the public demo key is store-local integrity only, not authenticity; the
+  authenticity path is a private per-run key (`ARK_EXECUTION_KEY_HEX`).
 - artifact ids are global; the claim digest is immutable.
 - keep the full request beside any result you want to reproduce.
 

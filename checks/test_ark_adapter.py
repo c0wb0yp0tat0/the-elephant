@@ -45,3 +45,13 @@ def test_bytes_gate_refutes_mutated_export(tmp_path):
     (tmp_path / "case-ceg.json").write_text(json.dumps(doc))
     res = A.case_bytes_check(tmp_path / "case-ceg.json", tmp_path / "case-decisions.json", ROOT)
     assert res["bytes_ok"] is False
+
+
+def test_bytes_gate_refuses_non_raising_failure(tmp_path, monkeypatch):
+    """F7 regression: validate_bytes returning a failure dict (not raising) -> bytes_ok False."""
+    import kernel.ark as kark
+    db = _case(tmp_path)
+    A.case_export(db, tmp_path / "case")
+    monkeypatch.setattr(kark, "validate_bytes", lambda g, d: {"errors": ["stub failure"]})
+    res = A.case_bytes_check(tmp_path / "case-ceg.json", tmp_path / "case-decisions.json", ROOT)
+    assert res["bytes_ok"] is False
