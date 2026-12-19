@@ -49,11 +49,8 @@ def case_receipt(db, artifact_id, payload, kind="data_snapshot"):
         raise TypeError("payload must be a JSON object")
     pfile = Path(db).with_suffix(".payload-" + artifact_id + ".json")
     pfile.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
-    try:
-        return _ledger(db, "register-artifact", artifact_id=artifact_id,
-                       artifact_kind=kind, payload_file=str(pfile))
-    finally:
-        pass
+    return _ledger(db, "register-artifact", artifact_id=artifact_id,
+                   artifact_kind=kind, payload_file=str(pfile))
 
 
 def case_claim(db, claim_id, text, artifact_id, claim_type="empirical_finding"):
@@ -97,9 +94,12 @@ def case_bytes_check(ceg_path, decisions_path, kernel_dir):
 
     res = {"ark_version": ark.ark_version()}
     try:
-        res["validate_bytes"] = ark.validate_bytes(Path(ceg_path).read_bytes(),
-                                                   Path(decisions_path).read_bytes())
-        res["bytes_ok"] = True
+        check = ark.validate_bytes(Path(ceg_path).read_bytes(),
+                                   Path(decisions_path).read_bytes())
+        res["validate_bytes"] = check
+        res["bytes_ok"] = (isinstance(check, dict)
+                           and not check.get("errors")
+                           and "graph_sha256" in check)
     except Exception as exc:  # noqa: BLE001
         res["bytes_ok"] = False
         res["bytes_error"] = str(exc)
