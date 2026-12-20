@@ -2,79 +2,19 @@
   "baseline": false,
   "changes": [
     {
-      "number": 173610,
+      "number": 173733,
       "state": "open",
-      "title": "[Bug]: Gateway hygiene compaction can mark a read chat unread with no new reply",
+      "title": "[Bug]: memory-provider redaction skips any text that starts with \"data:\"",
       "type": "new"
-    },
-    {
-      "number": 173645,
-      "state": "open",
-      "title": "[Bug]: Reply-anchor guard re-inserts the whole previous turn after mid-turn compaction \u2192 compaction ineffective \u2192 \"blocked:ineffective\" \u2192 Context length exceeded",
-      "type": "new"
-    },
-    {
-      "number": 173652,
-      "state": "open",
-      "title": "[Bug]: RoomLink dispatch permanently 403 admission_conflict after a room session's first auto-compression",
-      "type": "new"
-    },
-    {
-      "number": 173654,
-      "state": "open",
-      "title": "[P1][Data Integrity] Switching model mid-session wipes the whole conversation context: the next turn is treated as the session's first message, and /compress fails with error_revision_conflict",
-      "type": "new"
-    },
-    {
-      "number": 173656,
-      "state": "open",
-      "title": "[Bug]: Gemini 4 Neon misses EOS in long post-compaction Kanban sessions, leaking blank_turn:true and fabricated OUT-OF-BAND / [kanban] user turns into state.db",
-      "type": "new"
-    },
-    {
-      "number": 173657,
-      "state": "open",
-      "title": "feat(kanban): bound kanban_comment body to the worker-context cap and add an attachment parameter",
-      "type": "new"
-    },
-    {
-      "number": 173680,
-      "state": "open",
-      "title": "[Bug]: browser_* tools bypass identical-call hard stop; steer-only guardrail allows unbounded fixed-point loops (46 -> 144 identical calls observed)",
-      "type": "new"
-    },
-    {
-      "number": 173686,
-      "state": "open",
-      "title": "Committed no-op /compress records carry only seed-default telemetry with hermes-lcm engine (no failure_class, no effect fields)",
-      "type": "new"
-    },
-    {
-      "from": 0,
-      "number": 166953,
-      "preview": "Same failure class on a discrete GPU (RTX 3090 24 GB, CUDA, llama.cpp b12969, Hermes v1.0.2).\n\nQwen4-35B-A3B-UD-IQ4_XS (MTP, n-cpu-moe 10) loaded at 96K, 144K and 216K. Growth then granted 324K (`growth_decision` rung 216K -> 324K). The nex",
-      "to": 1,
-      "type": "comments",
-      "user": "timothychare"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "24166391263",
-      "number": 166953,
-      "preview": "Same failure class on a discrete GPU (RTX 3090 24 GB, CUDA, llama.cpp b12969, Hermes v1.0.2).\n\nQwen4-35B-A3B-UD-IQ4_XS (MTP, n-cpu-moe 10) loaded at 96K, 144K and 216K. Growth then granted 324K (`growth_decision` rung 216K -> 324K). The nex",
-      "title": "[Bug]: Window planner over-grants context on UMA iGPUs \u2014 qwen4exp granted 1M window \u00d7 4 slots \u2192 radv OOM \u2192 vk::DeviceLostError \u2192 hard 500; no window-cap lever and no shrink-retry on load failure",
-      "type": "activity",
-      "user": "timothychare"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-20T17:36:58Z",
-  "item_count": 225,
+  "generated_at": "2026-12-20T20:54:55Z",
+  "item_count": 226,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.10s"
+      "signal": "33 passed in 0.07s"
     },
     "read-restore": {
       "exit": 0,
@@ -86,6 +26,6 @@
     }
   },
   "search_count": 159,
-  "sha256": "cda9991f34c3af8078c9cbe3dc23007825ab52483495756acb1405667d37d0e7",
+  "sha256": "c26beb9567f87cd2c4cbc97079c2a1fc82559fbda0af925707e1154e9e75b13d",
   "tracked_count": 10
 }
