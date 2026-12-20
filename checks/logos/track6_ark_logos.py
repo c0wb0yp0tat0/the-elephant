@@ -107,7 +107,7 @@ results = {
     'check6_enrichment_over': {'verdict': v6['verdict']},
     'all_entailed': all(v['verdict'] == 'ENTAILED' for v in [v1,v2,v3,v4,v5,v6]),
 }
-with open('/home/runner/work/ark-adapter/ark-adapter/checks/logos/combos/track6_ark_logos_crossverify.json', 'w') as f:
+with open('checks/logos/combos/track6_ark_logos_crossverify.json', 'w') as f:
     json.dump(results, f, indent=2)
 print(f"\nAll 6 checks ENTAILED: {results['all_entailed']}")
 print("TRACK 6 COMPLETE")
