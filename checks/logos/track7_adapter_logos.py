@@ -135,6 +135,6 @@ results = {
     'check5_negative_refuted': {'verdict': v5['verdict']},
     'check6_conservative_purification': {'verdict': v6['verdict']},
 }
-with open('checks/logos/combos/track7_adapter_logos.json', 'w') as f:
+with open('combos/track7_adapter_logos.json', 'w') as f:
     json.dump(results, f, indent=2)
 print(f"\nTRACK 7 COMPLETE")

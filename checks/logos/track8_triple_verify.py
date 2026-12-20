@@ -43,6 +43,6 @@ results = {
     'conservative_purification': {'verdict': v2['verdict']},
     'logos_verified': v1['verdict'] == 'ENTAILED' and v2['verdict'] != 'ENTAILED',
 }
-with open('checks/logos/combos/track8_triple_verify.json', 'w') as f:
+with open('combos/track8_triple_verify.json', 'w') as f:
     json.dump(results, f, indent=2)
 print(f"\nTRACK 8 COMPLETE")
