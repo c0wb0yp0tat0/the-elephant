@@ -1,0 +1,41 @@
+name: logos-verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [work/ark-adapter-20261219]
+    paths: ['checks/logos/**']
+permissions:
+  contents: read
+jobs:
+  logos-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.13'
+      - name: Install ARK + logos
+        run: |
+          python -m pip install --only-binary=:all: \
+            academic-research-kernel==3.3.0 \
+            git+https://github.com/c0wb0yp0tat0/logos-formal-kernel.git
+          python -m pip check
+      - name: Run logos verification experiments
+        env:
+          PYTHONPATH: /home/runner/work/ark-adapter/logos-formal-kernel
+        run: |
+          set -euo pipefail
+          cd checks/logos
+          python track6_ark_logos.py
+          python track7_adapter_logos.py
+          python track8_triple_verify.py
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@b4b15b3fc7cb2abc96eb1df1e8f5f5a79d58599b
+        with:
+          name: logos-results-${{ github.run_number }}
+          path: checks/logos/combos/
+          retention-days: 30
