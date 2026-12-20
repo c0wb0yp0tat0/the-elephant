@@ -34,7 +34,7 @@ jobs:
           python track8_triple_verify.py
       - name: Upload results
         if: always()
-        uses: actions/upload-artifact@b4b15b3fc7cb2abc96eb1df1e8f5f5a79d58599b
+        uses: actions/upload-artifact@v4
         with:
           name: logos-results-${{ github.run_number }}
           path: checks/logos/combos/
