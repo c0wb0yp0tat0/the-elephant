@@ -10,8 +10,8 @@ CORE = ('protocol', 'claims', 'evidence_anchors', 'support_edges', 'claim_relati
 
 def ark_version():
     installed = version('academic-research-kernel')
-    if installed not in ('3.1.0', '3.2.0'):
-        raise ValueError(f'unsupported academic-research-kernel {installed!r}; expected 3.1.0 or 3.2.0')
+    if installed not in ('3.1.0', '3.2.0', '3.3.0'):
+        raise ValueError(f'unsupported academic-research-kernel {installed!r}; expected 3.1.0, 3.2.0 or 3.3.0')
     return installed
 
 
