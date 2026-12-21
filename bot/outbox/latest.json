@@ -2,31 +2,31 @@
   "baseline": false,
   "changes": [
     {
-      "number": 173879,
+      "number": 173973,
       "state": "open",
-      "title": "Feature request: Add an opt-in, agent-writable working notebook",
+      "title": "[Feature]: agent never persists session generalisations on its own \u2014 memory/skills stay at 0 until user complains",
       "type": "new"
     },
     {
-      "number": 173922,
+      "number": 174005,
       "state": "open",
-      "title": "[Bug]: Dashboard HTTP API stalls 3-9 s while an agent turn starts (prompt_build_ms 4.8-9.4 s); all concurrent requests queue together",
+      "title": "[Feature]: Per-profile prompt overrides for foreground skill learning and background review",
       "type": "new"
     },
     {
-      "number": 173951,
+      "number": 174070,
       "state": "open",
-      "title": "[Bug]: v1.0.8 update disables hermes-mnemosyne on post-record seeds \u2014 core_lock_upgrades() -P pin still beats plugin upper bounds",
+      "title": "[Bug]: Desktop hides every new reply after a long turn with two mid-turn compactions \u2014 sealed interim 'assistant-stream-' bubble (no rowId) is re-appended to the tail and the turn fold treats it as the final answer",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-21T05:59:39Z",
-  "item_count": 229,
+  "generated_at": "2026-12-21T14:23:01Z",
+  "item_count": 232,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.10s"
+      "signal": "33 passed in 0.07s"
     },
     "read-restore": {
       "exit": 0,
@@ -37,7 +37,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 162,
-  "sha256": "88f5a64fa694754970007183afa98e194ee1853a9db3124e41b54c6a77ca1e4b",
+  "search_count": 165,
+  "sha256": "78f0c6a177678daab0581876a243bc83316a91efab8aedfc16ae10640d493b56",
   "tracked_count": 10
 }
