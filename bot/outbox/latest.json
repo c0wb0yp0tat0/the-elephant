@@ -2,31 +2,37 @@
   "baseline": false,
   "changes": [
     {
-      "number": 173973,
+      "number": 174173,
       "state": "open",
-      "title": "[Feature]: agent never persists session generalisations on its own \u2014 memory/skills stay at 0 until user complains",
+      "title": "Compaction summary describes unrelated work, and pre-compaction history becomes invisible in the desktop UI",
       "type": "new"
     },
     {
-      "number": 174005,
+      "number": 174218,
       "state": "open",
-      "title": "[Feature]: Per-profile prompt overrides for foreground skill learning and background review",
+      "title": "[Bug]: After compaction, text quoted inside a tool result is re-inserted as a new user message (and replayed at every later compaction)",
       "type": "new"
     },
     {
-      "number": 174070,
+      "number": 174230,
       "state": "open",
-      "title": "[Bug]: Desktop hides every new reply after a long turn with two mid-turn compactions \u2014 sealed interim 'assistant-stream-' bubble (no rowId) is re-appended to the tail and the turn fold treats it as the final answer",
+      "title": "[Bug]: Raw LLM sentinel tokens and bare role markers pass unsanitized into tool inputs, session transcripts, and persistent memory",
+      "type": "new"
+    },
+    {
+      "number": 174261,
+      "state": "open",
+      "title": "[Bug]: Live voice: speech the voice model answers itself is never saved to the chat",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-21T14:23:01Z",
-  "item_count": 232,
+  "generated_at": "2026-12-21T22:10:36Z",
+  "item_count": 236,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.05s"
     },
     "read-restore": {
       "exit": 0,
@@ -37,7 +43,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 165,
-  "sha256": "78f0c6a177678daab0581876a243bc83316a91efab8aedfc16ae10640d493b56",
+  "search_count": 169,
+  "sha256": "785060fc7c6eb310527048d766c4ea40384aaaa0554db403e7aa61e81b0557d4",
   "tracked_count": 10
 }
