@@ -1,10 +1,10 @@
 {
-  "digest_sha256": "6a90cd9da84273e8987e812f002eef35d4b16285699b683aff26e601dfdf30e5",
+  "digest_sha256": "1002c03c604942616d4228ffc34fa62b322ccc39fa0076d56da24f0d681a7eab",
   "human_gate": "private issue; no upstream writes",
   "instruments": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,

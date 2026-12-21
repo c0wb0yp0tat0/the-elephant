@@ -2,19 +2,31 @@
   "baseline": false,
   "changes": [
     {
-      "number": 173733,
+      "number": 173879,
       "state": "open",
-      "title": "[Bug]: memory-provider redaction skips any text that starts with \"data:\"",
+      "title": "Feature request: Add an opt-in, agent-writable working notebook",
+      "type": "new"
+    },
+    {
+      "number": 173922,
+      "state": "open",
+      "title": "[Bug]: Dashboard HTTP API stalls 3-9 s while an agent turn starts (prompt_build_ms 4.8-9.4 s); all concurrent requests queue together",
+      "type": "new"
+    },
+    {
+      "number": 173951,
+      "state": "open",
+      "title": "[Bug]: v1.0.8 update disables hermes-mnemosyne on post-record seeds \u2014 core_lock_upgrades() -P pin still beats plugin upper bounds",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-20T20:54:55Z",
-  "item_count": 226,
+  "generated_at": "2026-12-21T05:59:39Z",
+  "item_count": 229,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -25,7 +37,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 159,
-  "sha256": "c26beb9567f87cd2c4cbc97079c2a1fc82559fbda0af925707e1154e9e75b13d",
+  "search_count": 162,
+  "sha256": "88f5a64fa694754970007183afa98e194ee1853a9db3124e41b54c6a77ca1e4b",
   "tracked_count": 10
 }
