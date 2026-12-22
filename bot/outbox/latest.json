@@ -2,35 +2,19 @@
   "baseline": false,
   "changes": [
     {
-      "number": 174427,
+      "number": 174607,
       "state": "open",
-      "title": "RFC: Unified context-limit self-recovery contract across providers and inference engines",
+      "title": "High token usage: large fixed prompt and full context resent on every tool step",
       "type": "new"
-    },
-    {
-      "number": 174441,
-      "state": "open",
-      "title": "Feature request: system-prompt sections at an \"after_identity\" position, with a session start time",
-      "type": "new"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "24390960163",
-      "number": 174427,
-      "preview": "## Supplementary (part 3): archive-tier atomicity \u2014 absorbing @YichengQiao's review\n\nVerified the boundary case against #174219 directly: `_archive_and_commit_prune` prices the post-archive transcript (pointers included) against the message",
-      "title": "RFC: Unified context-limit self-recovery contract across providers and inference engines",
-      "type": "activity",
-      "user": "dashiming"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-22T10:35:33Z",
-  "item_count": 239,
+  "generated_at": "2026-12-22T17:47:38Z",
+  "item_count": 240,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.10s"
+      "signal": "33 passed in 0.09s"
     },
     "read-restore": {
       "exit": 0,
@@ -41,7 +25,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 172,
-  "sha256": "cb4dde74218891cc52f7f58211176b98fa09061fcd5af0632616efca1da846ae",
+  "search_count": 173,
+  "sha256": "590ad1d7772492ab4642a061561f78d04e3ec32ddd68a3fd51cd901acca8d955",
   "tracked_count": 10
 }
