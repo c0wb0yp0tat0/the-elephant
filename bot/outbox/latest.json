@@ -2,19 +2,31 @@
   "baseline": false,
   "changes": [
     {
-      "number": 174607,
+      "number": 174746,
       "state": "open",
-      "title": "High token usage: large fixed prompt and full context resent on every tool step",
+      "title": "[Bug]: Plugin SDK follow-up to #173060: 10 bugs reproduced on main, with patches and tests",
+      "type": "new"
+    },
+    {
+      "number": 174766,
+      "state": "open",
+      "title": "[Bug]: Loss of project context after switching from standalone Daybreak Blue to GPT-6 Sol",
+      "type": "new"
+    },
+    {
+      "number": 174781,
+      "state": "open",
+      "title": "[Feature]: Let users customize the compaction prompt and set a soft summary length target",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-22T17:47:38Z",
-  "item_count": 240,
+  "generated_at": "2026-12-22T22:38:33Z",
+  "item_count": 243,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.09s"
+      "signal": "33 passed in 0.07s"
     },
     "read-restore": {
       "exit": 0,
@@ -25,7 +37,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 173,
-  "sha256": "590ad1d7772492ab4642a061561f78d04e3ec32ddd68a3fd51cd901acca8d955",
+  "search_count": 176,
+  "sha256": "3b1465023f94bad958e6fb813ea0e4c1d1c1e81d776a3239d71fbdac9ceaabe8",
   "tracked_count": 10
 }
