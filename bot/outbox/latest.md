@@ -1,11 +1,8 @@
-# Backlog watch — 2026-12-21T22:10:36Z
+# Backlog watch — 2026-12-22T03:25:19Z
 
-**4 change(s)** across 236 tracked items.
+**1 change(s)** across 237 tracked items.
 
-- [#174173](https://github.com/NousResearch/hermes-agent/issues/174173) new in scope: Compaction summary describes unrelated work, and pre-compaction history becomes invisible in the desktop UI
-- [#174218](https://github.com/NousResearch/hermes-agent/issues/174218) new in scope: [Bug]: After compaction, text quoted inside a tool result is re-inserted as a new user message (and replayed at every later compaction)
-- [#174230](https://github.com/NousResearch/hermes-agent/issues/174230) new in scope: [Bug]: Raw LLM sentinel tokens and bare role markers pass unsanitized into tool inputs, session transcripts, and persistent memory
-- [#174261](https://github.com/NousResearch/hermes-agent/issues/174261) new in scope: [Bug]: Live voice: speech the voice model answers itself is never saved to the chat
+- [#174384](https://github.com/NousResearch/hermes-agent/issues/174384) new in scope: Slash-command output renders as a non-collapsible block pinned to the transcript bottom, with audit-first feedback shape
 
 ## Rig receipts
 
@@ -17,7 +14,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `539ce903adae03ec…`
+- Digest sha256: `483f20949bb59791…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 

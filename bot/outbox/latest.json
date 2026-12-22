@@ -2,33 +2,15 @@
   "baseline": false,
   "changes": [
     {
-      "number": 174173,
+      "number": 174384,
       "state": "open",
-      "title": "Compaction summary describes unrelated work, and pre-compaction history becomes invisible in the desktop UI",
-      "type": "new"
-    },
-    {
-      "number": 174218,
-      "state": "open",
-      "title": "[Bug]: After compaction, text quoted inside a tool result is re-inserted as a new user message (and replayed at every later compaction)",
-      "type": "new"
-    },
-    {
-      "number": 174230,
-      "state": "open",
-      "title": "[Bug]: Raw LLM sentinel tokens and bare role markers pass unsanitized into tool inputs, session transcripts, and persistent memory",
-      "type": "new"
-    },
-    {
-      "number": 174261,
-      "state": "open",
-      "title": "[Bug]: Live voice: speech the voice model answers itself is never saved to the chat",
+      "title": "Slash-command output renders as a non-collapsible block pinned to the transcript bottom, with audit-first feedback shape",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-21T22:10:36Z",
-  "item_count": 236,
+  "generated_at": "2026-12-22T03:25:19Z",
+  "item_count": 237,
   "receipts": {
     "proto": {
       "exit": 0,
@@ -43,7 +25,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 169,
-  "sha256": "785060fc7c6eb310527048d766c4ea40384aaaa0554db403e7aa61e81b0557d4",
+  "search_count": 170,
+  "sha256": "81cb16215bb37b061669660df0fe33e843a1e7762b908ad9fb80dc036d3cc8d5",
   "tracked_count": 10
 }
