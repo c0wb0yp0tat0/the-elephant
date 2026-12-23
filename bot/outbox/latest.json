@@ -2,31 +2,37 @@
   "baseline": false,
   "changes": [
     {
-      "number": 174746,
+      "number": 174910,
       "state": "open",
-      "title": "[Bug]: Plugin SDK follow-up to #173060: 10 bugs reproduced on main, with patches and tests",
+      "title": "Desktop context meter drops a profile pin on a same-window model sibling",
       "type": "new"
     },
     {
-      "number": 174766,
-      "state": "open",
-      "title": "[Bug]: Loss of project context after switching from standalone Daybreak Blue to GPT-6 Sol",
-      "type": "new"
+      "from": 0,
+      "number": 172411,
+      "preview": "AI-assisted report from a Hermes Agent v1.0.8 installation. On iOS, a single background completion appeared as a compact status, but a batch of three appeared as an outgoing message with internal instructions and command text. The correspon",
+      "to": 2,
+      "type": "comments",
+      "user": "S1gv4rd"
     },
     {
-      "number": 174781,
-      "state": "open",
-      "title": "[Feature]: Let users customize the compaction prompt and set a soft summary length target",
-      "type": "new"
+      "action": "created",
+      "event": "comment",
+      "event_id": "24509793589",
+      "number": 172411,
+      "preview": "AI-assisted report from a Hermes Agent v1.0.8 installation. On iOS, a single background completion appeared as a compact status, but a batch of three appeared as an outgoing message with internal instructions and command text. The correspon",
+      "title": "[Bug][Mobile iOS] Internal messages appear as my own and earlier replies are hard to reach in long Desktop chats",
+      "type": "activity",
+      "user": "S1gv4rd"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-22T22:38:33Z",
-  "item_count": 243,
+  "generated_at": "2026-12-23T03:00:21Z",
+  "item_count": 244,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.06s"
     },
     "read-restore": {
       "exit": 0,
@@ -37,7 +43,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 176,
-  "sha256": "3b1465023f94bad958e6fb813ea0e4c1d1c1e81d776a3239d71fbdac9ceaabe8",
+  "search_count": 177,
+  "sha256": "c280e3a17876b0e63f2bdc4e85022d7bb6b0aeeb25c72c1d1c2a6c4c3eb68149",
   "tracked_count": 10
 }
