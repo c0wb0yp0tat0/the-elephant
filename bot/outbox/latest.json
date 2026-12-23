@@ -2,71 +2,31 @@
   "baseline": false,
   "changes": [
     {
-      "number": 175140,
+      "number": 175334,
       "state": "open",
-      "title": "[Bug]: Unsloth Studio lazy-loaded models report native_context_length while unloaded and overflow recovery misses N-token context window",
+      "title": "The pause for summaries that refill right away never triggers: each compaction erases its strike count",
       "type": "new"
     },
     {
-      "number": 175158,
+      "number": 175354,
       "state": "open",
-      "title": "Memory provider silently loads as None when plugin path digest collides with a stale gateway-cached module",
+      "title": "Compaction: no hard summary cap + estimate/real-token mismatch -> ineffective breaker strands runs until HTTP 400",
       "type": "new"
     },
     {
-      "number": 175168,
+      "number": 175373,
       "state": "open",
-      "title": "[Bug]: Desktop stays busy for 13\u201314 s after the final token in long chats with external memory (P1 requested)",
+      "title": "[Bug]: Desktop read-aloud re-speaks the last reply after an idle cache-expiry compaction (no inbound message)",
       "type": "new"
-    },
-    {
-      "number": 175224,
-      "state": "open",
-      "title": "[Bug]: Cold-cache pruning can invalidate replayed reasoning on Codex OAuth (prefix_mismatch)",
-      "type": "new"
-    },
-    {
-      "number": 175282,
-      "state": "open",
-      "title": "memory tool crashes (AttributeError) on operations batch containing a bare string op",
-      "type": "new"
-    },
-    {
-      "from": 0,
-      "number": 168515,
-      "preview": "Quick note on #168554: its `_context_override_for_completed_route()` only handles an active `/model` session override. When no `/model` override is set (`override` is `None`), it returns `None` and still calls `_resolve_route_context(source",
-      "to": 3,
-      "type": "comments",
-      "user": "howardkent"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "24608543608",
-      "number": 168515,
-      "preview": "Quick note on #168554: its `_context_override_for_completed_route()` only handles an active `/model` session override. When no `/model` override is set (`override` is `None`), it returns `None` and still calls `_resolve_route_context(source",
-      "title": "[Bug]: Gateway /context displays the session model but looks up its window on the default provider when no agent is resident",
-      "type": "activity",
-      "user": "howardkent"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "24607551273",
-      "number": 175282,
-      "preview": "Reproduced on `origin/main` `b27b2be52343b8b97be897f57f8a3a71e4fa4cc8` with an isolated `HERMES_HOME` and a seeded `MemoryStore`.\n\nMinimal repro (unattended background-review origin):\n\n```python\nfrom tools.memory_tool import MemoryStore, me",
-      "title": "memory tool crashes (AttributeError) on operations batch containing a bare string op",
-      "type": "activity",
-      "user": "whyyagswhy"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-23T16:57:56Z",
-  "item_count": 254,
+  "generated_at": "2026-12-23T21:48:06Z",
+  "item_count": 257,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.10s"
+      "signal": "33 passed in 0.06s"
     },
     "read-restore": {
       "exit": 0,
@@ -77,7 +37,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 187,
-  "sha256": "c7f3ec25c0a57a788c3d013600606057f6d1263d5a8988346b7c0064b60d954e",
+  "search_count": 189,
+  "sha256": "a6731b51fb822e7feb0d2ab93c2847c8f55263859744164758747f925b9b5a9c",
   "tracked_count": 10
 }
