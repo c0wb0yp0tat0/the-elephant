@@ -1,0 +1,16 @@
+name: determinism-gate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  determinism:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pytest academic-research-kernel
+      - name: "run-until-consistently-clean (3x, bound 5, findings not retries)"
+        run: python3 bot/determinism_gate.py --runs 3 --bound 5 bot/test_bot_gate.py
