@@ -11,6 +11,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q pytest academic-research-kernel
+      - run: pip install -q pytest "academic-research-kernel==3.1.0"  # repo parity: backlog-watch.yml pins 3.1.0; the 3.2.0 surface is the drift layer (documented)
       - name: "run-until-consistently-clean (3x, bound 5, findings not retries)"
         run: python3 bot/determinism_gate.py --runs 3 --bound 5 bot/test_bot_gate.py
+      - name: "ark version pinned (rig parity)"
+        run: academic-research-kernel --version

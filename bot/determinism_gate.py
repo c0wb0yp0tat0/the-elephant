@@ -58,5 +58,10 @@ if not consistent_clean:
             print('CONSISTENT-CLEAN achieved at rerun', r); consistent_clean = True; break
     if not consistent_clean:
         print('FINDING: not consistently clean after R runs - labeled, NOT absorbed.')
+observed = set().union(*fail_sets) if fail_sets else set()
+stale = sorted(KNOWN - observed)
+if stale:
+    print('STALE-ALLOWLIST: these known failures did NOT appear - guard fails:', stale)
+    consistent_clean = False
 print('KNOWN-FAILURES blocklist used:', sorted(KNOWN) or '(none)')
 print('ZERO-UNEXPECTED + DETERMINISTIC = the commit claim is proven' if consistent_clean else 'GATE RED - investigate before any commit rides on it')
