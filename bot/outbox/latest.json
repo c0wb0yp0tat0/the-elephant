@@ -2,37 +2,170 @@
   "baseline": false,
   "changes": [
     {
-      "number": 174910,
+      "number": 174994,
       "state": "open",
-      "title": "Desktop context meter drops a profile pin on a same-window model sibling",
+      "title": "[Bug]: /queue (/q) sent during /compress runs a full turn inline and blocks the entire Signal SSE reader",
       "type": "new"
     },
     {
-      "from": 0,
-      "number": 172411,
-      "preview": "AI-assisted report from a Hermes Agent v1.0.8 installation. On iOS, a single background completion appeared as a compact status, but a batch of three appeared as an outgoing message with internal instructions and command text. The correspon",
-      "to": 2,
-      "type": "comments",
-      "user": "S1gv4rd"
+      "number": 175033,
+      "state": "open",
+      "title": "Desktop: reopening a long compacted chat silently drops its oldest messages",
+      "type": "new"
+    },
+    {
+      "number": 175094,
+      "state": "open",
+      "title": "[Bug]: /review completion notice echoes the full conversation excerpt back into the parent chat",
+      "type": "new"
+    },
+    {
+      "number": 175108,
+      "state": "open",
+      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
+      "type": "new"
+    },
+    {
+      "number": 175109,
+      "state": "open",
+      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
+      "type": "new"
+    },
+    {
+      "action": "opened",
+      "event": "issue",
+      "event_id": "24551104113",
+      "number": 175108,
+      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
+      "type": "activity",
+      "user": "100yenadmin"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24551280309",
+      "number": 175108,
+      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24551280591",
+      "number": 175108,
+      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24551280934",
+      "number": 175108,
+      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24551281262",
+      "number": 175108,
+      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24551281468",
+      "number": 175108,
+      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "opened",
+      "event": "issue",
+      "event_id": "24551248223",
+      "number": 175109,
+      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
+      "type": "activity",
+      "user": "swenhao"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24551528609",
+      "number": 175109,
+      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24551529117",
+      "number": 175109,
+      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24551529512",
+      "number": 175109,
+      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24551529696",
+      "number": 175109,
+      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24551530028",
+      "number": 175109,
+      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "24551530392",
+      "number": 175109,
+      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
     },
     {
       "action": "created",
       "event": "comment",
-      "event_id": "24509793589",
-      "number": 172411,
-      "preview": "AI-assisted report from a Hermes Agent v1.0.8 installation. On iOS, a single background completion appeared as a compact status, but a batch of three appeared as an outgoing message with internal instructions and command text. The correspon",
-      "title": "[Bug][Mobile iOS] Internal messages appear as my own and earlier replies are hard to reach in long Desktop chats",
+      "event_id": "24553094808",
+      "number": 175109,
+      "preview": "Reproduced on `origin/main` `e4ff9836cc7c136ae3b430a0762396cff046e2f3` with a synthetic session built through the real `archive_and_compact` path (23 compactions, 200+ rows after the latest user prompt, 9,669 rows: 403 active, 9,220 compact",
+      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
       "type": "activity",
-      "user": "S1gv4rd"
+      "user": "whyyagswhy"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-23T03:00:21Z",
-  "item_count": 244,
+  "generated_at": "2026-12-23T09:40:48Z",
+  "item_count": 249,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.06s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -43,7 +176,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 177,
-  "sha256": "c280e3a17876b0e63f2bdc4e85022d7bb6b0aeeb25c72c1d1c2a6c4c3eb68149",
+  "search_count": 182,
+  "sha256": "b6376932b008e9ba6b05071fc607bfc45bc371c3639595a8f1a2b81fdbe768e6",
   "tracked_count": 10
 }
