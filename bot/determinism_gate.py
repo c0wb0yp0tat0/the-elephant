@@ -5,15 +5,19 @@
 # (a pre-registered known-failures allowlist blocks only what it names).
 import argparse, hashlib, os, re, subprocess, sys, time
 
-REPO = '/tmp/el-main'
-PY = '/root/venvs/ark32/bin/python'
+REPO = os.getcwd()  # resolved from the invocation - never a hardcoded rig path (a hardcode is the class we hunt)
+PY = sys.executable  # the runner's python, never a rig path
 _ap = argparse.ArgumentParser()
 _ap.add_argument('--runs', type=int, default=3)
 _ap.add_argument('--bound', type=int, default=5)
 _ap.add_argument('--targets', nargs='*', default=['bot/test_bot_gate.py'])
 _ap.add_argument('--known-failures', nargs='*', default=[])
+_ap.add_argument('--known-failures-file', default=None)
 _a = _ap.parse_args()
 N, R_MAX, TARGETS, KNOWN = _a.runs, _a.bound, _a.targets, set(_a.known_failures)
+if _a.known_failures_file:
+    KNOWN = set(l.rstrip(chr(13)).strip() for l in open(_a.known_failures_file) if l.strip())
+print('ALLOWLIST BOUND:', len(KNOWN), 'entries (from file' if _a.known_failures_file else 'entries (argv)')
 
 TIMING = re.compile(r'\bin \d+\.\d{1,3}s\b')
 TMPID = re.compile(r'pytest-\d+')
@@ -65,3 +69,6 @@ if stale:
     consistent_clean = False
 print('KNOWN-FAILURES blocklist used:', sorted(KNOWN) or '(none)')
 print('ZERO-UNEXPECTED + DETERMINISTIC = the commit claim is proven' if consistent_clean else 'GATE RED - investigate before any commit rides on it')
+if not consistent_clean:
+    import sys
+    sys.exit(1)
