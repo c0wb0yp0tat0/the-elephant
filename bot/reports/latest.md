@@ -1,26 +1,20 @@
-# Backlog watch — 2026-12-23T09:40:48Z
+# Backlog watch — 2026-12-23T16:57:56Z
 
-**19 change(s)** across 249 tracked items.
+**8 change(s)** across 254 tracked items.
 
-- [#174994](https://github.com/NousResearch/hermes-agent/issues/174994) new in scope: [Bug]: /queue (/q) sent during /compress runs a full turn inline and blocks the entire Signal SSE reader
-- [#175033](https://github.com/NousResearch/hermes-agent/issues/175033) new in scope: Desktop: reopening a long compacted chat silently drops its oldest messages
-- [#175094](https://github.com/NousResearch/hermes-agent/issues/175094) new in scope: [Bug]: /review completion notice echoes the full conversation excerpt back into the parent chat
-- [#175108](https://github.com/NousResearch/hermes-agent/issues/175108) new in scope: [Master]: Unify and context-scale non-tool injection &amp; truncation caps, eliminate silent drops, and support massive-payload digestion
-- [#175109](https://github.com/NousResearch/hermes-agent/issues/175109) new in scope: [Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)
-- [#175108](https://github.com/NousResearch/hermes-agent/issues/175108) issue opened — **100yenadmin** 
-- [#175108](https://github.com/NousResearch/hermes-agent/issues/175108) issue labeled — **argus-nous[bot]** 
-- [#175108](https://github.com/NousResearch/hermes-agent/issues/175108) issue labeled — **argus-nous[bot]** 
-- [#175108](https://github.com/NousResearch/hermes-agent/issues/175108) issue labeled — **argus-nous[bot]** 
-- [#175108](https://github.com/NousResearch/hermes-agent/issues/175108) issue labeled — **argus-nous[bot]** 
-- [#175108](https://github.com/NousResearch/hermes-agent/issues/175108) issue labeled — **argus-nous[bot]** 
-- [#175109](https://github.com/NousResearch/hermes-agent/issues/175109) issue opened — **swenhao** 
-- [#175109](https://github.com/NousResearch/hermes-agent/issues/175109) issue labeled — **argus-nous[bot]** 
-- [#175109](https://github.com/NousResearch/hermes-agent/issues/175109) issue labeled — **argus-nous[bot]** 
-- [#175109](https://github.com/NousResearch/hermes-agent/issues/175109) issue labeled — **argus-nous[bot]** 
-- [#175109](https://github.com/NousResearch/hermes-agent/issues/175109) issue labeled — **argus-nous[bot]** 
-- [#175109](https://github.com/NousResearch/hermes-agent/issues/175109) issue labeled — **argus-nous[bot]** 
-- [#175109](https://github.com/NousResearch/hermes-agent/issues/175109) issue labeled — **argus-nous[bot]** 
-- [#175109](https://github.com/NousResearch/hermes-agent/issues/175109) comment created — **whyyagswhy** Reproduced on `origin/main` `e4ff9836cc7c136ae3b430a0762396cff046e2f3` with a synthetic session built through the real `archive_and_compact` path (23 compactions, 200+ rows after the latest user prompt, 9,669 rows: 403 active, 9,220 compact
+- [#175140](https://github.com/NousResearch/hermes-agent/issues/175140) new in scope: [Bug]: Unsloth Studio lazy-loaded models report native_context_length while unloaded and overflow recovery misses N-token context window
+- [#175158](https://github.com/NousResearch/hermes-agent/issues/175158) new in scope: Memory provider silently loads as None when plugin path digest collides with a stale gateway-cached module
+- [#175168](https://github.com/NousResearch/hermes-agent/issues/175168) new in scope: [Bug]: Desktop stays busy for 13–14 s after the final token in long chats with external memory (P1 requested)
+- [#175224](https://github.com/NousResearch/hermes-agent/issues/175224) new in scope: [Bug]: Cold-cache pruning can invalidate replayed reasoning on Codex OAuth (prefix_mismatch)
+- [#175282](https://github.com/NousResearch/hermes-agent/issues/175282) new in scope: memory tool crashes (AttributeError) on operations batch containing a bare string op
+- [#168515](https://github.com/NousResearch/hermes-agent/issues/168515) comments 0→3 — **howardkent**: Quick note on #168554: its `_context_override_for_completed_route()` only handles an active `/model` session override. When no `/model` override is set (`override` is `None`), it returns `None` and still calls `_resolve_route_context(source
+- [#168515](https://github.com/NousResearch/hermes-agent/issues/168515) comment created — **howardkent** Quick note on #168554: its `_context_override_for_completed_route()` only handles an active `/model` session override. When no `/model` override is set (`override` is `None`), it returns `None` and still calls `_resolve_route_context(source
+- [#175282](https://github.com/NousResearch/hermes-agent/issues/175282) comment created — **whyyagswhy** Reproduced on `origin/main` `b27b2be52343b8b97be897f57f8a3a71e4fa4cc8` with an isolated `HERMES_HOME` and a seeded `MemoryStore`.
+
+Minimal repro (unattended background-review origin):
+
+```python
+from tools.memory_tool import MemoryStore, me
 
 ## Rig receipts
 
@@ -32,7 +26,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `05866cd555d4d299…`
+- Digest sha256: `cbf9232ec132f8fb…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 

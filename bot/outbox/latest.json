@@ -2,166 +2,67 @@
   "baseline": false,
   "changes": [
     {
-      "number": 174994,
+      "number": 175140,
       "state": "open",
-      "title": "[Bug]: /queue (/q) sent during /compress runs a full turn inline and blocks the entire Signal SSE reader",
+      "title": "[Bug]: Unsloth Studio lazy-loaded models report native_context_length while unloaded and overflow recovery misses N-token context window",
       "type": "new"
     },
     {
-      "number": 175033,
+      "number": 175158,
       "state": "open",
-      "title": "Desktop: reopening a long compacted chat silently drops its oldest messages",
+      "title": "Memory provider silently loads as None when plugin path digest collides with a stale gateway-cached module",
       "type": "new"
     },
     {
-      "number": 175094,
+      "number": 175168,
       "state": "open",
-      "title": "[Bug]: /review completion notice echoes the full conversation excerpt back into the parent chat",
+      "title": "[Bug]: Desktop stays busy for 13\u201314 s after the final token in long chats with external memory (P1 requested)",
       "type": "new"
     },
     {
-      "number": 175108,
+      "number": 175224,
       "state": "open",
-      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
+      "title": "[Bug]: Cold-cache pruning can invalidate replayed reasoning on Codex OAuth (prefix_mismatch)",
       "type": "new"
     },
     {
-      "number": 175109,
+      "number": 175282,
       "state": "open",
-      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
+      "title": "memory tool crashes (AttributeError) on operations batch containing a bare string op",
       "type": "new"
     },
     {
-      "action": "opened",
-      "event": "issue",
-      "event_id": "24551104113",
-      "number": 175108,
-      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
-      "type": "activity",
-      "user": "100yenadmin"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24551280309",
-      "number": 175108,
-      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24551280591",
-      "number": 175108,
-      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24551280934",
-      "number": 175108,
-      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24551281262",
-      "number": 175108,
-      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24551281468",
-      "number": 175108,
-      "title": "[Master]: Unify and context-scale non-tool injection & truncation caps, eliminate silent drops, and support massive-payload digestion",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "opened",
-      "event": "issue",
-      "event_id": "24551248223",
-      "number": 175109,
-      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
-      "type": "activity",
-      "user": "swenhao"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24551528609",
-      "number": 175109,
-      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24551529117",
-      "number": 175109,
-      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24551529512",
-      "number": 175109,
-      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24551529696",
-      "number": 175109,
-      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24551530028",
-      "number": 175109,
-      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24551530392",
-      "number": 175109,
-      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
-      "type": "activity",
-      "user": "argus-nous[bot]"
+      "from": 0,
+      "number": 168515,
+      "preview": "Quick note on #168554: its `_context_override_for_completed_route()` only handles an active `/model` session override. When no `/model` override is set (`override` is `None`), it returns `None` and still calls `_resolve_route_context(source",
+      "to": 3,
+      "type": "comments",
+      "user": "howardkent"
     },
     {
       "action": "created",
       "event": "comment",
-      "event_id": "24553094808",
-      "number": 175109,
-      "preview": "Reproduced on `origin/main` `e4ff9836cc7c136ae3b430a0762396cff046e2f3` with a synthetic session built through the real `archive_and_compact` path (23 compactions, 200+ rows after the latest user prompt, 9,669 rows: 403 active, 9,220 compact",
-      "title": "[Bug]: Desktop transcript history breaks in long sessions (200+ tool/thinking rows per turn, repeated compactions)",
+      "event_id": "24608543608",
+      "number": 168515,
+      "preview": "Quick note on #168554: its `_context_override_for_completed_route()` only handles an active `/model` session override. When no `/model` override is set (`override` is `None`), it returns `None` and still calls `_resolve_route_context(source",
+      "title": "[Bug]: Gateway /context displays the session model but looks up its window on the default provider when no agent is resident",
+      "type": "activity",
+      "user": "howardkent"
+    },
+    {
+      "action": "created",
+      "event": "comment",
+      "event_id": "24607551273",
+      "number": 175282,
+      "preview": "Reproduced on `origin/main` `b27b2be52343b8b97be897f57f8a3a71e4fa4cc8` with an isolated `HERMES_HOME` and a seeded `MemoryStore`.\n\nMinimal repro (unattended background-review origin):\n\n```python\nfrom tools.memory_tool import MemoryStore, me",
+      "title": "memory tool crashes (AttributeError) on operations batch containing a bare string op",
       "type": "activity",
       "user": "whyyagswhy"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-23T09:40:48Z",
-  "item_count": 249,
+  "generated_at": "2026-12-23T16:57:56Z",
+  "item_count": 254,
   "receipts": {
     "proto": {
       "exit": 0,
@@ -176,7 +77,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 182,
-  "sha256": "b6376932b008e9ba6b05071fc607bfc45bc371c3639595a8f1a2b81fdbe768e6",
+  "search_count": 187,
+  "sha256": "c7f3ec25c0a57a788c3d013600606057f6d1263d5a8988346b7c0064b60d954e",
   "tracked_count": 10
 }
