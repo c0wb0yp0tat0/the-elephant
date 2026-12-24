@@ -2,19 +2,73 @@
   "baseline": false,
   "changes": [
     {
-      "number": 175511,
+      "number": 175569,
       "state": "open",
-      "title": "[Bug]: Compaction takes a summary that a tool result only quotes for its own: the quoted request replaces the user's, the tool result is dropped",
+      "title": "[Feature] Per-message attribution end-to-end: persist it, surface it, forward it to hooks",
       "type": "new"
+    },
+    {
+      "number": 175598,
+      "state": "open",
+      "title": "[Bug]: Desktop shows 900K instead of the saved 872K window for an idle Codex chat",
+      "type": "new"
+    },
+    {
+      "number": 175623,
+      "state": "open",
+      "title": "[Bug]: model metadata /v1/models probe honors the macOS system proxy \u2014 loopback 127.0.0.1 answered 502 by the proxy, context window falls back to 256K",
+      "type": "new"
+    },
+    {
+      "number": 175638,
+      "state": "open",
+      "title": "[Bug]: admission owner payload readers leak JSONDecodeError on corrupt session_admissions.payload_json",
+      "type": "new"
+    },
+    {
+      "number": 175651,
+      "state": "open",
+      "title": "Emoji reactions persist but never surface: model annotation never fires; UI drops them on compacted/duplicated messages",
+      "type": "new"
+    },
+    {
+      "from": "open",
+      "number": 164202,
+      "to": "closed",
+      "type": "state"
+    },
+    {
+      "at": "2026-12-24T08:51:09Z",
+      "number": 164202,
+      "type": "updated"
+    },
+    {
+      "action": "closed",
+      "event": "issue",
+      "event_id": "24708362923",
+      "number": 164202,
+      "title": "[Bug]: max-iterations nudge is quoted as the user's own words by compaction, and the compressor has two predicates that disagree about it",
+      "type": "activity",
+      "user": "kshitijk4poor"
+    },
+    {
+      "action": "created",
+      "event": "comment",
+      "event_id": "24708430145",
+      "number": 175638,
+      "preview": "A fix is ready on a branch: https://github.com/tejasghalsasi/hermes-agent/tree/fix/admission-owner-corrupt-payload-skip (a PR goes up as soon as a PR slot frees; the account holds the 5-open-PR cap).\n\npersistence/sqlite/authority/_admission",
+      "title": "[Bug]: admission owner payload readers leak JSONDecodeError on corrupt session_admissions.payload_json",
+      "type": "activity",
+      "user": "tejasghalsasi"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-24T02:04:08Z",
-  "item_count": 258,
+  "generated_at": "2026-12-24T09:04:45Z",
+  "item_count": 263,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.08s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -25,7 +79,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 190,
-  "sha256": "432b43d899bfcb01253716b466da3c2f986448dffe7283f63b0cc93e7b68267a",
+  "search_count": 195,
+  "sha256": "a962b6333a0cda8505b73b79a2a939238acd9eac0d952331c4f87af7948503a9",
   "tracked_count": 10
 }
