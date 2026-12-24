@@ -2,73 +2,31 @@
   "baseline": false,
   "changes": [
     {
-      "number": 175569,
+      "number": 175771,
       "state": "open",
-      "title": "[Feature] Per-message attribution end-to-end: persist it, surface it, forward it to hooks",
+      "title": "[Bug]: prepared-compaction deferral ends a fitting turn as 'compression lock held by another path (holder=unconfirmed)'",
       "type": "new"
     },
     {
-      "number": 175598,
+      "number": 175807,
       "state": "open",
-      "title": "[Bug]: Desktop shows 900K instead of the saved 872K window for an idle Codex chat",
+      "title": "[Bug]: Manual compression from Desktop blocks the WebSocket serial lane until gateway.ping times out",
       "type": "new"
     },
     {
-      "number": 175623,
+      "number": 175847,
       "state": "open",
-      "title": "[Bug]: model metadata /v1/models probe honors the macOS system proxy \u2014 loopback 127.0.0.1 answered 502 by the proxy, context window falls back to 256K",
+      "title": "Write_file/preview loops and re-compaction in a new desktop chat (Hermes 1.0.8)",
       "type": "new"
-    },
-    {
-      "number": 175638,
-      "state": "open",
-      "title": "[Bug]: admission owner payload readers leak JSONDecodeError on corrupt session_admissions.payload_json",
-      "type": "new"
-    },
-    {
-      "number": 175651,
-      "state": "open",
-      "title": "Emoji reactions persist but never surface: model annotation never fires; UI drops them on compacted/duplicated messages",
-      "type": "new"
-    },
-    {
-      "from": "open",
-      "number": 164202,
-      "to": "closed",
-      "type": "state"
-    },
-    {
-      "at": "2026-12-24T08:51:09Z",
-      "number": 164202,
-      "type": "updated"
-    },
-    {
-      "action": "closed",
-      "event": "issue",
-      "event_id": "24708362923",
-      "number": 164202,
-      "title": "[Bug]: max-iterations nudge is quoted as the user's own words by compaction, and the compressor has two predicates that disagree about it",
-      "type": "activity",
-      "user": "kshitijk4poor"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "24708430145",
-      "number": 175638,
-      "preview": "A fix is ready on a branch: https://github.com/tejasghalsasi/hermes-agent/tree/fix/admission-owner-corrupt-payload-skip (a PR goes up as soon as a PR slot frees; the account holds the 5-open-PR cap).\n\npersistence/sqlite/authority/_admission",
-      "title": "[Bug]: admission owner payload readers leak JSONDecodeError on corrupt session_admissions.payload_json",
-      "type": "activity",
-      "user": "tejasghalsasi"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-24T09:04:45Z",
-  "item_count": 263,
+  "generated_at": "2026-12-24T16:41:40Z",
+  "item_count": 266,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.10s"
+      "signal": "33 passed in 0.05s"
     },
     "read-restore": {
       "exit": 0,
@@ -79,7 +37,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 195,
-  "sha256": "a962b6333a0cda8505b73b79a2a939238acd9eac0d952331c4f87af7948503a9",
+  "search_count": 198,
+  "sha256": "b0ff77928c375dcb4251fa16438e55fdb4ad02c2a61118e837719c8d8fec724c",
   "tracked_count": 10
 }
