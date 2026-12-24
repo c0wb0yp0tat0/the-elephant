@@ -2,31 +2,37 @@
   "baseline": false,
   "changes": [
     {
-      "number": 175771,
+      "number": 175918,
       "state": "open",
-      "title": "[Bug]: prepared-compaction deferral ends a fitting turn as 'compression lock held by another path (holder=unconfirmed)'",
+      "title": "[Bug]: Resumed over-threshold session defers preflight, then overflow recovery is blocked by ineffective compaction and auto-resets",
       "type": "new"
     },
     {
-      "number": 175807,
+      "number": 175972,
       "state": "open",
-      "title": "[Bug]: Manual compression from Desktop blocks the WebSocket serial lane until gateway.ping times out",
+      "title": "[Bug]: Idle compaction counts the agent's working time as idle time in gateway chats",
       "type": "new"
     },
     {
-      "number": 175847,
+      "number": 175991,
       "state": "open",
-      "title": "Write_file/preview loops and re-compaction in a new desktop chat (Hermes 1.0.8)",
+      "title": "[Bug]: legacy line-final \"\u00a7\" memory files parse as ONE entry \u2014 replace/remove can wipe the whole store",
+      "type": "new"
+    },
+    {
+      "number": 175994,
+      "state": "open",
+      "title": "[Bug]: Desktop: five small texts that name something wrong",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-24T16:41:40Z",
-  "item_count": 266,
+  "generated_at": "2026-12-24T21:45:00Z",
+  "item_count": 270,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.05s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -37,7 +43,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 198,
-  "sha256": "b0ff77928c375dcb4251fa16438e55fdb4ad02c2a61118e837719c8d8fec724c",
+  "search_count": 202,
+  "sha256": "59fa240f82c2ff68bb37c1a442b8b12b99694c63ab51251ee14f306fd122c2cb",
   "tracked_count": 10
 }

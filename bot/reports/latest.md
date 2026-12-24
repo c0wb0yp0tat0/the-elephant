@@ -1,14 +1,15 @@
-# Backlog watch — 2026-12-24T16:41:40Z
+# Backlog watch — 2026-12-24T21:45:00Z
 
-**3 change(s)** across 266 tracked items.
+**4 change(s)** across 270 tracked items.
 
-- [#175771](https://github.com/NousResearch/hermes-agent/issues/175771) new in scope: [Bug]: prepared-compaction deferral ends a fitting turn as 'compression lock held by another path (holder=unconfirmed)'
-- [#175807](https://github.com/NousResearch/hermes-agent/issues/175807) new in scope: [Bug]: Manual compression from Desktop blocks the WebSocket serial lane until gateway.ping times out
-- [#175847](https://github.com/NousResearch/hermes-agent/issues/175847) new in scope: Write_file/preview loops and re-compaction in a new desktop chat (Hermes 1.0.8)
+- [#175918](https://github.com/NousResearch/hermes-agent/issues/175918) new in scope: [Bug]: Resumed over-threshold session defers preflight, then overflow recovery is blocked by ineffective compaction and auto-resets
+- [#175972](https://github.com/NousResearch/hermes-agent/issues/175972) new in scope: [Bug]: Idle compaction counts the agent's working time as idle time in gateway chats
+- [#175991](https://github.com/NousResearch/hermes-agent/issues/175991) new in scope: [Bug]: legacy line-final "§" memory files parse as ONE entry — replace/remove can wipe the whole store
+- [#175994](https://github.com/NousResearch/hermes-agent/issues/175994) new in scope: [Bug]: Desktop: five small texts that name something wrong
 
 ## Rig receipts
 
-- `proto` exit=0 — 33 passed in 0.05s
+- `proto` exit=0 — 33 passed in 0.10s
 - `read-restore` exit=0 — RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9
 - `wasi-case-table` exit=0 — RESULT: CASE-TABLE-PASS
 
@@ -16,7 +17,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `52daf6af44f274b2…`
+- Digest sha256: `877ffd494587489d…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 
