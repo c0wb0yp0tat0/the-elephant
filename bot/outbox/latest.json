@@ -2,31 +2,19 @@
   "baseline": false,
   "changes": [
     {
-      "number": 175334,
+      "number": 175511,
       "state": "open",
-      "title": "The pause for summaries that refill right away never triggers: each compaction erases its strike count",
-      "type": "new"
-    },
-    {
-      "number": 175354,
-      "state": "open",
-      "title": "Compaction: no hard summary cap + estimate/real-token mismatch -> ineffective breaker strands runs until HTTP 400",
-      "type": "new"
-    },
-    {
-      "number": 175373,
-      "state": "open",
-      "title": "[Bug]: Desktop read-aloud re-speaks the last reply after an idle cache-expiry compaction (no inbound message)",
+      "title": "[Bug]: Compaction takes a summary that a tool result only quotes for its own: the quoted request replaces the user's, the tool result is dropped",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-23T21:48:06Z",
-  "item_count": 257,
+  "generated_at": "2026-12-24T02:04:08Z",
+  "item_count": 258,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.06s"
+      "signal": "33 passed in 0.08s"
     },
     "read-restore": {
       "exit": 0,
@@ -37,7 +25,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 189,
-  "sha256": "a6731b51fb822e7feb0d2ab93c2847c8f55263859744164758747f925b9b5a9c",
+  "search_count": 190,
+  "sha256": "432b43d899bfcb01253716b466da3c2f986448dffe7283f63b0cc93e7b68267a",
   "tracked_count": 10
 }
