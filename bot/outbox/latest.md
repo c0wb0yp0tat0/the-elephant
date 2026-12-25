@@ -1,9 +1,12 @@
-# Backlog watch — 2026-12-25T16:06:17Z
+# Backlog watch — 2026-12-25T21:25:40Z
 
-**2 change(s)** across 275 tracked items.
+**5 change(s)** across 278 tracked items.
 
-- [#176279](https://github.com/NousResearch/hermes-agent/issues/176279) new in scope: [Bug]: Compression labels an old tool result with the wrong call when a tool_call_id repeats
-- [#176344](https://github.com/NousResearch/hermes-agent/issues/176344) new in scope: [Bug]: Transient compression network failure escalates to compression_exhausted → auto-reset destroys healthy session
+- [#176416](https://github.com/NousResearch/hermes-agent/issues/176416) new in scope: Compression role-flip leaves reasoning keys on user carrier -&gt; strict backends 400 ("reasoning is only valid on assistant messages"), turn wedged non-retryable
+- [#176442](https://github.com/NousResearch/hermes-agent/issues/176442) new in scope: [Bug]: 6-9 s pre-turn stall on long-lived chats: reconcile_local_replies scans each compression-lineage segment unindexed
+- [#176501](https://github.com/NousResearch/hermes-agent/issues/176501) new in scope: [Feature]: Cron jobs: option to run without memory / user profile (isolated context)
+- [#175771](https://github.com/NousResearch/hermes-agent/issues/175771) comments 2→3 — **GeOppenheimer**: Additional aggregate data point on the prepared-compaction timing side. I have not reproduced the exact deferral message above, but our measurements suggest the fixed prepare band is often too narrow for the observed summary latency, which 
+- [#175771](https://github.com/NousResearch/hermes-agent/issues/175771) comment created — **GeOppenheimer** Additional aggregate data point on the prepared-compaction timing side. I have not reproduced the exact deferral message above, but our measurements suggest the fixed prepare band is often too narrow for the observed summary latency, which 
 
 ## Rig receipts
 
@@ -15,7 +18,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `92398b51e2e0827d…`
+- Digest sha256: `0085783073d0d4b2…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 

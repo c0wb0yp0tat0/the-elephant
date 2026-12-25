@@ -2,21 +2,45 @@
   "baseline": false,
   "changes": [
     {
-      "number": 176279,
+      "number": 176416,
       "state": "open",
-      "title": "[Bug]: Compression labels an old tool result with the wrong call when a tool_call_id repeats",
+      "title": "Compression role-flip leaves reasoning keys on user carrier -> strict backends 400 (\"reasoning is only valid on assistant messages\"), turn wedged non-retryable",
       "type": "new"
     },
     {
-      "number": 176344,
+      "number": 176442,
       "state": "open",
-      "title": "[Bug]: Transient compression network failure escalates to compression_exhausted \u2192 auto-reset destroys healthy session",
+      "title": "[Bug]: 6-9 s pre-turn stall on long-lived chats: reconcile_local_replies scans each compression-lineage segment unindexed",
       "type": "new"
+    },
+    {
+      "number": 176501,
+      "state": "open",
+      "title": "[Feature]: Cron jobs: option to run without memory / user profile (isolated context)",
+      "type": "new"
+    },
+    {
+      "from": 2,
+      "number": 175771,
+      "preview": "Additional aggregate data point on the prepared-compaction timing side. I have not reproduced the exact deferral message above, but our measurements suggest the fixed prepare band is often too narrow for the observed summary latency, which ",
+      "to": 3,
+      "type": "comments",
+      "user": "GeOppenheimer"
+    },
+    {
+      "action": "created",
+      "event": "comment",
+      "event_id": "24893663613",
+      "number": 175771,
+      "preview": "Additional aggregate data point on the prepared-compaction timing side. I have not reproduced the exact deferral message above, but our measurements suggest the fixed prepare band is often too narrow for the observed summary latency, which ",
+      "title": "[Bug]: prepared-compaction deferral ends a fitting turn as 'compression lock held by another path (holder=unconfirmed)'",
+      "type": "activity",
+      "user": "GeOppenheimer"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-25T16:06:17Z",
-  "item_count": 275,
+  "generated_at": "2026-12-25T21:25:40Z",
+  "item_count": 278,
   "receipts": {
     "proto": {
       "exit": 0,
@@ -31,7 +55,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 207,
-  "sha256": "d40fb620e51c05d66f377c217f97d62cfd4bb96e7d82bb8bbf963a7fb3ef3f31",
+  "search_count": 209,
+  "sha256": "d5feb3587a650cd7c0ca160d1b3f4110350464364b48371a3fc947b6a4682d9c",
   "tracked_count": 10
 }
