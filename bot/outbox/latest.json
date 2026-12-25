@@ -2,77 +2,25 @@
   "baseline": false,
   "changes": [
     {
-      "number": 176191,
+      "number": 176279,
       "state": "open",
-      "title": "Agent finished hundreds of tasks while the one goal the user asked for stayed unmet",
+      "title": "[Bug]: Compression labels an old tool result with the wrong call when a tool_call_id repeats",
       "type": "new"
     },
     {
-      "number": 176243,
+      "number": 176344,
       "state": "open",
-      "title": "[Bug]: Hindsight live reminders appear inside the web_search untrusted result boundary",
+      "title": "[Bug]: Transient compression network failure escalates to compression_exhausted \u2192 auto-reset destroys healthy session",
       "type": "new"
-    },
-    {
-      "number": 176268,
-      "state": "open",
-      "title": "[Bug]: Two /compress in a row send the user's last request to the model twice (`_ensure_compressed_has_user_turn` does not recognise a request that carries the summary)",
-      "type": "new"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24836336471",
-      "number": 176268,
-      "title": "[Bug]: Two /compress in a row send the user's last request to the model twice (`_ensure_compressed_has_user_turn` does not recognise a request that carries the summary)",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24836336636",
-      "number": 176268,
-      "title": "[Bug]: Two /compress in a row send the user's last request to the model twice (`_ensure_compressed_has_user_turn` does not recognise a request that carries the summary)",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24836336773",
-      "number": 176268,
-      "title": "[Bug]: Two /compress in a row send the user's last request to the model twice (`_ensure_compressed_has_user_turn` does not recognise a request that carries the summary)",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "24836336919",
-      "number": 176268,
-      "title": "[Bug]: Two /compress in a row send the user's last request to the model twice (`_ensure_compressed_has_user_turn` does not recognise a request that carries the summary)",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "24837440325",
-      "number": 176268,
-      "preview": "Reproduced on main 643094c0d33a. I ran your repro as a temporary pytest file against the checkout: `BEFORE 1 OUTCOME inserted AFTER 2 ['user', 'assistant', 'tool', 'user', 'assistant', 'tool']`. Your reading of main is still accurate at thi",
-      "title": "[Bug]: Two /compress in a row send the user's last request to the model twice (`_ensure_compressed_has_user_turn` does not recognise a request that carries the summary)",
-      "type": "activity",
-      "user": "tejasghalsasi"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-25T08:37:51Z",
-  "item_count": 273,
+  "generated_at": "2026-12-25T16:06:17Z",
+  "item_count": 275,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.10s"
+      "signal": "33 passed in 0.06s"
     },
     "read-restore": {
       "exit": 0,
@@ -83,7 +31,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 205,
-  "sha256": "de3f9647b2fbb2b13f0ea0cb1c51d973b0c039a9b13cd9577cd596378ba751c2",
+  "search_count": 207,
+  "sha256": "d40fb620e51c05d66f377c217f97d62cfd4bb96e7d82bb8bbf963a7fb3ef3f31",
   "tracked_count": 10
 }

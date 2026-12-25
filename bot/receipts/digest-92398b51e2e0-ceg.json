@@ -1,0 +1,45 @@
+{
+  "protocol": "claim-evidence-graph-1.0",
+  "graph_id": "ceg-16cdbba65a3b513b",
+  "graph_digest": "16cdbba65a3b513bc6c15b3bebe088e3923b77ef6c8ab9a3e538e8e3afaf00b9",
+  "claims": [
+    {
+      "id": "D92398b51e2e0",
+      "text": "Backlog digest 92398b51e2e0 requires human review before any upstream action.",
+      "normalized_text": "Backlog digest 92398b51e2e0 requires human review before any upstream action.",
+      "claim_type": "generic_claim",
+      "claim_digest": "b8c69704fcee43ab47c8d1cc672c6a8f28c15dbf18f774deaa8476c6061f47df",
+      "metadata": {
+        "claim_type": "decision",
+        "status": "supported"
+      }
+    }
+  ],
+  "evidence_anchors": [
+    {
+      "id": "ev-88eb48be5b8461458239",
+      "anchor_type": "evidence_receipt",
+      "locator": "bot/outbox/latest.json",
+      "metadata": {
+        "artifact_id": "digest-92398b51e2e0",
+        "artifact_provenance_tier": "external_unverified",
+        "verification_scope": "external_assertion_unscoped"
+      }
+    }
+  ],
+  "support_edges": [
+    {
+      "evidence_id": "ev-88eb48be5b8461458239",
+      "claim_id": "D92398b51e2e0",
+      "support_status": "supported",
+      "metadata": {
+        "artifact_provenance_tier": "external_unverified",
+        "edge_provenance_tier": "caller_asserted_binding",
+        "bound_at_ingest": false,
+        "verification_scope": "external_assertion_unscoped"
+      }
+    }
+  ],
+  "claim_relations": [],
+  "uncertainties": []
+}
