@@ -1,5 +1,5 @@
 {
-  "digest_sha256": "877ffd494587489d3262d1eefd7e093318d8c702990a5ab853dfdae3b15d5dae",
+  "digest_sha256": "606175b77d2b3a37b298ab480a4eda315d8726ac95bd4f25020a2ee1c257cd20",
   "human_gate": "private issue; no upstream writes",
   "instruments": {
     "proto": {

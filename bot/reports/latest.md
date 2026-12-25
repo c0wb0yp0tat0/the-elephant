@@ -1,11 +1,15 @@
-# Backlog watch — 2026-12-24T21:45:00Z
+# Backlog watch — 2026-12-25T08:37:51Z
 
-**4 change(s)** across 270 tracked items.
+**8 change(s)** across 273 tracked items.
 
-- [#175918](https://github.com/NousResearch/hermes-agent/issues/175918) new in scope: [Bug]: Resumed over-threshold session defers preflight, then overflow recovery is blocked by ineffective compaction and auto-resets
-- [#175972](https://github.com/NousResearch/hermes-agent/issues/175972) new in scope: [Bug]: Idle compaction counts the agent's working time as idle time in gateway chats
-- [#175991](https://github.com/NousResearch/hermes-agent/issues/175991) new in scope: [Bug]: legacy line-final "§" memory files parse as ONE entry — replace/remove can wipe the whole store
-- [#175994](https://github.com/NousResearch/hermes-agent/issues/175994) new in scope: [Bug]: Desktop: five small texts that name something wrong
+- [#176191](https://github.com/NousResearch/hermes-agent/issues/176191) new in scope: Agent finished hundreds of tasks while the one goal the user asked for stayed unmet
+- [#176243](https://github.com/NousResearch/hermes-agent/issues/176243) new in scope: [Bug]: Hindsight live reminders appear inside the web_search untrusted result boundary
+- [#176268](https://github.com/NousResearch/hermes-agent/issues/176268) new in scope: [Bug]: Two /compress in a row send the user's last request to the model twice (`_ensure_compressed_has_user_turn` does not recognise a request that carries the summary)
+- [#176268](https://github.com/NousResearch/hermes-agent/issues/176268) issue labeled — **argus-nous[bot]** 
+- [#176268](https://github.com/NousResearch/hermes-agent/issues/176268) issue labeled — **argus-nous[bot]** 
+- [#176268](https://github.com/NousResearch/hermes-agent/issues/176268) issue labeled — **argus-nous[bot]** 
+- [#176268](https://github.com/NousResearch/hermes-agent/issues/176268) issue labeled — **argus-nous[bot]** 
+- [#176268](https://github.com/NousResearch/hermes-agent/issues/176268) comment created — **tejasghalsasi** Reproduced on main 643094c0d33a. I ran your repro as a temporary pytest file against the checkout: `BEFORE 1 OUTCOME inserted AFTER 2 ['user', 'assistant', 'tool', 'user', 'assistant', 'tool']`. Your reading of main is still accurate at thi
 
 ## Rig receipts
 
@@ -17,7 +21,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `877ffd494587489d…`
+- Digest sha256: `606175b77d2b3a37…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 
