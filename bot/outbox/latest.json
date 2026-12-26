@@ -2,42 +2,31 @@
   "baseline": false,
   "changes": [
     {
-      "number": 176571,
+      "number": 176597,
       "state": "open",
-      "title": "Desktop transcript loses persisted messages after repeated compression \u2014 rows remain `active=0` in state.db and are not restored after a full restart (v1.0.8)",
+      "title": "[Bug]: prepare_ahead \u2014 a background_review fork's compression can't see the main agent's completed prepared summary (state is per-agent; the session-row save fires on release, an hour late here), so the summary is generated twice",
       "type": "new"
     },
     {
-      "from": "open",
-      "number": 175033,
-      "to": "closed",
-      "type": "state"
+      "number": 176634,
+      "state": "open",
+      "title": "Context and skills bloat are invisible: no breakdown in the UI, doctor or CLI",
+      "type": "new"
     },
     {
-      "from": 1,
-      "number": 175033,
-      "preview": "Tracked in #163051 \u00b7 HADESK-1233.",
-      "to": 3,
-      "type": "comments",
-      "user": "teknium1"
-    },
-    {
-      "action": "closed",
-      "event": "issue",
-      "event_id": "24909999818",
-      "number": 175033,
-      "title": "Desktop: reopening a long compacted chat silently drops its oldest messages",
-      "type": "activity",
-      "user": "teknium1"
+      "number": 176701,
+      "state": "open",
+      "title": "[Bug]: /compress shows unchanged message count and a larger request estimate after successful native Codex compaction",
+      "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-26T01:27:48Z",
-  "item_count": 279,
+  "generated_at": "2026-12-26T07:33:50Z",
+  "item_count": 282,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.06s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -48,7 +37,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 209,
-  "sha256": "872672cf31b83cb5bf31ff945e4fa139144415747e5f5b7b47f7896f8991259e",
+  "search_count": 212,
+  "sha256": "730501b43582241732f17edff2efd5063e99baa659822001a1edbba00700dc24",
   "tracked_count": 10
 }
