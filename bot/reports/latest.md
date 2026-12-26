@@ -1,14 +1,14 @@
-# Backlog watch — 2026-12-26T14:34:16Z
+# Backlog watch — 2026-12-26T19:13:10Z
 
-**3 change(s)** across 285 tracked items.
+**3 change(s)** across 288 tracked items.
 
-- [#176778](https://github.com/NousResearch/hermes-agent/issues/176778) new in scope: [Bug]: After a fallback answers a refused turn, the refused content stays in context and the primary refuses every later turn
-- [#176788](https://github.com/NousResearch/hermes-agent/issues/176788) new in scope: [Feature]: Avoid repeating MCP text blocks in structuredContent.text
-- [#176807](https://github.com/NousResearch/hermes-agent/issues/176807) new in scope: [Feature]: Desktop model picker: per-model context-window size choice (e.g. 300K / 600K / 1M)
+- [#176853](https://github.com/NousResearch/hermes-agent/issues/176853) new in scope: [Feature]: Let profiles replace individual prompt rules for memory routing and GPT-Live handoff
+- [#176903](https://github.com/NousResearch/hermes-agent/issues/176903) new in scope: [Bug]: Hosted plugin context engines cannot recover from context overflow after #176896 (AttributeError on CompactionSession.on_overflow)
+- [#176904](https://github.com/NousResearch/hermes-agent/issues/176904) new in scope: [Bug]: Two regressions from #176896: stale overflow clamp outlives a model switch; guard checks force the deferred context-length lookup
 
 ## Rig receipts
 
-- `proto` exit=0 — 33 passed in 0.05s
+- `proto` exit=0 — 33 passed in 0.06s
 - `read-restore` exit=0 — RECEIPT_SHA256: 3ff6aee45b16d45b6d8db1084381c6447f549fd01ab72da11c4aedcb5071fba9
 - `wasi-case-table` exit=0 — RESULT: CASE-TABLE-PASS
 
@@ -16,7 +16,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `ff6602a687a1ed95…`
+- Digest sha256: `a8590f4cde04e872…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 

@@ -2,31 +2,31 @@
   "baseline": false,
   "changes": [
     {
-      "number": 176778,
+      "number": 176853,
       "state": "open",
-      "title": "[Bug]: After a fallback answers a refused turn, the refused content stays in context and the primary refuses every later turn",
+      "title": "[Feature]: Let profiles replace individual prompt rules for memory routing and GPT-Live handoff",
       "type": "new"
     },
     {
-      "number": 176788,
+      "number": 176903,
       "state": "open",
-      "title": "[Feature]: Avoid repeating MCP text blocks in structuredContent.text",
+      "title": "[Bug]: Hosted plugin context engines cannot recover from context overflow after #176896 (AttributeError on CompactionSession.on_overflow)",
       "type": "new"
     },
     {
-      "number": 176807,
+      "number": 176904,
       "state": "open",
-      "title": "[Feature]: Desktop model picker: per-model context-window size choice (e.g. 300K / 600K / 1M)",
+      "title": "[Bug]: Two regressions from #176896: stale overflow clamp outlives a model switch; guard checks force the deferred context-length lookup",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-26T14:34:16Z",
-  "item_count": 285,
+  "generated_at": "2026-12-26T19:13:10Z",
+  "item_count": 288,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.05s"
+      "signal": "33 passed in 0.06s"
     },
     "read-restore": {
       "exit": 0,
@@ -37,7 +37,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 215,
-  "sha256": "4a20015f80942a649c664b655d0662ac09f012e2a2ab7d56a6e76ac78779cd7a",
+  "search_count": 218,
+  "sha256": "45a301bdbdd9ae1dc177bfa9d0643bf752bec6a7e0292cb6663f26a07aa5163c",
   "tracked_count": 10
 }
