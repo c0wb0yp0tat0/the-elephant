@@ -1,12 +1,11 @@
-# Backlog watch — 2026-12-25T21:25:40Z
+# Backlog watch — 2026-12-26T01:27:48Z
 
-**5 change(s)** across 278 tracked items.
+**4 change(s)** across 279 tracked items.
 
-- [#176416](https://github.com/NousResearch/hermes-agent/issues/176416) new in scope: Compression role-flip leaves reasoning keys on user carrier -&gt; strict backends 400 ("reasoning is only valid on assistant messages"), turn wedged non-retryable
-- [#176442](https://github.com/NousResearch/hermes-agent/issues/176442) new in scope: [Bug]: 6-9 s pre-turn stall on long-lived chats: reconcile_local_replies scans each compression-lineage segment unindexed
-- [#176501](https://github.com/NousResearch/hermes-agent/issues/176501) new in scope: [Feature]: Cron jobs: option to run without memory / user profile (isolated context)
-- [#175771](https://github.com/NousResearch/hermes-agent/issues/175771) comments 2→3 — **GeOppenheimer**: Additional aggregate data point on the prepared-compaction timing side. I have not reproduced the exact deferral message above, but our measurements suggest the fixed prepare band is often too narrow for the observed summary latency, which 
-- [#175771](https://github.com/NousResearch/hermes-agent/issues/175771) comment created — **GeOppenheimer** Additional aggregate data point on the prepared-compaction timing side. I have not reproduced the exact deferral message above, but our measurements suggest the fixed prepare band is often too narrow for the observed summary latency, which 
+- [#176571](https://github.com/NousResearch/hermes-agent/issues/176571) new in scope: Desktop transcript loses persisted messages after repeated compression — rows remain `active=0` in state.db and are not restored after a full restart (v1.0.8)
+- [#175033](https://github.com/NousResearch/hermes-agent/issues/175033) state open → closed
+- [#175033](https://github.com/NousResearch/hermes-agent/issues/175033) comments 1→3 — **teknium1**: Tracked in #163051 · HADESK-1233.
+- [#175033](https://github.com/NousResearch/hermes-agent/issues/175033) issue closed — **teknium1** 
 
 ## Rig receipts
 
@@ -18,7 +17,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `0085783073d0d4b2…`
+- Digest sha256: `b087a3bb6cdabf26…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 

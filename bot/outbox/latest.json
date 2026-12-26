@@ -2,45 +2,38 @@
   "baseline": false,
   "changes": [
     {
-      "number": 176416,
+      "number": 176571,
       "state": "open",
-      "title": "Compression role-flip leaves reasoning keys on user carrier -> strict backends 400 (\"reasoning is only valid on assistant messages\"), turn wedged non-retryable",
+      "title": "Desktop transcript loses persisted messages after repeated compression \u2014 rows remain `active=0` in state.db and are not restored after a full restart (v1.0.8)",
       "type": "new"
     },
     {
-      "number": 176442,
-      "state": "open",
-      "title": "[Bug]: 6-9 s pre-turn stall on long-lived chats: reconcile_local_replies scans each compression-lineage segment unindexed",
-      "type": "new"
+      "from": "open",
+      "number": 175033,
+      "to": "closed",
+      "type": "state"
     },
     {
-      "number": 176501,
-      "state": "open",
-      "title": "[Feature]: Cron jobs: option to run without memory / user profile (isolated context)",
-      "type": "new"
-    },
-    {
-      "from": 2,
-      "number": 175771,
-      "preview": "Additional aggregate data point on the prepared-compaction timing side. I have not reproduced the exact deferral message above, but our measurements suggest the fixed prepare band is often too narrow for the observed summary latency, which ",
+      "from": 1,
+      "number": 175033,
+      "preview": "Tracked in #163051 \u00b7 HADESK-1233.",
       "to": 3,
       "type": "comments",
-      "user": "GeOppenheimer"
+      "user": "teknium1"
     },
     {
-      "action": "created",
-      "event": "comment",
-      "event_id": "24893663613",
-      "number": 175771,
-      "preview": "Additional aggregate data point on the prepared-compaction timing side. I have not reproduced the exact deferral message above, but our measurements suggest the fixed prepare band is often too narrow for the observed summary latency, which ",
-      "title": "[Bug]: prepared-compaction deferral ends a fitting turn as 'compression lock held by another path (holder=unconfirmed)'",
+      "action": "closed",
+      "event": "issue",
+      "event_id": "24909999818",
+      "number": 175033,
+      "title": "Desktop: reopening a long compacted chat silently drops its oldest messages",
       "type": "activity",
-      "user": "GeOppenheimer"
+      "user": "teknium1"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-25T21:25:40Z",
-  "item_count": 278,
+  "generated_at": "2026-12-26T01:27:48Z",
+  "item_count": 279,
   "receipts": {
     "proto": {
       "exit": 0,
@@ -56,6 +49,6 @@
     }
   },
   "search_count": 209,
-  "sha256": "d5feb3587a650cd7c0ca160d1b3f4110350464364b48371a3fc947b6a4682d9c",
+  "sha256": "872672cf31b83cb5bf31ff945e4fa139144415747e5f5b7b47f7896f8991259e",
   "tracked_count": 10
 }
