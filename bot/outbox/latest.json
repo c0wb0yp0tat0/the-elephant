@@ -2,31 +2,31 @@
   "baseline": false,
   "changes": [
     {
-      "number": 176853,
-      "state": "open",
-      "title": "[Feature]: Let profiles replace individual prompt rules for memory routing and GPT-Live handoff",
-      "type": "new"
+      "from": 1,
+      "number": 174746,
+      "preview": "One more case for item 1 after #174912: a `turn.before_start` subscriber that only observes can stop a turn with a **single history entry**. It doesn\u2019t take a long chat or deep nesting.\n\nI reproduced this on clean v1.1.0 and v1.1.1 with bot",
+      "to": 2,
+      "type": "comments",
+      "user": "tozes"
     },
     {
-      "number": 176903,
-      "state": "open",
-      "title": "[Bug]: Hosted plugin context engines cannot recover from context overflow after #176896 (AttributeError on CompactionSession.on_overflow)",
-      "type": "new"
-    },
-    {
-      "number": 176904,
-      "state": "open",
-      "title": "[Bug]: Two regressions from #176896: stale overflow clamp outlives a model switch; guard checks force the deferred context-length lookup",
-      "type": "new"
+      "action": "created",
+      "event": "comment",
+      "event_id": "24996049852",
+      "number": 174746,
+      "preview": "One more case for item 1 after #174912: a `turn.before_start` subscriber that only observes can stop a turn with a **single history entry**. It doesn\u2019t take a long chat or deep nesting.\n\nI reproduced this on clean v1.1.0 and v1.1.1 with bot",
+      "title": "[Bug]: Plugin SDK follow-up to #173060: 10 bugs reproduced on main, with patches and tests",
+      "type": "activity",
+      "user": "tozes"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-26T19:13:10Z",
+  "generated_at": "2026-12-26T22:55:10Z",
   "item_count": 288,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.06s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -37,7 +37,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 218,
-  "sha256": "45a301bdbdd9ae1dc177bfa9d0643bf752bec6a7e0292cb6663f26a07aa5163c",
+  "search_count": 217,
+  "sha256": "43e6404a7e198273ebe1b69d167e70f825a06f350664114dbd7db9cc334b62d1",
   "tracked_count": 10
 }
