@@ -2,39 +2,108 @@
   "baseline": false,
   "changes": [
     {
-      "number": 177073,
+      "number": 177231,
       "state": "open",
-      "title": "[Bug]: _looks_like_stream_drop matches bare 'sse' inside 'processed', misclassifying compression_deferred as stream_drop",
+      "title": "[Bug][Mobile iOS]: \"Ask Hermes\" App Intent ignores \"Remember context\" \u2014 every run resumes the same chat, hidden from all lists",
       "type": "new"
     },
     {
-      "number": 177091,
+      "number": 177284,
       "state": "open",
-      "title": "[feature] fact_store: provenance-ranked replace-gate (memory-poisoning defense)",
+      "title": "[Bug]: Model switch skips the preflight compression warning for short histories with large tool results",
       "type": "new"
     },
     {
-      "number": 177109,
+      "number": 177365,
       "state": "open",
-      "title": "[Bug]: Compaction recovery pointers name `session_search` even when the session cannot call it",
+      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
       "type": "new"
     },
     {
-      "number": 177119,
-      "state": "open",
-      "title": "compaction: unbounded archive_list_for_summary bloats committed summaries to 40-75KB in tool-heavy sessions",
-      "type": "new"
+      "action": "opened",
+      "event": "issue",
+      "event_id": "25066237091",
+      "number": 177365,
+      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "type": "activity",
+      "user": "jbowie1836"
     },
     {
-      "number": 177172,
-      "state": "open",
-      "title": "[Bug]: background_review.extra_tools admits memory-provider tools, but the review fork can't execute them (Unknown tool)",
-      "type": "new"
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "25066237348",
+      "number": 177365,
+      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "type": "activity",
+      "user": "jbowie1836"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "25066417850",
+      "number": 177365,
+      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "25066418012",
+      "number": 177365,
+      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "25066418180",
+      "number": 177365,
+      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "25066418339",
+      "number": 177365,
+      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "25066418510",
+      "number": 177365,
+      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "25066418656",
+      "number": 177365,
+      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "type": "activity",
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "unlabeled",
+      "event": "issue",
+      "event_id": "25066419777",
+      "number": 177365,
+      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "type": "activity",
+      "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-27T09:06:57Z",
-  "item_count": 293,
+  "generated_at": "2026-12-27T16:26:47Z",
+  "item_count": 296,
   "receipts": {
     "proto": {
       "exit": 0,
@@ -49,7 +118,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 222,
-  "sha256": "acae3d6a240055de632f05f802986870cfce497ef23189f7d321c94548a33ab1",
+  "search_count": 225,
+  "sha256": "1840345a81ecb5f8cb866bde0ce53a2a5c81eb324619be73a5adb2aba0e25aec",
   "tracked_count": 10
 }

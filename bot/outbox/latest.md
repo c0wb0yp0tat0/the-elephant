@@ -1,12 +1,19 @@
-# Backlog watch — 2026-12-27T09:06:57Z
+# Backlog watch — 2026-12-27T16:26:47Z
 
-**5 change(s)** across 293 tracked items.
+**12 change(s)** across 296 tracked items.
 
-- [#177073](https://github.com/NousResearch/hermes-agent/issues/177073) new in scope: [Bug]: _looks_like_stream_drop matches bare 'sse' inside 'processed', misclassifying compression_deferred as stream_drop
-- [#177091](https://github.com/NousResearch/hermes-agent/issues/177091) new in scope: [feature] fact_store: provenance-ranked replace-gate (memory-poisoning defense)
-- [#177109](https://github.com/NousResearch/hermes-agent/issues/177109) new in scope: [Bug]: Compaction recovery pointers name `session_search` even when the session cannot call it
-- [#177119](https://github.com/NousResearch/hermes-agent/issues/177119) new in scope: compaction: unbounded archive_list_for_summary bloats committed summaries to 40-75KB in tool-heavy sessions
-- [#177172](https://github.com/NousResearch/hermes-agent/issues/177172) new in scope: [Bug]: background_review.extra_tools admits memory-provider tools, but the review fork can't execute them (Unknown tool)
+- [#177231](https://github.com/NousResearch/hermes-agent/issues/177231) new in scope: [Bug][Mobile iOS]: "Ask Hermes" App Intent ignores "Remember context" — every run resumes the same chat, hidden from all lists
+- [#177284](https://github.com/NousResearch/hermes-agent/issues/177284) new in scope: [Bug]: Model switch skips the preflight compression warning for short histories with large tool results
+- [#177365](https://github.com/NousResearch/hermes-agent/issues/177365) new in scope: [Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window
+- [#177365](https://github.com/NousResearch/hermes-agent/issues/177365) issue opened — **jbowie1836** 
+- [#177365](https://github.com/NousResearch/hermes-agent/issues/177365) issue labeled — **jbowie1836** 
+- [#177365](https://github.com/NousResearch/hermes-agent/issues/177365) issue labeled — **argus-nous[bot]** 
+- [#177365](https://github.com/NousResearch/hermes-agent/issues/177365) issue labeled — **argus-nous[bot]** 
+- [#177365](https://github.com/NousResearch/hermes-agent/issues/177365) issue labeled — **argus-nous[bot]** 
+- [#177365](https://github.com/NousResearch/hermes-agent/issues/177365) issue labeled — **argus-nous[bot]** 
+- [#177365](https://github.com/NousResearch/hermes-agent/issues/177365) issue labeled — **argus-nous[bot]** 
+- [#177365](https://github.com/NousResearch/hermes-agent/issues/177365) issue labeled — **argus-nous[bot]** 
+- [#177365](https://github.com/NousResearch/hermes-agent/issues/177365) issue unlabeled — **argus-nous[bot]** 
 
 ## Rig receipts
 
@@ -18,7 +25,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `4d5c6987f61a5a2b…`
+- Digest sha256: `c577da6bd68a1e18…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 
