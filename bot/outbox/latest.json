@@ -2,112 +2,111 @@
   "baseline": false,
   "changes": [
     {
-      "number": 177231,
+      "number": 177374,
       "state": "open",
-      "title": "[Bug][Mobile iOS]: \"Ask Hermes\" App Intent ignores \"Remember context\" \u2014 every run resumes the same chat, hidden from all lists",
+      "title": "[Bug]: ContextCompressor lacks cache-safe stale tool-result clearing before full 500K-token compaction on glm-5.4",
       "type": "new"
     },
     {
-      "number": 177284,
+      "number": 177442,
       "state": "open",
-      "title": "[Bug]: Model switch skips the preflight compression warning for short histories with large tool results",
+      "title": "[Desktop] Library indexes paths and links quoted in context-compaction summaries as artifacts",
       "type": "new"
     },
     {
-      "number": 177365,
+      "number": 177475,
       "state": "open",
-      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "title": "fix(agent): clamp max_tokens to context_length \u2212 prompt when a proxy injects the output reservation (400 \"request exceeds the context window\")",
       "type": "new"
     },
     {
-      "action": "opened",
-      "event": "issue",
-      "event_id": "25066237091",
-      "number": 177365,
-      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "number": 177481,
+      "state": "open",
+      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
+      "type": "new"
+    },
+    {
+      "from": 0,
+      "number": 175918,
+      "preview": "Repro data from a fresh occurrence on 2026-12-27 (Hermes v1.0.6, HEAD `4f198968`, 2026-12-24). Same terminal state as the report \u2014 overflow \u2192 recovery fails \u2192 auto-reset \u2014 but the intermediate mechanism is **not** the resume/breaker path tr",
+      "to": 2,
+      "type": "comments",
+      "user": "rodolphebertrand"
+    },
+    {
+      "action": "created",
+      "event": "comment",
+      "event_id": "25085948942",
+      "number": 175918,
+      "preview": "Repro data from a fresh occurrence on 2026-12-27 (Hermes v1.0.6, HEAD `4f198968`, 2026-12-24). Same terminal state as the report \u2014 overflow \u2192 recovery fails \u2192 auto-reset \u2014 but the intermediate mechanism is **not** the resume/breaker path tr",
+      "title": "[Bug]: Resumed over-threshold session defers preflight, then overflow recovery is blocked by ineffective compaction and auto-resets",
       "type": "activity",
-      "user": "jbowie1836"
+      "user": "rodolphebertrand"
+    },
+    {
+      "action": "created",
+      "event": "comment",
+      "event_id": "25086028758",
+      "number": 177475,
+      "preview": "I tested the retry end to end with `hermes chat --oneshot` and a local streaming HTTP fixture that applies 32768 only when the client omits `max_tokens`. The fixture replays the reported 400, so this checks what Hermes actually sends withou",
+      "title": "fix(agent): clamp max_tokens to context_length \u2212 prompt when a proxy injects the output reservation (400 \"request exceeds the context window\")",
+      "type": "activity",
+      "user": "YichengQiao"
     },
     {
       "action": "labeled",
       "event": "issue",
-      "event_id": "25066237348",
-      "number": 177365,
-      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
-      "type": "activity",
-      "user": "jbowie1836"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "25066417850",
-      "number": 177365,
-      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "25066418012",
-      "number": 177365,
-      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "25066418180",
-      "number": 177365,
-      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "event_id": "25085671377",
+      "number": 177481,
+      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
       "type": "activity",
       "user": "argus-nous[bot]"
     },
     {
       "action": "labeled",
       "event": "issue",
-      "event_id": "25066418339",
-      "number": 177365,
-      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "event_id": "25085671555",
+      "number": 177481,
+      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
       "type": "activity",
       "user": "argus-nous[bot]"
     },
     {
       "action": "labeled",
       "event": "issue",
-      "event_id": "25066418510",
-      "number": 177365,
-      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "25066418656",
-      "number": 177365,
-      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "event_id": "25085671736",
+      "number": 177481,
+      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
       "type": "activity",
       "user": "argus-nous[bot]"
     },
     {
       "action": "unlabeled",
       "event": "issue",
-      "event_id": "25066419777",
-      "number": 177365,
-      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
+      "event_id": "25085672683",
+      "number": 177481,
+      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
       "type": "activity",
       "user": "argus-nous[bot]"
+    },
+    {
+      "action": "created",
+      "event": "comment",
+      "event_id": "25086317379",
+      "number": 177481,
+      "preview": "I could reproduce the setup on current main (`3a5432c7`), but the publish now succeeds. #174158 replaced `_migrate_worker_automation` with [a migration that checks both sides of the rotation](https://github.com/NousResearch/hermes-agent/blo",
+      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
+      "type": "activity",
+      "user": "YichengQiao"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-27T16:26:47Z",
-  "item_count": 296,
+  "generated_at": "2026-12-27T20:51:55Z",
+  "item_count": 300,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.06s"
+      "signal": "33 passed in 0.07s"
     },
     "read-restore": {
       "exit": 0,
@@ -119,6 +118,6 @@
     }
   },
   "search_count": 225,
-  "sha256": "1840345a81ecb5f8cb866bde0ce53a2a5c81eb324619be73a5adb2aba0e25aec",
+  "sha256": "d66f5c5daef7b1fd6f725e88dc7011cc1e5d83c48fa17e013d2d362bced6f290",
   "tracked_count": 10
 }
