@@ -2,31 +2,43 @@
   "baseline": false,
   "changes": [
     {
-      "from": 1,
-      "number": 174746,
-      "preview": "One more case for item 1 after #174912: a `turn.before_start` subscriber that only observes can stop a turn with a **single history entry**. It doesn\u2019t take a long chat or deep nesting.\n\nI reproduced this on clean v1.1.0 and v1.1.1 with bot",
-      "to": 2,
-      "type": "comments",
-      "user": "tozes"
+      "number": 177073,
+      "state": "open",
+      "title": "[Bug]: _looks_like_stream_drop matches bare 'sse' inside 'processed', misclassifying compression_deferred as stream_drop",
+      "type": "new"
     },
     {
-      "action": "created",
-      "event": "comment",
-      "event_id": "24996049852",
-      "number": 174746,
-      "preview": "One more case for item 1 after #174912: a `turn.before_start` subscriber that only observes can stop a turn with a **single history entry**. It doesn\u2019t take a long chat or deep nesting.\n\nI reproduced this on clean v1.1.0 and v1.1.1 with bot",
-      "title": "[Bug]: Plugin SDK follow-up to #173060: 10 bugs reproduced on main, with patches and tests",
-      "type": "activity",
-      "user": "tozes"
+      "number": 177091,
+      "state": "open",
+      "title": "[feature] fact_store: provenance-ranked replace-gate (memory-poisoning defense)",
+      "type": "new"
+    },
+    {
+      "number": 177109,
+      "state": "open",
+      "title": "[Bug]: Compaction recovery pointers name `session_search` even when the session cannot call it",
+      "type": "new"
+    },
+    {
+      "number": 177119,
+      "state": "open",
+      "title": "compaction: unbounded archive_list_for_summary bloats committed summaries to 40-75KB in tool-heavy sessions",
+      "type": "new"
+    },
+    {
+      "number": 177172,
+      "state": "open",
+      "title": "[Bug]: background_review.extra_tools admits memory-provider tools, but the review fork can't execute them (Unknown tool)",
+      "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-26T22:55:10Z",
-  "item_count": 288,
+  "generated_at": "2026-12-27T09:06:57Z",
+  "item_count": 293,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.10s"
+      "signal": "33 passed in 0.06s"
     },
     "read-restore": {
       "exit": 0,
@@ -37,7 +49,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 217,
-  "sha256": "43e6404a7e198273ebe1b69d167e70f825a06f350664114dbd7db9cc334b62d1",
+  "search_count": 222,
+  "sha256": "acae3d6a240055de632f05f802986870cfce497ef23189f7d321c94548a33ab1",
   "tracked_count": 10
 }
