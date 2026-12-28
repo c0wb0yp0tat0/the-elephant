@@ -2,159 +2,79 @@
   "baseline": false,
   "changes": [
     {
-      "number": 177499,
+      "number": 177591,
       "state": "open",
-      "title": "Desktop: benign compression deferral is shown as a \"reply was cut off / connection dropped\" error",
+      "title": "[Bug]: AttributeError on first model request \u2014 summary_target_ratio attribute missing from CompressionSettings",
       "type": "new"
     },
     {
-      "from": [
-        "P2",
-        "area/compression",
-        "area/sessions",
-        "comp/agent",
-        "comp/desktop",
-        "desktop/chat",
-        "type/bug"
-      ],
-      "number": 176571,
-      "to": [
-        "P2",
-        "area/compression",
-        "area/sessions",
-        "comp/agent",
-        "comp/cli",
-        "comp/desktop",
-        "desktop/chat",
-        "type/bug"
-      ],
-      "type": "labels"
+      "number": 177870,
+      "state": "open",
+      "title": "[Bug]: Native checkpoint pruning drops an oversized local summary whole (>32k tokens), leaving a stale first user message as the only plaintext anchor",
+      "type": "new"
     },
     {
-      "from": 3,
-      "number": 176571,
-      "preview": "Tracked in #163051 (Desktop redesign tracker).",
-      "to": 4,
-      "type": "comments",
-      "user": "teknium1"
+      "action": "opened",
+      "event": "issue",
+      "event_id": "25131728216",
+      "number": 177870,
+      "title": "[Bug]: Native checkpoint pruning drops an oversized local summary whole (>32k tokens), leaving a stale first user message as the only plaintext anchor",
+      "type": "activity",
+      "user": "HanenVit"
     },
     {
       "action": "labeled",
       "event": "issue",
-      "event_id": "25100518427",
-      "number": 176571,
-      "title": "Desktop transcript loses persisted messages after repeated compression \u2014 rows remain `active=0` in state.db and are not restored after a full restart (v1.0.8)",
+      "event_id": "25131835739",
+      "number": 177870,
+      "title": "[Bug]: Native checkpoint pruning drops an oversized local summary whole (>32k tokens), leaving a stale first user message as the only plaintext anchor",
       "type": "activity",
       "user": "argus-nous[bot]"
-    },
-    {
-      "from": 0,
-      "number": 176807,
-      "preview": "Tracked in #163051 (related requests).",
-      "to": 1,
-      "type": "comments",
-      "user": "teknium1"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "25100420711",
-      "number": 176807,
-      "preview": "Tracked in #163051 (related requests).",
-      "title": "[Feature]: Desktop model picker: per-model context-window size choice (e.g. 300K / 600K / 1M)",
-      "type": "activity",
-      "user": "teknium1"
-    },
-    {
-      "from": 0,
-      "number": 177365,
-      "preview": "Tracked in #163051 (related items, not a redesign regression).",
-      "to": 2,
-      "type": "comments",
-      "user": "teknium1"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "25100527720",
-      "number": 177365,
-      "preview": "Tracked in #163051 (related items, not a redesign regression).",
-      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
-      "type": "activity",
-      "user": "teknium1"
-    },
-    {
-      "from": [
-        "P3",
-        "area/compression",
-        "comp/desktop",
-        "desktop/files",
-        "type/bug"
-      ],
-      "number": 177442,
-      "to": [
-        "P2",
-        "area/compression",
-        "comp/desktop",
-        "desktop/files",
-        "type/bug"
-      ],
-      "type": "labels"
-    },
-    {
-      "from": 0,
-      "number": 177442,
-      "preview": "Tracked in #163051 (Desktop redesign tracker).",
-      "to": 1,
-      "type": "comments",
-      "user": "teknium1"
-    },
-    {
-      "action": "created",
-      "event": "comment",
-      "event_id": "25100403785",
-      "number": 177442,
-      "preview": "Tracked in #163051 (Desktop redesign tracker).",
-      "title": "[Desktop] Library indexes paths and links quoted in context-compaction summaries as artifacts",
-      "type": "activity",
-      "user": "teknium1"
     },
     {
       "action": "labeled",
       "event": "issue",
-      "event_id": "25100831143",
-      "number": 177442,
-      "title": "[Desktop] Library indexes paths and links quoted in context-compaction summaries as artifacts",
+      "event_id": "25131835940",
+      "number": 177870,
+      "title": "[Bug]: Native checkpoint pruning drops an oversized local summary whole (>32k tokens), leaving a stale first user message as the only plaintext anchor",
       "type": "activity",
       "user": "argus-nous[bot]"
     },
     {
-      "action": "unlabeled",
+      "action": "labeled",
       "event": "issue",
-      "event_id": "25100832390",
-      "number": 177442,
-      "title": "[Desktop] Library indexes paths and links quoted in context-compaction summaries as artifacts",
+      "event_id": "25131836127",
+      "number": 177870,
+      "title": "[Bug]: Native checkpoint pruning drops an oversized local summary whole (>32k tokens), leaving a stale first user message as the only plaintext anchor",
       "type": "activity",
       "user": "argus-nous[bot]"
     },
     {
-      "action": "created",
-      "event": "comment",
-      "event_id": "25100412736",
-      "number": 177499,
-      "preview": "Tracked in #163051 (Desktop redesign tracker).",
-      "title": "Desktop: benign compression deferral is shown as a \"reply was cut off / connection dropped\" error",
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "25131836296",
+      "number": 177870,
+      "title": "[Bug]: Native checkpoint pruning drops an oversized local summary whole (>32k tokens), leaving a stale first user message as the only plaintext anchor",
       "type": "activity",
-      "user": "teknium1"
+      "user": "argus-nous[bot]"
+    },
+    {
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "25131836627",
+      "number": 177870,
+      "title": "[Bug]: Native checkpoint pruning drops an oversized local summary whole (>32k tokens), leaving a stale first user message as the only plaintext anchor",
+      "type": "activity",
+      "user": "argus-nous[bot]"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-28T00:26:09Z",
-  "item_count": 301,
+  "generated_at": "2026-12-28T07:08:02Z",
+  "item_count": 303,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.10s"
+      "signal": "33 passed in 0.13s"
     },
     "read-restore": {
       "exit": 0,
@@ -165,7 +85,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 225,
-  "sha256": "aa8f85a4ee0c1202a133f2d787a2de20bbc9010730ab4f742bcb452bca055d13",
+  "search_count": 222,
+  "sha256": "71fd9c55b39d807c7cd5cc3a1e00c91be2b06cc14c7bafe7029be218080a0e90",
   "tracked_count": 10
 }
