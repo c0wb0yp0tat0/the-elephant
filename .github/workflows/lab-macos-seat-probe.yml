@@ -1,0 +1,51 @@
+name: lab-macos-seat-probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  seat:
+    name: seat / ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-14]
+    steps:
+      - name: seat provenance
+        run: |
+          echo "RUNNER_OS=$RUNNER_OS ARCH=$RUNNER_ARCH RUNNER=${{ matrix.runner }}"
+          uname -a
+          sw_vers || true
+          python3 -V || true
+          node -v || true
+          echo "CPUS=$(sysctl -n hw.ncpu 2>/dev/null || echo na)"
+      - name: fetch the enforcement-evidence kit
+        run: |
+          set -e
+          for u in https://github.com/c0wb0yp0tat0/enforcement-evidence/archive/refs/heads/main.tar.gz https://github.com/c0wb0yp0tat0/enforcement-evidence/archive/refs/heads/master.tar.gz; do
+            if curl -sfL -o kit.tgz "$u"; then echo "FETCHED $u"; break; fi
+          done
+          mkdir -p kit && tar xzf kit.tgz -C kit --strip-components=1 && echo '--- kit tree ---' && find kit -maxdepth 3 -name '*.py' -o -maxdepth 3 -name '*.wasm' | head -30
+      - name: wasi case table
+        run: |
+          set +e
+          X=$(find kit -name 'xcheck.py' | head -1)
+          echo "XCHECK=$X"
+          M=$(find kit -name 'scorer.wasm' | head -1)
+          echo "MODULE=$M"
+          if [ -n "$M" ]; then echo "MODULE_SHA256=$(shasum -a 256 "$M" | cut -c1-12)"; fi
+          if [ -n "$X" ]; then
+            WASMEDGE=$(command -v wasmedge || echo ''); echo "WASMEDGE=$WASMEDGE"
+            python3 "$X" --cases; echo "CASE_TABLE_RC=$?"
+          else
+            echo 'XCHECK_NOT_FOUND'
+          fi
+      - name: python fallback instrument (khz-independent)
+        run: |
+          set +e
+          python3 - <<'PY'
+          import hashlib, json, platform, sys
+          print(json.dumps({"python": sys.version.split()[0], "machine": platform.machine(), "system": platform.system(), "sha": hashlib.sha256(b"seat-probe").hexdigest()[:12]}, sort_keys=True))
+          PY
