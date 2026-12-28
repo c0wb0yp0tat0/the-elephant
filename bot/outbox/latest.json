@@ -2,111 +2,159 @@
   "baseline": false,
   "changes": [
     {
-      "number": 177374,
+      "number": 177499,
       "state": "open",
-      "title": "[Bug]: ContextCompressor lacks cache-safe stale tool-result clearing before full 500K-token compaction on glm-5.4",
+      "title": "Desktop: benign compression deferral is shown as a \"reply was cut off / connection dropped\" error",
       "type": "new"
     },
     {
-      "number": 177442,
-      "state": "open",
-      "title": "[Desktop] Library indexes paths and links quoted in context-compaction summaries as artifacts",
-      "type": "new"
+      "from": [
+        "P2",
+        "area/compression",
+        "area/sessions",
+        "comp/agent",
+        "comp/desktop",
+        "desktop/chat",
+        "type/bug"
+      ],
+      "number": 176571,
+      "to": [
+        "P2",
+        "area/compression",
+        "area/sessions",
+        "comp/agent",
+        "comp/cli",
+        "comp/desktop",
+        "desktop/chat",
+        "type/bug"
+      ],
+      "type": "labels"
     },
     {
-      "number": 177475,
-      "state": "open",
-      "title": "fix(agent): clamp max_tokens to context_length \u2212 prompt when a proxy injects the output reservation (400 \"request exceeds the context window\")",
-      "type": "new"
+      "from": 3,
+      "number": 176571,
+      "preview": "Tracked in #163051 (Desktop redesign tracker).",
+      "to": 4,
+      "type": "comments",
+      "user": "teknium1"
     },
     {
-      "number": 177481,
-      "state": "open",
-      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
-      "type": "new"
+      "action": "labeled",
+      "event": "issue",
+      "event_id": "25100518427",
+      "number": 176571,
+      "title": "Desktop transcript loses persisted messages after repeated compression \u2014 rows remain `active=0` in state.db and are not restored after a full restart (v1.0.8)",
+      "type": "activity",
+      "user": "argus-nous[bot]"
     },
     {
       "from": 0,
-      "number": 175918,
-      "preview": "Repro data from a fresh occurrence on 2026-12-27 (Hermes v1.0.6, HEAD `4f198968`, 2026-12-24). Same terminal state as the report \u2014 overflow \u2192 recovery fails \u2192 auto-reset \u2014 but the intermediate mechanism is **not** the resume/breaker path tr",
+      "number": 176807,
+      "preview": "Tracked in #163051 (related requests).",
+      "to": 1,
+      "type": "comments",
+      "user": "teknium1"
+    },
+    {
+      "action": "created",
+      "event": "comment",
+      "event_id": "25100420711",
+      "number": 176807,
+      "preview": "Tracked in #163051 (related requests).",
+      "title": "[Feature]: Desktop model picker: per-model context-window size choice (e.g. 300K / 600K / 1M)",
+      "type": "activity",
+      "user": "teknium1"
+    },
+    {
+      "from": 0,
+      "number": 177365,
+      "preview": "Tracked in #163051 (related items, not a redesign regression).",
       "to": 2,
       "type": "comments",
-      "user": "rodolphebertrand"
+      "user": "teknium1"
     },
     {
       "action": "created",
       "event": "comment",
-      "event_id": "25085948942",
-      "number": 175918,
-      "preview": "Repro data from a fresh occurrence on 2026-12-27 (Hermes v1.0.6, HEAD `4f198968`, 2026-12-24). Same terminal state as the report \u2014 overflow \u2192 recovery fails \u2192 auto-reset \u2014 but the intermediate mechanism is **not** the resume/breaker path tr",
-      "title": "[Bug]: Resumed over-threshold session defers preflight, then overflow recovery is blocked by ineffective compaction and auto-resets",
+      "event_id": "25100527720",
+      "number": 177365,
+      "preview": "Tracked in #163051 (related items, not a redesign regression).",
+      "title": "[Bug]: Bedrock static context table maps zai.glm-5.4 (1M window) to zai.glm-5's 200K window",
       "type": "activity",
-      "user": "rodolphebertrand"
+      "user": "teknium1"
+    },
+    {
+      "from": [
+        "P3",
+        "area/compression",
+        "comp/desktop",
+        "desktop/files",
+        "type/bug"
+      ],
+      "number": 177442,
+      "to": [
+        "P2",
+        "area/compression",
+        "comp/desktop",
+        "desktop/files",
+        "type/bug"
+      ],
+      "type": "labels"
+    },
+    {
+      "from": 0,
+      "number": 177442,
+      "preview": "Tracked in #163051 (Desktop redesign tracker).",
+      "to": 1,
+      "type": "comments",
+      "user": "teknium1"
     },
     {
       "action": "created",
       "event": "comment",
-      "event_id": "25086028758",
-      "number": 177475,
-      "preview": "I tested the retry end to end with `hermes chat --oneshot` and a local streaming HTTP fixture that applies 32768 only when the client omits `max_tokens`. The fixture replays the reported 400, so this checks what Hermes actually sends withou",
-      "title": "fix(agent): clamp max_tokens to context_length \u2212 prompt when a proxy injects the output reservation (400 \"request exceeds the context window\")",
+      "event_id": "25100403785",
+      "number": 177442,
+      "preview": "Tracked in #163051 (Desktop redesign tracker).",
+      "title": "[Desktop] Library indexes paths and links quoted in context-compaction summaries as artifacts",
       "type": "activity",
-      "user": "YichengQiao"
+      "user": "teknium1"
     },
     {
       "action": "labeled",
       "event": "issue",
-      "event_id": "25085671377",
-      "number": 177481,
-      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "25085671555",
-      "number": 177481,
-      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
-      "type": "activity",
-      "user": "argus-nous[bot]"
-    },
-    {
-      "action": "labeled",
-      "event": "issue",
-      "event_id": "25085671736",
-      "number": 177481,
-      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
+      "event_id": "25100831143",
+      "number": 177442,
+      "title": "[Desktop] Library indexes paths and links quoted in context-compaction summaries as artifacts",
       "type": "activity",
       "user": "argus-nous[bot]"
     },
     {
       "action": "unlabeled",
       "event": "issue",
-      "event_id": "25085672683",
-      "number": 177481,
-      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
+      "event_id": "25100832390",
+      "number": 177442,
+      "title": "[Desktop] Library indexes paths and links quoted in context-compaction summaries as artifacts",
       "type": "activity",
       "user": "argus-nous[bot]"
     },
     {
       "action": "created",
       "event": "comment",
-      "event_id": "25086317379",
-      "number": 177481,
-      "preview": "I could reproduce the setup on current main (`3a5432c7`), but the publish now succeeds. #174158 replaced `_migrate_worker_automation` with [a migration that checks both sides of the rotation](https://github.com/NousResearch/hermes-agent/blo",
-      "title": "[Bug]: a corrupt goal/loop/heartbeat state row leaks JSONDecodeError from worker compression publish instead of refusing cleanly",
+      "event_id": "25100412736",
+      "number": 177499,
+      "preview": "Tracked in #163051 (Desktop redesign tracker).",
+      "title": "Desktop: benign compression deferral is shown as a \"reply was cut off / connection dropped\" error",
       "type": "activity",
-      "user": "YichengQiao"
+      "user": "teknium1"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-27T20:51:55Z",
-  "item_count": 300,
+  "generated_at": "2026-12-28T00:26:09Z",
+  "item_count": 301,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -118,6 +166,6 @@
     }
   },
   "search_count": 225,
-  "sha256": "d66f5c5daef7b1fd6f725e88dc7011cc1e5d83c48fa17e013d2d362bced6f290",
+  "sha256": "aa8f85a4ee0c1202a133f2d787a2de20bbc9010730ab4f742bcb452bca055d13",
   "tracked_count": 10
 }
