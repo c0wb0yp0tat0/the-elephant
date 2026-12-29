@@ -32,11 +32,11 @@ def main() -> int:
     ark = shlex.split(os.environ.get("ARK", shutil.which("academic-research-kernel") or "academic-research-kernel"))
     db = str(Path(__file__).resolve().parent / "ledger.db")
 
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from ark_compat import call_ledger, _exists
     def run(*args: str) -> str:
-        out = subprocess.run([*ark, "ledger", "--db", db, *args], capture_output=True, text=True, timeout=180)
-        if out.returncode != 0:
-            raise RuntimeError(out.stderr.strip() or out.stdout.strip())
-        return out.stdout
+        return call_ledger("--db", db, *args)
 
     run("--action", "register-artifact", "--artifact-id", f"digest-{short}",
         "--artifact-kind", "computation_artifact", "--locator", digest_relative,
@@ -47,7 +47,8 @@ def main() -> int:
             "backend": "sha256sum",
             "inputs": {"changes": len(digest.get("changes", [])), "items": digest.get("item_count", 0)},
         }))
-    run("--action", "add-claim", "--claim-id", f"D{short}", "--claim-type", "decision",
+    if not _exists(f"D{short}", db):
+        run("--action", "add-claim", "--claim-id", f"D{short}", "--claim-type", "decision",
         "--locator", digest_relative, "--stance", "supports",
         "--text", f"Backlog digest {short} requires human review before any upstream action.",
         "--artifact-id", f"digest-{short}")
