@@ -2,37 +2,31 @@
   "baseline": false,
   "changes": [
     {
-      "number": 178589,
+      "number": 179043,
       "state": "open",
-      "title": "[Bug]: list_recent_sessions_bounded aborts with CorruptStoreError malformed JSON when a session's model_config is corrupt",
+      "title": "[Bug]: auxiliary.compression.timeout >= 600 clamps host idle timeout to ceiling, ignoring no_progress_timeout on local servers and starving fallback_chain",
       "type": "new"
     },
     {
-      "number": 178708,
+      "number": 179190,
       "state": "open",
-      "title": "[Feature]: Compact accessibility snapshot with a diff for browser_exec",
+      "title": "Kanban workers hard-fail at finalize on long runs: prepare-ahead compaction races the lock and the soft compression_deferred defer is booked as a crash (exit 1, \"owner admission settled failed\")",
       "type": "new"
     },
     {
-      "number": 178759,
+      "number": 179232,
       "state": "open",
-      "title": "[Bug] Oversized @file reference survives compaction in the protected tail and blocks the turn (\"compression made insufficient progress\")",
-      "type": "new"
-    },
-    {
-      "number": 178889,
-      "state": "open",
-      "title": "[Bug]: cache-expiry compaction still builds the profile scope (.env read) on the gateway event loop; watchdog exit 75",
+      "title": "[Bug]: CJK reasoning_content undercounted ~3x in tail budget -> blocked:ineffective overflow & non-functional Desktop Compress button after auto-reset",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-29T08:57:30Z",
-  "item_count": 326,
+  "generated_at": "2026-12-29T16:55:00Z",
+  "item_count": 329,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.08s"
     },
     "read-restore": {
       "exit": 0,
@@ -43,7 +37,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 230,
-  "sha256": "d8bfc73bf76507aa15611dbd796c82e14156954061638cd62f97019725ca937b",
+  "search_count": 229,
+  "sha256": "2239835f4378619c31d0b11707a7abc7c701209dfa76e80540425188224d90fc",
   "tracked_count": 10
 }
