@@ -1,7 +1,7 @@
 """Cold tests for fuzzy-guard (issue #54572, fix PR #54575).
 
 Covers:
-1. The standalone pure-stdlib core (`fuzzy_guard_core.py`) extracted from
+1. The standalone pure-stdlib core (`guard_matching.py`) extracted from
    PR #54575, including the exact `#54572` `audit_log` vs `validate` canary.
 2. Indentation and blank-line preservation in `_norm()`, including leading
    whitespace-only lines.
@@ -13,11 +13,12 @@ Covers:
    single one of them when applied against a file containing the opposite
    version.
 4. Package-relative imports (`__init__.py` -> `.hermes_adapter` ->
-   `.fuzzy_guard_core`) loaded via `importlib` without relying on flat
+   `.guard_matching` and the `.fuzzy_guard_core` legacy facade) without relying on flat
    `sys.path` imports.
 """
 from __future__ import annotations
 
+import ast
 import importlib.util
 import logging
 import sys
@@ -48,14 +49,14 @@ def _load_plugin_package(pkg_name: str = "fuzzy_guard_cold_pkg"):
 
 
 _PKG = _load_plugin_package()
-_CORE = sys.modules[f"{_PKG.__name__}.fuzzy_guard_core"]
+_CORE = sys.modules[f"{_PKG.__name__}.guard_matching"]
+_LEGACY = sys.modules[f"{_PKG.__name__}.fuzzy_guard_core"]
 _ADAPTER = sys.modules[f"{_PKG.__name__}.hermes_adapter"]
 
 FUZZY_CONTENT_FLOOR = _CORE.FUZZY_CONTENT_FLOOR
-SIMILARITY_STRATEGIES = _CORE.SIMILARITY_STRATEGIES
 _norm = _CORE._norm
 find_whitespace_only_matches = _CORE.find_whitespace_only_matches
-guard_matches = _CORE.guard_matches
+guard_matches = _LEGACY.guard_matches
 normalized_similarity = _CORE.normalized_similarity
 _reset_passthrough_log_state = _ADAPTER._reset_passthrough_log_state
 apply_guard = _ADAPTER.apply_guard
@@ -146,6 +147,52 @@ def test_non_similarity_strategy_untouched():
     matches = [(0, 10)]
     survivors = guard_matches("exact", matches, "x" * 10, "y" * 10)
     assert survivors == matches
+
+
+def test_core_does_not_choose_host_strategies():
+    # Check local imports inside functions too, before any particular path is called.
+    tree = ast.parse((PLUGIN_DIR / "guard_matching.py").read_bytes())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            assert node.level == 0 and node.module is not None
+            assert node.module.split(".")[0] in sys.stdlib_module_names
+        elif isinstance(node, ast.Import):
+            assert all(alias.name.split(".")[0] in sys.stdlib_module_names for alias in node.names)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            assert node.value not in {"block_anchor", "context_aware"}
+    assert not hasattr(_CORE, "SIMILARITY_STRATEGIES")
+    assert _CORE.similar_matches([(0, 2)], "ab", "xy") == []
+
+
+@pytest.mark.parametrize("strategy,filtered", [
+    ("block_anchor", True), ("context_aware", True), ("exact", False), ("unknown", False),
+])
+def test_legacy_guard_and_adapter(monkeypatch, strategy, filtered):
+    # A standalone caller imports these names without initializing the plugin.
+    monkeypatch.syspath_prepend(str(PLUGIN_DIR))
+    monkeypatch.delitem(sys.modules, "fuzzy_guard_core", raising=False)
+    from fuzzy_guard_core import SIMILARITY_STRATEGIES, guard_matches
+
+    assert isinstance(SIMILARITY_STRATEGIES, frozenset)
+    assert SIMILARITY_STRATEGIES == {"block_anchor", "context_aware"}
+    assert (strategy in SIMILARITY_STRATEGIES) is filtered
+    matches = [(0, 4), (4, 8)]
+    for guard in (guard_matches, apply_guard):
+        result = guard(strategy_name=strategy, matches=matches, content="samezzzz", old_string="same")
+        if filtered:
+            assert result == [(0, 4)]
+        else:
+            assert result is matches
+
+
+def test_legacy_import_by_filename_without_plugin_on_sys_path(monkeypatch):
+    monkeypatch.setattr(sys, "path", [p for p in sys.path if p != str(PLUGIN_DIR)])
+    monkeypatch.delitem(sys.modules, "guard_matching", raising=False)
+    spec = importlib.util.spec_from_file_location("legacy_guard", PLUGIN_DIR / "fuzzy_guard_core.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.guard_matches("block_anchor", [(0, 2)], "ab", "xy") == []
 
 
 def test_similarity_floor_value():
@@ -388,18 +435,116 @@ def test_preflight_blocks_whitespace_drift_when_structurally_different_copy_exis
     assert "differing indentation structure" in blocked["message"]
 
 
+def _preflight_bytes(path, data, old, new, **options):
+    path.write_bytes(data)
+    return preflight_patch_call("patch", {"path": str(path), "old_string": old, "new_string": new, **options})
+
+
+@pytest.mark.parametrize("file_text,old,new", [
+    ("        x\n    y\n", "    x\ny", "    X\nY"),
+    ("\talpha\n\t\tbeta\n", "    alpha\n        beta", "    A\n        B"),
+    ("        alpha\n            beta\n", "    alpha\n        beta", "    A\nB"),
+])
+def test_fg02_literal_reanchor(tmp_path, file_text, old, new):
+    result = _preflight_bytes(tmp_path / "indent.txt", file_text.encode(), old, new)
+    assert result and result["action"] == "block"
+
+
+def test_fg03_replace_all_disjoint(tmp_path):
+    path = tmp_path / "items"
+    result = _preflight_bytes(path, b"  a\n  a\n  a\n", "a\na", "item", replace_all=True)
+    assert result and result["action"] == "block"
+    assert _preflight_bytes(path, b"  a\n  a\n-\n  a\n  a\n", "a\na", "item", replace_all=True) is None
+
+
+def test_fg03_replacement_prefixes_checked_once(monkeypatch):
+    checks = 0
+    prefix = _CORE._prefix
+
+    class ReplacementPrefix(str):
+        def startswith(self, *args):
+            nonlocal checks
+            checks += 1
+            return super().startswith(*args)
+
+    monkeypatch.setattr(_CORE, "_prefix", lambda line: (
+        ReplacementPrefix(prefix(line)) if line.endswith("new") else prefix(line)))
+    matches, collisions = _CORE._find_whitespace_only_matches_checked(
+        "    a\n      b\n" * 32, "  a\n    b", "  new\n" * 64)
+    assert len(matches) == 32 and not collisions
+    assert checks <= 64
+
+
+def test_fg03_shared_empty_boundary_is_disjoint(tmp_path):
+    content = "\n  a \n\n  a \n"
+    old = "\n  a\n"
+    assert find_whitespace_only_matches(content, old) == [(0, 6), (6, 12)]
+    assert _preflight_bytes(tmp_path / "items", content.encode(), old, "item", replace_all=True) is None
+
+
+@pytest.mark.parametrize("body", [
+    "*** Begin Patch\n*** Add File: new.txt\n+ok\n*** End Patch\n*** Update File: example.txt",
+    "*** Update File: ignored.txt\r\n***  Begin Patch\r\n*** Add File: new.txt\r\n+ok\r\n*** End Patch",
+])
+def test_fg04_v4a_ignores_updates_outside_patch(body):
+    assert preflight_patch_call("patch", {"patch": body}) is None
+
+
+@pytest.mark.parametrize("m", [128, 512])
+def test_fg03_repeated_anchor_scaling(m):
+    # Count line comparisons rather than clock ticks on the repeated-prefix miss.
+    comparisons = 0
+
+    class Token(str):
+        def __eq__(self, other):
+            nonlocal comparisons
+            comparisons += 1
+            return super().__eq__(other)
+
+        def __ne__(self, other):
+            return not self == other
+
+    lines = [Token("a") for _ in range(4000)]
+    pattern = [Token("a") for _ in range(m - 1)] + [Token("b")]
+    assert list(_CORE._matching_windows(lines, pattern)) == []
+    assert 0 < comparisons <= 4 * (len(lines) + m)
+
+
+@pytest.mark.parametrize("data,old,allowed", [
+    (b"\xef\xbb\xbfentry   \r\nend\r\n", "entry\nend", True),
+    (b"\xff\nentry\n", "absent", False),
+    (b"one\r\n  two\r\none\ntwo\n", "one\n  two", False),
+    (b"one\rtwo\n", "one\ntwo", False),
+    (b"alpha \nbeta\nnext\n", "alpha\nbeta\n", False),
+])
+def test_fg04_matching_view(tmp_path, data, old, allowed):
+    result = _preflight_bytes(tmp_path / "sample", data, old, "new")
+    assert (result is None) == allowed
+
+
+@pytest.mark.parametrize("mode,blocked", [(None, False), ("patch", True), ("replace", True)])
+def test_fg04_mixed_shape(tmp_path, mode, blocked):
+    path = tmp_path / "sample"
+    path.write_text("present")
+    args = {"path": str(path), "patch": "*** Update File: demo\n-old\n+new", "old_string": "absent",
+            "new_string": "new", "mode": mode}
+    result = preflight_patch_call("patch", args)
+    assert (result is not None and result["action"] == "block") == blocked
+
+
 # --- preflight_patch_call contract tests ---
 
 
-def test_preflight_allows_exact_unique_match(tmp_path):
+@pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_preflight_allows_exact_unique_match(tmp_path, eol):
     target = tmp_path / "ok.py"
-    target.write_text(WRONG_REGION_CONTENT, encoding="utf-8")
+    target.write_bytes(WRONG_REGION_CONTENT.replace("\n", eol).encode("utf-8"))
     assert preflight_patch_call(
         "patch",
         {
             "path": str(target),
-            "old_string": "    audit_log(request.user_id)\n",
-            "new_string": "    audit_log(request.user_id, strict=True)\n",
+            "old_string": "    audit_log(request.user_id)" + eol,
+            "new_string": "    audit_log(request.user_id, strict=True)" + eol,
         },
     ) is None
 
@@ -429,7 +574,7 @@ def test_preflight_passes_through_v4a_non_patch_and_unreadable(tmp_path):
     assert preflight_patch_call(
         "patch",
         {"patch": "*** Begin Patch\n*** Update File: a.py\n@@\n-a\n+b\n*** End Patch\n"},
-    ) is None
+    )["action"] == "block"
     # Missing file -> pass through so Hermes's patch tool emits its native file error.
     assert preflight_patch_call(
         "patch",
@@ -440,13 +585,13 @@ def test_preflight_passes_through_v4a_non_patch_and_unreadable(tmp_path):
         "patch",
         {"path": str(tmp_path), "old_string": "a", "new_string": "b"},
     ) is None
-    # Invalid UTF-8 -> pass through.
+    # Undecodable bytes survive matching; an absent anchor is still blocked.
     bad_utf8 = tmp_path / "binary.bin"
     bad_utf8.write_bytes(b"\xff\xfe\x00\x80")
     assert preflight_patch_call(
         "patch",
         {"path": str(bad_utf8), "old_string": "a", "new_string": "b"},
-    ) is None
+    )["action"] == "block"
 
 
 # --- Log-once pass-through verification ---
@@ -455,7 +600,7 @@ def test_preflight_passes_through_v4a_non_patch_and_unreadable(tmp_path):
 def test_passthrough_logs_once_per_reason(tmp_path, caplog):
     """V4A, unknown shape, and unreadable file pass through and log exactly once each."""
     _reset_passthrough_log_state()
-    v4a = {"patch": "*** Begin Patch\n*** Update File: a.py\n@@\n-a\n+b\n*** End Patch\n"}
+    v4a = {"patch": "*** Begin Patch\n*** Add File: a.py\n+b\n*** End Patch\n"}
     missing = {"path": str(tmp_path / "does_not_exist.py"), "old_string": "a", "new_string": "b"}
 
     with caplog.at_level(logging.INFO, logger=_ADAPTER.logger.name):
@@ -600,7 +745,8 @@ def test_preflight_10mb_file_timeout_safety(tmp_path):
     assert len(big_content.encode("utf-8")) >= 10 * 1024 * 1024
 
     big_file = tmp_path / "big_10mb.py"
-    big_file.write_text(big_content, encoding="utf-8")
+    big_file.write_bytes(big_content.encode("utf-8"))
+    assert big_file.read_bytes().endswith(tail.encode("utf-8"))
 
     # 1. Exact match near end of file -> allowed fast.
     t0 = time.perf_counter()
@@ -639,3 +785,34 @@ def test_preflight_10mb_file_timeout_safety(tmp_path):
     elapsed_miss = time.perf_counter() - t0
     assert isinstance(res_miss, dict) and res_miss.get("action") == "block"
     assert elapsed_miss < 2.0, f"10 MB worst-case non-match preflight took {elapsed_miss:.3f}s"
+
+
+def test_preflight_does_not_treat_lf_old_string_as_exact_match_on_crlf_file(tmp_path):
+    """CRLF files must be read without universal-newline translation so LF old_string cannot bypass preflight."""
+    crlf_file = tmp_path / "win.py"
+    crlf_file.write_bytes(b"def f():\r\n    x = 1\r\n    return x\r\n")
+    # If universal newlines were enabled, content.count("def f():\n    x = 1\n    return x\n") would be 1.
+    # With raw CRLF preserved, exact count is 0; structurally mismatched indentation is then blocked.
+    res = preflight_patch_call(
+        "patch",
+        {
+            "path": str(crlf_file),
+            "old_string": "def f():\n  x = 1\n    return x\n",
+            "new_string": "def f():\n    return 2\n",
+        },
+    )
+    assert isinstance(res, dict) and res.get("action") == "block"
+    # Even with matching indentation, LF-only old_string against CRLF content has count == 0,
+    # and if there is a second differently-indented collision, raw CRLF reading catches it instead of short-circuiting exact match.
+    crlf_collision = tmp_path / "win_collision.py"
+    crlf_collision.write_bytes(b"def f():\r\n    x = 1\r\n    return x\r\n\r\ndef g():\r\n    x = 1\r\nreturn x\r\n")
+    res_col = preflight_patch_call(
+        "patch",
+        {
+            "path": str(crlf_collision),
+            "old_string": "    x = 1\n    return x",
+            "new_string": "    return 2",
+        },
+    )
+    assert isinstance(res_col, dict) and res_col.get("action") == "block"
+

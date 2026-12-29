@@ -21,18 +21,22 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import re
 from pathlib import Path
 import subprocess
 import sys
 
 try:
+    from . import operations
     from .decisions import PacketStatus, is_decided
 except ImportError:
+    import operations
     from decisions import PacketStatus, is_decided
 
 UPSTREAM = "NousResearch/hermes-agent"
-PRIVATE_REPO = "c0wb0yp0tat0/the-elephant"
+PRIVATE_REPO = os.environ.get("GITHUB_REPOSITORY") or os.environ.get("ELEPHANT_REPOSITORY") or "c0wb0yp0tat0/the-elephant"
+OWNER = PRIVATE_REPO.partition("/")[0]
 ROOT = Path(__file__).resolve().parents[1]
 BATCHES_DIR = ROOT / "bot" / "batches"
 STATE_PATH = ROOT / "bot" / "batch-state.json"
@@ -51,8 +55,8 @@ AREA_SHAPES = {
 STACK_HEAVY_LABELS = {"type/security", "area/auth", "type/regression"}
 
 
-def _run(cmd: list[str], timeout: int = 90) -> subprocess.CompletedProcess:
-    out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+def _run(cmd: list[str], timeout: int = 90, input: str | None = None) -> subprocess.CompletedProcess:
+    out = subprocess.run(cmd, input=input, capture_output=True, text=True, timeout=timeout)
     if out.returncode != 0:
         raise RuntimeError(f"command failed: {' '.join(cmd)}: {out.stderr.strip()[:400]}")
     return out
@@ -68,15 +72,7 @@ def now_utc() -> str:
 
 def _comments_all(repo: str, number: int) -> list[dict]:
     """All comments for an issue — paginated (per_page=100) until exhausted."""
-    items, page = [], 1
-    while True:
-        out = _run(["gh", "api", f"repos/{repo}/issues/{number}/comments?per_page=100&page={page}"])
-        batch = json.loads(out.stdout)
-        items.extend(batch)
-        if len(batch) < 100 or page >= 10:
-            break
-        page += 1
-    return items
+    return operations.comments(_run, repo, number)
 
 
 def _label_names(issue: dict) -> set:
@@ -116,7 +112,7 @@ def fetch_issue(number: int) -> dict:
 
 
 _REPRO_SECTION = re.compile(
-    r"#{1,4}\s*(steps? to reproduce|reproduction|repro\b|expected behavior|actual behavior)", re.I)
+    r"#{1,4}\s*(steps? to reproduce|reproduction|repro\b)", re.I)
 _PR_CLOSE = re.compile(r"(close[sd]?|fixe[sd]?)\s+#\d+|/pull/", re.I)
 
 
@@ -126,8 +122,8 @@ def assess(issue: dict) -> dict:
     Facts first, heuristics last, and the recommendation is a gate for the
     human, never a verdict. An open PR means the fix already exists as code:
     it gets a merge/reject review recommendation, never a conversion. Repro is
-    a real section header in the body, not a word grep. Labels contribute only
-    priority and type signals.
+    a section-header heuristic, not evidence that a reproduction was verified.
+    Labels contribute only priority and type signals.
     """
     labels = set(issue["labels"])
     shape = None
@@ -207,7 +203,7 @@ def render_batch(packets: list[dict], generated_at: str) -> str:
         "/packet <issue-number> hold",
         "```",
         "",
-        "@c0wb0yp0tat0",
+        f"@{OWNER}",
     ]
     return "\n".join(lines)
 
@@ -225,8 +221,8 @@ def render_issue_body(packets: list[dict], generated_at: str, batch_rel: str) ->
         f"**{len(packets)} packet(s)** prepared for human review. Full packet details: "
         f"`{batch_rel}` (this repo).",
         "",
-        "| # | issue | author | recommendation |",
-        "|---|---|---|---|",
+        "| # | issue | type | author | recommendation |",
+        "|---|---|---|---|---|",
     ]
     for p in packets:
         title = p["title"]
@@ -243,7 +239,7 @@ def render_issue_body(packets: list[dict], generated_at: str, batch_rel: str) ->
         "/packet <issue-number> hold",
         "```",
         "",
-        "@c0wb0yp0tat0",
+        f"@{OWNER}",
     ]
     body = "\n".join(lines)
     # Defense in depth: never exceed the GitHub body cap.
@@ -291,9 +287,7 @@ def main() -> int:
             "repo:NousResearch/hermes-agent is:open label:tool/memory",
             "repo:NousResearch/hermes-agent is:open label:area/compression",
         ]:
-            out = _run(["gh", "api", "search/issues", "--method", "GET", "-f", f"q={q}",
-                        "-f", "per_page=100", "-f", "page=1", "--jq", ".items | map(.number)"])
-            search.update(json.loads(out.stdout or "[]"))
+            search.update(operations.search(_run, q))
         numbers = sorted(set(tracked) | search)
 
     packets = []
@@ -352,9 +346,11 @@ def main() -> int:
         reuse = find_reusable_batch(state, numbers)
         if reuse is None:
             issue_body = render_issue_body(packets, generated_at, f"bot/batches/batch-{stamp}.md")
-            out = _run(["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST",
-                        "-f", f"title=Conversion batch — {generated_at[:10]}", "-f", f"body={issue_body}",
-                        "-f", "assignees[]=c0wb0yp0tat0"])
+            payload = {"title": f"Conversion batch — {generated_at[:10]}", "body": issue_body, "assignees": [OWNER]}
+            out = _run(
+                ["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST", "--input", "-"],
+                input=json.dumps(payload),
+            )
             issue = json.loads(out.stdout)
             reuse = issue["number"]
             print(f"[batch issue: {issue['html_url']}]")

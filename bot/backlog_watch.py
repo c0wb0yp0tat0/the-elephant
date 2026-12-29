@@ -28,6 +28,7 @@ import sys
 import time
 
 try:
+    from . import operations
     from .decisions import (
         PACKET_ACTIONS,
         PACKET_ACTION_TO_STATUS,
@@ -36,6 +37,7 @@ try:
         normalize_packet_status,
     )
 except ImportError:
+    import operations
     from decisions import (
         PACKET_ACTIONS,
         PACKET_ACTION_TO_STATUS,
@@ -45,7 +47,10 @@ except ImportError:
     )
 
 UPSTREAM = "NousResearch/hermes-agent"
-PRIVATE_REPO = "c0wb0yp0tat0/the-elephant"
+# The repository this bot runs for: Actions supplies it, so a fork's run addresses the fork. The default is the
+# maintainer's repository, never a collaborator's.
+PRIVATE_REPO = os.environ.get("GITHUB_REPOSITORY") or os.environ.get("ELEPHANT_REPOSITORY") or "c0wb0yp0tat0/the-elephant"
+OWNER = PRIVATE_REPO.partition("/")[0]
 TRACKED = [143379, 141876, 54572, 72269, 116673, 118, 115, 116, 139606, 121543]
 SEARCHES = [
     "repo:NousResearch/hermes-agent is:open label:tool/memory",
@@ -80,29 +85,13 @@ def gh_json(args: list[str]):
     return json.loads(_run(["gh", "api", *args]).stdout)
 
 
-def search_numbers(query: str) -> list[int]:
-    nums = []
-    for page in (1, 2, 3):
-        out = _run(["gh", "api", "search/issues", "--method", "GET", "-f", f"q={query}",
-                    "-f", "per_page=100", "-f", f"page={page}", "--jq", ".items | map(.number)"])
-        batch = json.loads(out.stdout or "[]")
-        nums.extend(batch)
-        if len(batch) < 100:
-            break
-    return nums
+def search_numbers(query: str, cursor: dict | None = None) -> list[int]:
+    return operations.search(_run, query, cursor)
 
 
 def _comments_all(repo: str, number: int) -> list[dict]:
-    """All comments for an issue — paginated (per_page=100) until exhausted."""
-    items, page = [], 1
-    while True:
-        out = _run(["gh", "api", f"repos/{repo}/issues/{number}/comments?per_page=100&page={page}"])
-        batch = json.loads(out.stdout)
-        items.extend(batch)
-        if len(batch) < 100 or page >= 10:
-            break
-        page += 1
-    return items
+    """All comments for an issue, every page."""
+    return operations.comments(_run, repo, number)
 
 
 def snapshot_issue(number: int) -> dict:
@@ -155,37 +144,64 @@ def diff(prev: dict, curr: dict) -> list[dict]:
     return changes
 
 
-def conditional_events(etag: str | None):
-    """One conditional request to the repo event stream. Returns (status, etag, events)."""
-    cmd = ["gh", "api", "-i", f"repos/{UPSTREAM}/events?per_page=100"]
-    if etag:
-        cmd += ["-H", f"If-None-Match: {etag}"]
-    raw = ""
-    for attempt in range(3):
-        try:
-            out = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
-        except subprocess.TimeoutExpired:
+class EventBatch(list):
+    def __init__(self, events=(), *, retention_gap=False, pages=0):
+        super().__init__(events)
+        self.retention_gap = retention_gap
+        self.pages = pages
+
+
+def conditional_events(etag: str | None, seen_ids=()):
+    """Read the conditional event stream, including every advertised page."""
+    events, ids, first_etag = [], set(), None
+    for page in range(1, 11):
+        cmd = ["gh", "api", "-i", f"repos/{UPSTREAM}/events?per_page=100&page={page}"]
+        if etag and page == 1:
+            cmd += ["-H", f"If-None-Match: {etag}"]
+        raw = ""
+        for attempt in range(3):
+            try:
+                out = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+            except subprocess.TimeoutExpired:
+                if attempt < 2:
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                raise RuntimeError(f"events request timed out: {' '.join(cmd)}")
+            raw = out.stdout.replace("\r\n", "\n")
+            if "HTTP/" in raw.split("\n", 1)[0]:
+                break
             if attempt < 2:
                 time.sleep(2 * (attempt + 1))
-                continue
-            raise RuntimeError(f"events request timed out: {' '.join(cmd)}")
-        raw = out.stdout.replace("\r\n", "\n")
-        if "HTTP/" in raw.split("\n", 1)[0]:
-            break
-        if attempt < 2:
-            time.sleep(2 * (attempt + 1))
-    if not raw.startswith("HTTP/"):
-        raise RuntimeError("events endpoint returned no HTTP status line")
-    head, _, body = raw.partition("\n\n")
-    lines = head.splitlines()
-    status = int(lines[0].split()[1]) if lines and lines[0].startswith("HTTP/") else 0
-    headers = {}
-    for line in lines[1:]:
-        if ":" in line:
-            key, value = line.split(":", 1)
-            headers[key.lower()] = value.strip()
-    events = json.loads(body) if status == 200 and body.strip() else []
-    return status, headers.get("etag"), events
+        if not raw.startswith("HTTP/"):
+            raise RuntimeError("events endpoint returned no HTTP status line")
+        head, _, body = raw.partition("\n\n")
+        lines = head.splitlines()
+        status = int(lines[0].split()[1])
+        headers = {}
+        for line in lines[1:]:
+            if ":" in line:
+                key, value = line.split(":", 1)
+                headers[key.lower()] = value.strip()
+        if page == 1:
+            first_etag = headers.get("etag")
+        if status != 200:
+            if page > 1 and status == 304:
+                raise RuntimeError("unexpected 304 on an unconditional events page")
+            return status, first_etag, []
+        rows = json.loads(body)
+        if not isinstance(rows, list) or any(not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in rows):
+            raise RuntimeError("events endpoint returned an invalid page")
+        page_ids = [row["id"] for row in rows]
+        if len(set(page_ids)) != len(page_ids) or ids.intersection(page_ids):
+            raise RuntimeError("events changed while paging; retry the poll")
+        ids.update(page_ids)
+        events.extend(rows)
+        if not re.search(r'rel="?next"?', headers.get("link", "")):
+            # Raw zero-overlap signal at any stream length; main() weighs stream
+            # depth and poll continuity before calling it a retention gap.
+            gap = bool(seen_ids and not ids.intersection(seen_ids))
+            return status, first_etag, EventBatch(events, retention_gap=gap, pages=page)
+    raise RuntimeError("events pagination exceeded 10 pages")
 
 
 def event_info(event: dict):
@@ -219,8 +235,8 @@ def verify() -> dict:
     receipts = {}
     checks = [
         ("read-restore", ["sh", "RUN.sh"], Path(os.environ.get("ELEPHANT_READ_RESTORE_KIT", str(ROOT.parent / "read-restore-kit" / "plain" / "kit"))), "RECEIPT_SHA256"),
-        ("wasi-case-table", ["python3", "xcheck.py", "--cases"], Path(os.environ.get("ELEPHANT_ENFORCEMENT_KIT", str(ROOT.parent / "enforcement-evidence" / "kit" / "wasm"))), "RESULT"),
-        ("proto", ["python3", "-m", "pytest", "proto", "-q"], ROOT, "passed"),
+        ("wasi-case-table", [sys.executable, "xcheck.py", "--cases"], Path(os.environ.get("ELEPHANT_ENFORCEMENT_KIT", str(ROOT.parent / "enforcement-evidence" / "kit" / "wasm"))), "RESULT"),
+        ("proto", [sys.executable, "-m", "pytest", "proto", "-q"], ROOT, "passed"),
     ]
     log_dir = ROOT / "bot" / "receipts"
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -232,7 +248,13 @@ def verify() -> dict:
         if not present:
             receipts[name] = {"exit": None, "signal": "skipped (instrument not present on this host)"}
             continue
-        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300)
+        try:
+            out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300)
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            detail = f"timed out after {exc.timeout}s" if isinstance(exc, subprocess.TimeoutExpired) else str(exc)
+            (log_dir / f"{name}.log").write_text(f"{detail}\n", encoding="utf-8")
+            receipts[name] = {"exit": -1, "signal": detail}
+            continue
         (log_dir / f"{name}.log").write_text(out.stdout + out.stderr, encoding="utf-8")
         line = next((ln for ln in (out.stdout + out.stderr).splitlines() if needle in ln), "")
         receipts[name] = {"exit": out.returncode, "signal": line.strip()}
@@ -247,6 +269,9 @@ def render_markdown(digest: dict) -> str:
         "",
     ]
     for change in digest["changes"]:
+        if change["type"] == "event_gap":
+            lines.append("- **Event history may be incomplete:** the retained stream did not overlap the previous poll. Current in-scope snapshots were reconciled; older individual events may be unrecoverable.")
+            continue
         number = change["number"]
         url = f"https://github.com/{UPSTREAM}/issues/{number}"
         esc = lambda v: html.escape(str(v or ""), quote=False)
@@ -272,12 +297,18 @@ def render_markdown(digest: dict) -> str:
     if card_path.exists():
         card = json.loads(card_path.read_text(encoding="utf-8"))
         mech = card.get("mechanisms", {})
+        mech = mech if isinstance(mech, dict) else {}
+        fired, required = mech.get("fired"), mech.get("required", 40)
+        measured = type(fired) is int and type(required) is int and required > 0 and 0 <= fired <= required
+        composition = f"{fired}/{required} fired" if measured else "not measured"
+        record = card.get("run_record")
+        source = f" (`{record}`)" if record else ""
         kern = card.get("kernel", {})
         lines += [
             "",
             "## Verification card",
             "",
-            f"- 40/8 composition: **{mech.get('fired', 0)}/{mech.get('required', 40)} fired** (`{card.get('run_record', 'run-record.md')}`)",
+            f"- 40/8 composition: **{composition}**{source}",
             f"- Kernel: CEG **{'valid' if kern.get('ceg_valid') else 'INVALID'}**, decisions **{'valid' if kern.get('decisions_valid') else 'INVALID'}** ({kern.get('decision_count')} decisions / {kern.get('event_count')} events)",
             f"- Digest sha256: `{card.get('digest_sha256', '')[:16]}…`",
         ]
@@ -285,7 +316,7 @@ def render_markdown(digest: dict) -> str:
         "",
         "*Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*",
         "",
-        "@c0wb0yp0tat0",
+        f"@{OWNER}",
     ]
     return "\n".join(lines)
 
@@ -315,7 +346,88 @@ def save_state(path: Path, state: dict) -> None:
     os.replace(tmp, path)
 
 
-def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = None, retries: int = 3, sleep=time.sleep) -> bool:
+def stage_verify_bundle(receipts_file: Path, bundle: Path, receipts_dir: Path) -> None:
+    """Stage the verify job's receipts and instrument logs into the upload bundle.
+
+    The bundle is the artifact the watch job consumes; a copy failure must fail
+    loudly (never silently drop the evidence); the no-log case (all instruments
+    skipped) is the guard.
+    """
+    (bundle / "logs").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(receipts_file, bundle / "verify-receipts.json")
+    for log in sorted(receipts_dir.glob("*.log")):
+        if not log.is_file():
+            raise RuntimeError(f"instrument log {log.name} is not a regular file; refusing to stage")
+        shutil.copyfile(log, bundle / "logs" / log.name)
+
+
+def stage_verify_logs(bundle: Path, receipts_dir: Path, receipts_file: Path) -> None:
+    """Stage the verify bundle's receipts and instrument logs into the workspace.
+
+    The bundle is the current run's evidence; the workspace's log set must match it
+    exactly. A copy failure fails loudly (never silently destroys restored evidence);
+    logs present for instruments the receipts say were skipped, and logs with no
+    receipt at all, are pruned with a warning; malformed exits are warned.
+    """
+    receipts_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(bundle / "verify-receipts.json", receipts_file)
+    bundle_logs = bundle / "logs"
+    for log in sorted(bundle_logs.glob("*.log")):
+        if not log.is_file():
+            raise RuntimeError(f"bundle log {log.name} is not a regular file; refusing to stage")
+        shutil.copyfile(log, receipts_dir / log.name)
+    # Prune the workspace's logs the bundle does not carry (stale restored evidence).
+    for f in sorted(receipts_dir.glob("*.log")):
+        if f.is_file() and not (bundle_logs / f.name).is_file():
+            f.unlink()
+    receipts = json.loads(receipts_file.read_text(encoding="utf-8"))
+    ws_logs = {p.name for p in receipts_dir.glob("*.log") if p.is_file()}
+    for name, r in receipts.items():
+        if not isinstance(r, dict):
+            print(f"::warning::Receipt for {name} is not an object; cannot validate its log")
+            continue
+        log = f"{name}.log"
+        exit_code = r.get("exit")
+        if isinstance(exit_code, int) and log not in ws_logs:
+            print(f"::warning::Instrument {name} ran (exit {exit_code}) but its log is missing from {receipts_dir}")
+        elif exit_code is None and log in ws_logs:
+            print(f"::warning::Log {log} is present for an instrument the receipts say was skipped; pruning it")
+            (receipts_dir / log).unlink()
+        elif not isinstance(exit_code, (int, type(None))):
+            print(f"::warning::Instrument {name} has a malformed exit {exit_code!r}; cannot validate its log")
+    for log in sorted(ws_logs):
+        if log not in {f"{n}.log" for n in receipts}:
+            print(f"::warning::Log {log} has no receipt; pruning it")
+            (receipts_dir / log).unlink()
+
+
+def sync_ledger_artifacts(root: Path, dst: Path, state_path: Path | None = None, *, required: bool = True) -> None:
+    """Copy bot/ artifacts into the ops-state checkout, pruning the ledger's stale
+    *.log files the run did not produce (copytree is additive and never prunes)."""
+    src = root / "bot"
+    dst.mkdir(parents=True, exist_ok=True)
+    chosen = state_path if state_path is not None else src / "state.json"
+    target = dst / "state.json"
+    pending = operations.pending_state(root, chosen, target) if required or chosen.exists() else None
+    operations.stage_batch_state(root, dst, required=required)
+    if pending is not None:
+        target.write_bytes(pending)
+
+    for sub in ("receipts", "outbox", "reports", "batches"):
+        sub_src = src / sub
+        if sub_src.exists():
+            shutil.copytree(sub_src, dst / sub, dirs_exist_ok=True)
+        if sub == "receipts":
+            # copytree is additive and the workspace may lack the dir entirely:
+            # the ledger's log set must match the workspace's either way, so the
+            # prune runs unconditionally.
+            for stale in (dst / sub).glob("*.log"):
+                if not (sub_src / stale.name).exists():
+                    stale.unlink()
+
+
+def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = None,
+                      approval_receipt: Path | None = None, retries: int = 3, sleep=time.sleep) -> bool:
     """Make the current bot/ artifacts durable on origin/ops-state. True only once the pushed tip equals local HEAD.
 
     Mirrors backlog-watch.yml's commit step (GITHUB_TOKEN via the ledger checkout's credentials). Fails closed:
@@ -331,46 +443,113 @@ def _commit_ops_state(root: Path | None = None, *, state_path: Path | None = Non
     def git(*a: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", "-C", str(ops), *ident, *a], capture_output=True, text=True, timeout=120)
 
+    def abort_rebase_if_active() -> None:
+        for marker in ("rebase-merge", "rebase-apply"):
+            p = git("rev-parse", "--git-path", marker)
+            if p.returncode == 0:
+                marker_path = Path(p.stdout.strip())
+                if not marker_path.is_absolute():
+                    marker_path = ops / marker_path
+                if marker_path.exists():
+                    git("rebase", "--abort")
+                    return
+
+    orig_head = ""
+    relative: Path | None = None
+    approval_mutated = False
+
+    def rollback_approval() -> None:
+        if not approval_mutated:
+            return
+        try:
+            abort_rebase_if_active()
+            if orig_head:
+                git("reset", "--hard", orig_head)
+            if relative is not None:
+                git("clean", "-fd", "--", str(relative))
+        except (OSError, subprocess.SubprocessError):
+            pass
+
     try:
+        orig_head = git("rev-parse", "HEAD").stdout.strip()
         dst = ops / "bot"
-        dst.mkdir(parents=True, exist_ok=True)
         chosen = state_path if state_path is not None else root / "bot" / "state.json"
-        if chosen.exists():
-            (dst / "state.json").write_bytes(chosen.read_bytes())  # the state this run actually selected, not the default path
-        if (root / "bot" / "batch-state.json").exists():
-            (dst / "batch-state.json").write_bytes((root / "bot" / "batch-state.json").read_bytes())
-        for sub in ("receipts", "outbox", "reports", "batches"):
-            if (root / "bot" / sub).exists():
-                shutil.copytree(root / "bot" / sub, dst / sub, dirs_exist_ok=True)
-        if git("add", "bot/").returncode != 0:
+        if approval_receipt is not None:
+            status = git("status", "--porcelain", "--untracked-files=all")
+            if status.returncode != 0 or status.stdout:
+                print("[ops-state] ledger checkout is not clean; cannot persist approval receipt", file=sys.stderr)
+                return False
+            relative = approval_receipt.relative_to(root)
+            if relative.parent != Path("bot/receipts") or not relative.name.startswith("upstream-write-"):
+                raise ValueError("invalid approval receipt path")
+            target = ops / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            approval_mutated = True
+            target.write_bytes(approval_receipt.read_bytes())
+            to_add = str(relative)
+        else:
+            load_committed_approval_ids(root / "bot" / "receipts", strict=True)
+            remote_approval_ids(root)
+            sync_ledger_artifacts(root, dst, state_path=chosen, required=False)
+            to_add = "bot/"
+        if git("add", "--", to_add).returncode != 0:
+            rollback_approval()
             print("[ops-state] git add failed", file=sys.stderr)
             return False
         if git("diff", "--cached", "--quiet").returncode != 0:
             done = git("commit", "-m", "chore(bot): backlog watch digest")
             if done.returncode != 0:
+                rollback_approval()
                 print(f"[ops-state] commit failed: {done.stderr.strip()}", file=sys.stderr)
                 return False
         # Durable means HEAD is on the remote: push even when this run had nothing new to commit.
         for attempt in range(1, retries + 1):
             pulled = git("pull", "--rebase", "--autostash", "origin", "ops-state")
+            if pulled.returncode != 0:
+                abort_rebase_if_active()
             pushed = git("push", "origin", "HEAD:ops-state") if pulled.returncode == 0 else pulled
             if pushed.returncode == 0:
-                head = git("rev-parse", "HEAD").stdout.strip()
-                remote = git("ls-remote", "origin", "refs/heads/ops-state").stdout.split()
-                if head and remote and remote[0] == head:
+                head = git("rev-parse", "HEAD")
+                ref = "refs/heads/ops-state"
+                remote = git("ls-remote", "--exit-code", "origin", ref)
+                if head.returncode == remote.returncode == 0 and remote.stdout.split() == [head.stdout.strip(), ref]:
+                    if approval_receipt is not None:
+                        approval_receipt.write_bytes((ops / relative).read_bytes())
+                        return True
+                    if (dst / "state.json").exists():
+                        chosen.parent.mkdir(parents=True, exist_ok=True)
+                        restored_state = (dst / "state.json").read_bytes()
+                        chosen.write_bytes(restored_state)
+                        (root / ".watch-state-base").write_bytes(b"1" + restored_state)
+                    elif (root / ".watch-state-base").exists() and chosen.exists():
+                        # Do not delete a caller-selected file or revive deleted state.
+                        raise RuntimeError("ledger state disappeared; retry from a fresh restore")
+                    batch = dst / "batch-state.json"
+                    base = root / ".batch-state-base"
+                    if batch.exists() or base.exists():
+                        restored = batch.read_bytes() if batch.exists() else operations.EMPTY_BATCH
+                        (root / "bot").mkdir(parents=True, exist_ok=True)
+                        (root / "bot" / batch.name).write_bytes(restored)
+                        base.write_bytes(restored)
+                    for sub in ("receipts", "outbox", "reports", "batches"):
+                        if (dst / sub).exists():
+                            shutil.copytree(dst / sub, root / "bot" / sub, dirs_exist_ok=True)
                     return True
             if attempt < retries:
                 sleep(attempt * 3)
+        abort_rebase_if_active()
+        rollback_approval()
         print(f"[ops-state] push failed after {retries} attempts: {pushed.stderr.strip()[:200]}", file=sys.stderr)
-    except (OSError, subprocess.SubprocessError) as exc:
-        print(f"[ops-state] persist error: {exc}", file=sys.stderr)
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        rollback_approval()
+        print(f"[ops-state] persist/push error: {exc}", file=sys.stderr)
     return False
 
 
 def create_issue(body: str) -> int:
     out = subprocess.run(
-        ["gh", "api", "repos/c0wb0yp0tat0/the-elephant/issues", "-X", "POST", "--input", "-"],
-        input=json.dumps({"title": "Backlog watch — human review", "body": body, "assignees": ["c0wb0yp0tat0"]}),  # stdin: one argv entry is capped at 128 KiB
+        ["gh", "api", f"repos/{PRIVATE_REPO}/issues", "-X", "POST", "--input", "-"],
+        input=json.dumps({"title": "Backlog watch — human review", "body": body, "assignees": [OWNER]}),  # stdin: one argv entry is capped at 128 KiB
         capture_output=True, text=True, timeout=90,
     )
     if out.returncode != 0:
@@ -408,7 +587,7 @@ def digest_marker(key: str) -> str:
     return f"<!-- backlog-watch:{key} -->"
 
 
-_WATCH_REPO = "c0wb0yp0tat0/the-elephant"
+_WATCH_REPO = PRIVATE_REPO
 _MARKER_RE = re.compile(r"<!-- backlog-watch:([0-9a-f]{64}) -->")
 
 
@@ -427,7 +606,7 @@ def _is_watch_author(item: dict) -> bool:
 
 
 def _newest_bot_post(issue_number: int) -> str:
-    """Body of the newest watcher post, read from the real tail (the shared paginator stops at 1000 comments)."""
+    """Body of the newest watcher post, read from the real tail."""
     issue = json.loads(_run(["gh", "api", f"repos/{_WATCH_REPO}/issues/{issue_number}"]).stdout)
     total = int(issue["comments"])
     last_page = max(1, -(-total // 100))
@@ -438,10 +617,15 @@ def _newest_bot_post(issue_number: int) -> str:
             raise RuntimeError(f"comments API returned a non-list payload (page {page}): {str(batch)[:120]}")
         return batch
 
-    while fetch(last_page + 1):  # the count can be stale: read on until an empty page
+    seen = set()
+    while batch := fetch(last_page + 1):  # the count can be stale: read on until an empty page
+        operations.validate_comment_page(batch, last_page + 1, seen)
         last_page += 1
+    seen = set()
     for page in range(last_page, 0, -1):  # unbounded on purpose: a truncated scan would fall back to an older marker
-        for comment in reversed(fetch(page)):
+        batch = fetch(page)
+        operations.validate_comment_page(batch, page, seen)
+        for comment in reversed(batch):
             if _is_bot(comment) and _trailer(comment.get("body")):
                 return comment["body"]
     return issue.get("body") or "" if _is_watch_author(issue) else ""  # no comment yet: the issue body is the newest post
@@ -504,9 +688,24 @@ def find_watch_issue() -> int | None:
     """
     owner = _WATCH_REPO.split("/", 1)[0]
     owner_match = None
+    seen_pages: set[tuple[int, ...]] = set()
     for page in itertools.count(1):  # unbounded on purpose: a newly created issue sits at the end of an ascending list
         out = _run(["gh", "api", f"repos/{_WATCH_REPO}/issues?state=all&per_page=100&sort=created&direction=asc&page={page}"])
         batch = json.loads(out.stdout)
+        if not isinstance(batch, list):
+            raise RuntimeError(f"watch issue list page {page} expected a JSON list")
+        page_numbers: list[int] = []
+        for item in batch:
+            if not isinstance(item, dict):
+                raise RuntimeError(f"watch issue list page {page} contained non-object entry")
+            number = item.get("number")
+            if isinstance(number, bool) or not isinstance(number, int) or number < 0:
+                raise RuntimeError(f"watch issue list page {page} contained invalid issue number: {number!r}")
+            page_numbers.append(number)
+        page_sig = tuple(page_numbers)
+        if page_sig and page_sig in seen_pages:
+            raise RuntimeError(f"watch issue list page {page} repeated an earlier page")
+        seen_pages.add(page_sig)
         for item in batch:
             if item.get("title") == "Backlog watch — human review" and "pull_request" not in item:
                 login = str((item.get("user") or {}).get("login", ""))
@@ -521,7 +720,7 @@ def find_watch_issue() -> int | None:
 
 def comment_issue(number: int, body: str) -> None:
     out = subprocess.run(
-        ["gh", "api", f"repos/c0wb0yp0tat0/the-elephant/issues/{number}/comments", "-X", "POST", "--input", "-"],
+        ["gh", "api", f"repos/{PRIVATE_REPO}/issues/{number}/comments", "-X", "POST", "--input", "-"],
         input=json.dumps({"body": body}),
         capture_output=True, text=True, timeout=90,
     )
@@ -664,12 +863,12 @@ def _extract_approval_body(body: str) -> str:
     return "\n".join(kept).strip()
 
 
-def load_committed_approval_ids(receipts_dir: Path) -> set[int]:
+def load_committed_approval_ids(receipts_dir: Path, *, strict: bool = False) -> set[int]:
     """Derive durable consumed /approve comment IDs from committed receipts.
 
     Reads `approval_comment_id` from `upstream-write-*.json` (including both
-    `posted` and write-ahead `pending` receipts), tolerating malformed files
-    with a stderr warning.
+    `posted` and write-ahead `pending` receipts, but not definite denials),
+    warning on malformed files unless strict durable recovery is requested.
     """
     ids: set[int] = set()
     if not receipts_dir.exists():
@@ -677,15 +876,81 @@ def load_committed_approval_ids(receipts_dir: Path) -> set[int]:
     for path in sorted(receipts_dir.glob("upstream-write-*.json")):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+            if not isinstance(data, dict):
+                raise ValueError("receipt is not an object")
+            cid = data.get("approval_comment_id")
+            if not isinstance(cid, int) or isinstance(cid, bool):
+                raise ValueError("invalid approval comment ID")
+            if data.get("status") not in ("pending", "posted", "denied"):
+                if strict:
+                    raise ValueError("invalid approval receipt status")
+                print(f"[receipts] warning: unknown status in {path.name}; treating as consumed", file=sys.stderr)
+        except (OSError, ValueError) as exc:
+            if strict:
+                raise RuntimeError(f"invalid local approval receipt: {path.name}") from exc
             print(f"[receipts] warning: ignoring malformed receipt {path.name}: {exc}", file=sys.stderr)
             continue
-        if not isinstance(data, dict):
-            print(f"[receipts] warning: ignoring non-object receipt {path.name}", file=sys.stderr)
+        if data.get("status") == "denied":
             continue
+        ids.add(cid)
+    return ids
+
+
+def remote_approval_ids(root: Path) -> set[int]:
+    """Read and reconcile approval receipts from one fetched ops-state commit."""
+    ops = root / "_ops_state"
+    if not (ops / ".git").exists():
+        raise RuntimeError(f"no ledger checkout at {ops}")
+
+    def git(*args):
+        try:
+            return subprocess.run(
+                ["git", "-C", str(ops), *args], capture_output=True, text=True, timeout=120, check=True
+            ).stdout
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise RuntimeError("could not read remote ops-state approval receipts") from exc
+
+    refs = git("ls-remote", "--exit-code", "origin", "refs/heads/ops-state").split()
+    if len(refs) != 2 or not re.fullmatch(r"[0-9a-f]{40}", refs[0]) or refs[1] != "refs/heads/ops-state":
+        raise RuntimeError("invalid remote ops-state reference")
+    revision = refs[0]
+    git("fetch", "--no-tags", "--no-recurse-submodules", "origin", revision)
+    paths = git("ls-tree", "-r", "-z", "--name-only", revision, "--", "bot/receipts").split("\0")
+    ids = set()
+    receipts = []
+    for path in paths:
+        if not re.fullmatch(r"bot/receipts/upstream-write-[^/]+\.json", path):
+            continue
+        try:
+            contents = git("show", f"{revision}:{path}")
+            data = json.loads(contents)
+        except (json.JSONDecodeError, UnicodeError) as exc:
+            raise RuntimeError(f"invalid committed approval receipt: {path}") from exc
+        if not isinstance(data, dict):
+            raise RuntimeError(f"invalid committed approval receipt: {path}")
         cid = data.get("approval_comment_id")
-        if isinstance(cid, int) and not isinstance(cid, bool):
+        if not isinstance(cid, int) or isinstance(cid, bool):
+            raise RuntimeError(f"invalid approval comment ID in committed receipt: {path}")
+        if data.get("status") not in ("pending", "posted", "denied"):
+            raise RuntimeError(f"invalid approval receipt status in committed receipt: {path}")
+        if data.get("status") != "denied":
             ids.add(cid)
+        receipts.append((root / path, contents, data))
+    for path, contents, remote in receipts:
+        try:
+            local = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+            if isinstance(local, dict) and local.get("approval_comment_id") != remote["approval_comment_id"]:
+                raise ValueError("local and remote approval IDs differ")
+            # Never replace local evidence of a possible write with a denial.
+            local_status = local.get("status") if isinstance(local, dict) else None
+            preserve_local = (local_status in ("pending", "posted") and remote["status"] == "denied") or (
+                local_status == "posted" and remote["status"] == "pending"
+            )
+            if not preserve_local:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(contents, encoding="utf-8")
+        except (OSError, ValueError) as exc:
+            raise RuntimeError(f"could not reconcile approval receipt: {path.name}") from exc
     return ids
 
 
@@ -733,11 +998,11 @@ def scan_approvals(
     effective_consumed = set(consumed or ())
     if receipts_dir is not None:
         effective_consumed |= load_committed_approval_ids(receipts_dir)
-    comments = _comments_all("c0wb0yp0tat0/the-elephant", issue_number)
+    comments = _comments_all(PRIVATE_REPO, issue_number)
     approvals = []
     for c in comments:
         user = (c.get("user") or {}).get("login", "")
-        if user != "c0wb0yp0tat0":
+        if user != OWNER:
             continue
         if effective_consumed and c.get("id") in effective_consumed:
             continue
@@ -757,7 +1022,7 @@ def scan_approvals(
     return approvals
 
 
-def parse_packet_comments(comments: list[dict], owner: str = "c0wb0yp0tat0") -> list[dict]:
+def parse_packet_comments(comments: list[dict], owner: str = OWNER) -> list[dict]:
     """Pull strict `/packet <issue> approve|stack|hold` commands from owner comments."""
     packets = []
     for c in comments:
@@ -774,15 +1039,35 @@ def parse_packet_comments(comments: list[dict], owner: str = "c0wb0yp0tat0") -> 
 
 
 def packet_confirmation_body(packet: dict, canonical_status: str) -> str:
-    return f"✅ `/packet {packet['number']} {packet['action']}` — recorded (status: **{canonical_status}**)."
+    suffix = f":{packet['command_index']}" if "command_index" in packet else ""
+    return (f"✅ `/packet {packet['number']} {packet['action']}` — recorded (status: **{canonical_status}**)."
+            f"\n\n<!-- packet-confirmation:{packet['comment_id']}:{packet['number']}:{packet['action']}{suffix} -->")
 
 
-def packet_receipt_path(batch_issue: int, comment_id: int) -> Path:
-    return ROOT / "bot" / "receipts" / f"packet-confirmation-{batch_issue}-{comment_id}.json"
+def packet_identity(packet: dict) -> str:
+    return f"{packet['batch_issue']}:{packet['comment_id']}:{packet['command_index']}:{packet['number']}"
 
 
-def packet_confirmation_exists(batch_issue: int, body: str) -> bool:
-    return any((c.get("body") or "") == body for c in _comments_all(PRIVATE_REPO, batch_issue))
+def packet_receipt_path(batch_issue: int, comment_id: int, number: int, action: str, index: int) -> Path:
+    return ROOT / "bot" / "receipts" / f"packet-confirmation-{batch_issue}-{comment_id}-{number}-{action}-{index}.json"
+
+
+def packet_confirmation_exists(batch_issue: int, body: str, packet: dict | None = None) -> bool:
+    comments = _comments_all(PRIVATE_REPO, batch_issue)
+    if any(_is_watch_author(c) and (c.get("body") or "") == body for c in comments):
+        return True
+    if packet is None:
+        return False
+    old_packet = {k: v for k, v in packet.items() if k != "command_index"}
+    old_body = packet_confirmation_body(old_packet, PACKET_ACTION_TO_STATUS[packet["action"]].value)
+    if not any(_is_watch_author(c) and (c.get("body") or "") == old_body for c in comments):
+        return False
+    source = next((c for c in comments if c.get("id") == packet["comment_id"]), None)
+    matching = [p for p in parse_packet_comments([source] if source else [])
+                if p["number"] == packet["number"] and p["action"] == packet["action"]]
+    if len(matching) != 1:
+        raise RuntimeError(f"ambiguous legacy packet confirmation for comment {packet['comment_id']}")
+    return True
 
 
 def scan_packets(batch_state_path: Path, consumed: set[int] | None = None) -> list[dict]:
@@ -790,22 +1075,36 @@ def scan_packets(batch_state_path: Path, consumed: set[int] | None = None) -> li
     if not batch_state_path.exists():
         return []
     st = json.loads(batch_state_path.read_text(encoding="utf-8"))
-    effective_consumed = set(consumed or ()) | load_committed_packet_ids(batch_state_path)
     packets = []
     for issue_no in (st.get("batches") or {}):
-        comments = _comments_all("c0wb0yp0tat0/the-elephant", int(issue_no))
-        for p in parse_packet_comments(comments):
-            if p["comment_id"] in effective_consumed:
-                continue
-            p["batch_issue"] = int(issue_no)
-            packets.append(p)
-    return packets
+        comments = _comments_all(PRIVATE_REPO, int(issue_no))
+        for comment in comments:
+            commands = parse_packet_comments([comment])
+            for index, p in enumerate(commands):
+                p.update(batch_issue=int(issue_no), command_index=index)
+                row = (st.get("processed") or {}).get(str(p["number"]), {})
+                if packet_identity(p) in row.get("packet_command_ids", []):
+                    continue
+                legacy = row.get("legacy_packet_comment_ids")
+                if legacy is None:
+                    legacy = list(row.get("packet_comment_ids", []))
+                    if row.get("packet_comment_id") is not None:
+                        legacy.append(row["packet_comment_id"])
+                if p["comment_id"] in legacy:
+                    if sum(cmd["number"] == p["number"] for cmd in commands) != 1:
+                        raise RuntimeError(f"ambiguous legacy packet commands for comment {p['comment_id']}")
+                    continue
+                if len(commands) == 1 and p["comment_id"] in (consumed or ()):
+                    continue
+                packets.append(p)
+    return sorted(packets, key=lambda p: (p["comment_id"], p["command_index"], p["batch_issue"]))
 
 
 def post_upstream_comment(number: int, body: str) -> dict:
     """Leg B: write upstream. Called ONLY after the human gate approves."""
     out = subprocess.run(
-        ["gh", "api", f"repos/{UPSTREAM}/issues/{number}/comments", "-X", "POST", "-f", f"body={body}"],
+        ["gh", "api", f"repos/{UPSTREAM}/issues/{number}/comments", "-X", "POST", "--input", "-"],
+        input=json.dumps({"body": body}),
         capture_output=True, text=True, timeout=90,
     )
     if out.returncode != 0:
@@ -843,7 +1142,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--durable-ops-state",
         action="store_true",
-        help="mark baseline events seen and record truncated-report suppression only after the ops-state push lands",
+        help="persist baseline events, truncated reports and approval write-ahead receipts to ops-state",
     )
     ap.add_argument("--no-issue", action="store_true")
     ap.add_argument("--dispatch-bench", action="store_true")
@@ -868,6 +1167,14 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(receipts, indent=2, sort_keys=True))
         return 0
 
+    if args.durable_ops_state:
+        try:
+            operations.capture_cli_batch_base(ROOT)
+            operations.capture_cli_state_base(ROOT, args.state)
+        except (OSError, RuntimeError) as exc:
+            print(f"[ops-state] cannot establish restore point: {exc}", file=sys.stderr)
+            return 4
+
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).date().isoformat()
     state = load_state(args.state)
     previous_items = state.get("items", {})
@@ -885,15 +1192,29 @@ def main(argv: list[str] | None = None) -> int:
     else:
         queries = [f"{q} created:>={baseline_at}" for q in SEARCHES]
     search_nums = set()
-    for query in queries:
-        search_nums.update(search_numbers(query))
+    old_cursors = state.get("search_cursors", {})
+    cursors = {q: old_cursors.get(q, {}) for q in queries}
+    try:
+        for query in queries:
+            search_nums.update(search_numbers(query, cursors[query]))
+    except (RuntimeError, ValueError, OSError):
+        # Keep only the resumable cursors; every other field stays as it was on disk.
+        partial = copy.deepcopy(state_before)
+        partial["search_cursors"] = {q: c for q, c in cursors.items() if c and not c.get("complete", True)}
+        save_state(args.state, partial)
+        if args.durable_ops_state and not _commit_ops_state(state_path=args.state):
+            save_state(args.state, state_before)
+            print("[ops-state] search cursor could not be persisted; next run restarts the search", file=sys.stderr)
+        raise
+    state.pop("search_cursors", None)  # finished cursors would rewrite state.json every poll
     scope = set(TRACKED) | watch_numbers | search_nums
     changes: list[dict] = []
 
     if args.dispatch_bench:
         subprocess.run(["gh", "workflow", "run", "full-seat-battery.yml", "--repo", "c0wb0yp0tat0/hermes-agent", "--ref", "main"], check=True, timeout=90)
 
-    status, etag, events = conditional_events(state.get("etag"))
+    prior_events = () if baseline or args.replay_events else state.get("seen_event_ids", [])
+    status, etag, events = conditional_events(state.get("etag"), prior_events)
     if args.replay_events:
         events = json.loads(args.replay_events.read_text(encoding="utf-8"))
         status = 200
@@ -901,6 +1222,36 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[events API status {status}] aborting; state not saved", file=sys.stderr)
         return 3
     seen = set(state.get("seen_event_ids", []))
+    retention_gap = getattr(events, "retention_gap", False)
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    prior_poll_day = state.get("last_event_poll_day")
+    try:
+        days_since_poll = (today - datetime.date.fromisoformat(prior_poll_day)).days
+    except (TypeError, ValueError):
+        days_since_poll = None
+    if retention_gap and getattr(events, "pages", 10) < 3:
+        # A short stream with zero overlap is expected when a continuously-polled
+        # repo is simply quiet (seen ids age out of the 90-day retention window).
+        # Only a polling outage makes a short-stream gap plausible; a busy-repo
+        # stream overflow still reports via the >=3-page path above. The day-grain
+        # threshold can flag a 6-day-plus-minutes outage "early" — accepted: the
+        # report says "possible" and a real outage of that length is already notable.
+        retention_gap = days_since_poll is None or days_since_poll >= 7
+    if not args.replay_events and days_since_poll is not None and days_since_poll >= 89:
+        # A retention-length outage invalidates both signals: a 304 cannot disprove
+        # events that arrived and expired unobserved, and on a 200 even an
+        # overlapping (or initially empty) stream can hide expired intervening
+        # events. Flag once, then advance continuity below.
+        # A missing/corrupt token is deliberately NOT flagged here: continuity
+        # tracking begins when the token first appears, and pre-token history is
+        # unverifiable by design (flagging it would fire on every legacy state at
+        # upgrade time and force a full scope re-snapshot on a quiet repo).
+        if status in (200, 304):
+            retention_gap = True
+    if status in (200, 304) and not args.replay_events:
+        # Continuity is quantized to the UTC day so quiet repos do not churn
+        # state.json; replay runs are diagnostics and must not advance it.
+        state["last_event_poll_day"] = today.isoformat()
     current_items = dict(previous_items)
     announced: set = set()
 
@@ -922,6 +1273,14 @@ def main(argv: list[str] | None = None) -> int:
                 touched.setdefault(info["number"], []).append({**info, "event_id": event.get("id")})
         for event in events:
             seen.add(event["id"])
+        if retention_gap:
+            marker = hashlib.sha256("\n".join(sorted(state.get("seen_event_ids", []))).encode()).hexdigest()[:12]
+            # Identity includes the outage's last-poll day: two distinct outages with an
+            # unchanged seen set must each announce (same marker alone would dedupe).
+            changes.append({"type": "event_gap", "number": 0, "prior_seen": marker,
+                            "since_poll": prior_poll_day})
+            for number in scope:
+                touched.setdefault(number, [])
         if state.get("issue_number") is None and not args.no_issue:
             state["issue_number"] = find_watch_issue()  # reconcile first: a created issue whose state commit was lost still holds the announced events
         if touched and state.get("issue_number") is not None and not args.no_issue:
@@ -984,10 +1343,17 @@ def main(argv: list[str] | None = None) -> int:
     if baseline or changes:
         write_json(args.out / "latest.json", digest)
         if args.record:
-            subprocess.run(
+            record = subprocess.run(
                 [sys.executable, str(ROOT / "bot" / "record_digest.py"), str(args.out / "latest.json"), str(ROOT / "bot" / "receipts")],
-                check=True, timeout=300,
+                capture_output=True, text=True, timeout=300,
             )
+            if record.returncode == 1:
+                # Card-level invalidity (failed instrument or invalid kernel export):
+                # the written card records it; warn and still post (warn-not-block).
+                print(f"warning: record_digest reported an invalid card; posting digest anyway: "
+                      f"{(record.stdout or record.stderr).strip()[:200]}", file=sys.stderr)
+            elif record.returncode != 0:
+                raise RuntimeError(f"record_digest failed operationally: {record.stderr.strip()[:400]}")
         body = render_markdown(digest)
         write_text(args.out / "latest.md", body)
         report_path = write_report(digest, body)  # Leg A: report lands in the repo
@@ -999,9 +1365,11 @@ def main(argv: list[str] | None = None) -> int:
             meta = f"\n\n{digest_marker(key)}\n" + (f"<!-- backlog-watch-changes:{','.join(fingerprints)} -->\n" if fingerprints else "") + (f"{events_marker(event_ids)}\n" if event_ids else "")
             marked = fit_for_github(body, report_path, len(meta)) + meta
             truncated = len(body) + len(meta) > _GITHUB_BODY_LIMIT
-            if truncated and args.durable_ops_state and not _commit_ops_state(state_path=args.state):
+            if truncated and args.durable_ops_state and (
+                not _commit_ops_state(state_path=args.state) or load_state(args.state) != state_before
+            ):
                 # The post would name a report that exists only on this runner; publish nothing and retry whole.
-                print("[ops-state] report not durable; not posting a truncated digest", file=sys.stderr)
+                print("[ops-state] report not durable or state advanced; not posting a truncated digest", file=sys.stderr)
                 return 4
             if state.get("issue_number") is None:
                 state["issue_number"] = find_watch_issue()
@@ -1019,16 +1387,23 @@ def main(argv: list[str] | None = None) -> int:
         print(body)
         print(f"\n[report written to {report_path}]")
 
-    # Leg B: execute human-approved upstream writes. Durable idempotency is
-    # derived from git-committed receipts + state.json, with a write-ahead
-    # pending receipt written before every upstream POST.
+    # Leg B: execute human-approved upstream writes with write-ahead receipts.
+    # Durable mode also consults and updates ops-state before posting.
+    approval_failed = False
     if args.approve:
         receipts_dir = ROOT / "bot" / "receipts"
-        consumed_approvals = (
-            set(state.get("consumed_approval_ids", []))
-            | load_committed_approval_ids(receipts_dir)
-        )
-        if state.get("issue_number") is not None:
+        try:
+            consumed_approvals = (
+                set(state.get("consumed_approval_ids", []))
+                | load_committed_approval_ids(receipts_dir, strict=args.durable_ops_state)
+            )
+            if args.durable_ops_state:
+                consumed_approvals |= remote_approval_ids(ROOT)
+        except RuntimeError as exc:
+            print(f"[approve] {exc}; not posting", file=sys.stderr)
+            consumed_approvals = set()
+            approval_failed = True
+        if not approval_failed and state.get("issue_number") is not None:
             pending_approvals = scan_approvals(
                 state["issue_number"], consumed_approvals, receipts_dir=receipts_dir
             )
@@ -1041,6 +1416,8 @@ def main(argv: list[str] | None = None) -> int:
                             f"({leg_b_reason}); command stays pending for the rig"
                         )
                 else:
+                    if not args.durable_ops_state:
+                        print("[approve] warning: write-ahead receipts are local only; a lost workspace can permit replay", file=sys.stderr)
                     for a in pending_approvals:
                         if a["comment_id"] in consumed_approvals:
                             continue
@@ -1053,7 +1430,7 @@ def main(argv: list[str] | None = None) -> int:
                                 continue
                             started_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                             receipt_path = receipts_dir / f"upstream-write-{number}-approval-{a['comment_id']}.json"
-                            write_json(receipt_path, {
+                            receipt_data = {
                                 "status": "pending",
                                 "upstream": UPSTREAM,
                                 "issue": number,
@@ -1061,14 +1438,21 @@ def main(argv: list[str] | None = None) -> int:
                                 "approved_by": a["comment_user"],
                                 "approval_comment_id": a["comment_id"],
                                 "started_at": started_at,
-                            })
+                            }
+                            write_json(receipt_path, receipt_data)
+                            if args.durable_ops_state and not _commit_ops_state(approval_receipt=receipt_path):
+                                print(f"[approve #{number}] pending receipt not confirmed durable; not posting", file=sys.stderr)
+                                return 4
                             try:
                                 receipt = post_upstream_comment(number, body)
                             except UpstreamCredentialError as exc:
-                                try:
+                                if args.durable_ops_state:
+                                    write_json(receipt_path, dict(receipt_data, status="denied"))
+                                    if not _commit_ops_state(approval_receipt=receipt_path):
+                                        print(f"[approve #{number}] denial receipt not confirmed durable", file=sys.stderr)
+                                        return 4
+                                else:
                                     receipt_path.unlink(missing_ok=True)
-                                except OSError:
-                                    pass
                                 first_line = str(exc).splitlines()[0]
                                 print(
                                     f"[approve #{number}] upstream write not permitted ({first_line}); "
@@ -1088,10 +1472,14 @@ def main(argv: list[str] | None = None) -> int:
                                 "approved_by": a["comment_user"],
                                 "approval_comment_id": a["comment_id"],
                             })
+                            if args.durable_ops_state and not _commit_ops_state(approval_receipt=receipt_path):
+                                print(f"[approve #{number}] posted receipt not confirmed durable; pending record requires review", file=sys.stderr)
+                                return 4
                             consumed_approvals.add(a["comment_id"])
                         else:
                             print(f"[approve #{number}] action '{action}' not implemented; only 'comment' is supported")
-        state["consumed_approval_ids"] = sorted(consumed_approvals)
+        if not approval_failed:
+            state["consumed_approval_ids"] = sorted(consumed_approvals)
 
     # /packet leg: repo-local batch gate (ZERO upstream write code path when
     # invoked via --packets; also runs under --approve for owner rig runs).
@@ -1109,9 +1497,6 @@ def main(argv: list[str] | None = None) -> int:
             key = str(p["number"])
             proc = bst.setdefault("processed", {}).setdefault(key, {})
             canonical_status = PACKET_ACTION_TO_STATUS[p["action"]].value
-            proc["status"] = canonical_status
-            proc["decided_at"] = now
-            proc["decided_by"] = "c0wb0yp0tat0"
             prev_ids: set[int] = set()
             existing_cid = proc.get("packet_comment_id")
             if isinstance(existing_cid, int) and not isinstance(existing_cid, bool):
@@ -1121,41 +1506,25 @@ def main(argv: list[str] | None = None) -> int:
                 prev_ids.update(
                     item for item in existing_cids if isinstance(item, int) and not isinstance(item, bool)
                 )
-            if isinstance(p["comment_id"], int) and not isinstance(p["comment_id"], bool):
-                prev_ids.add(p["comment_id"])
-            proc["packet_comment_id"] = p["comment_id"]
-            proc["packet_comment_ids"] = sorted(prev_ids)
             body = packet_confirmation_body(p, canonical_status)
-            receipt = packet_receipt_path(p["batch_issue"], p["comment_id"])
-            pending = False
-            if receipt.exists():
-                try:
-                    pending = json.loads(receipt.read_text(encoding="utf-8")).get("status") == "pending"
-                except (OSError, json.JSONDecodeError):
-                    pending = False
-            if pending and packet_confirmation_exists(p["batch_issue"], body):
-                # Crash-after-post: the confirmation is already visible upstream.
-                # Promote without re-posting, then persist the durable ids.
-                write_json(receipt, {"status": "posted", "batch_issue": p["batch_issue"],
-                                     "packet_comment_id": p["comment_id"],
-                                     "body_sha256": hashlib.sha256(body.encode()).hexdigest()})
-                write_json(batch_state_path, bst)
-                print(f"[packet #{p['number']}] {p['action']} ({canonical_status}) recorded (comment {p['comment_id']})")
-                consumed_packets.add(p["comment_id"])
-                continue
-            # Fresh or reconciliation-retry: the confirmation is not visible
-            # upstream yet, so a pending receipt means the post never landed —
-            # retry it. Durable ids are persisted only after the confirmation
-            # posts or is observed (write-after-confirm, F4).
-            if not pending:
-                write_json(receipt, {"status": "pending", "batch_issue": p["batch_issue"],
-                                     "packet_comment_id": p["comment_id"],
-                                     "body_sha256": hashlib.sha256(body.encode()).hexdigest()})
-            comment_issue(p["batch_issue"], body)
+            receipt = packet_receipt_path(p["batch_issue"], p["comment_id"], p["number"], p["action"],
+                                          p["command_index"])
+            receipt_data = {"batch_issue": p["batch_issue"], "packet_comment_id": p["comment_id"],
+                            "command_id": packet_identity(p),
+                            "body_sha256": hashlib.sha256(body.encode()).hexdigest()}
+            if not packet_confirmation_exists(p["batch_issue"], body, p):
+                write_json(receipt, dict(receipt_data, status="pending"))
+                comment_issue(p["batch_issue"], body)
+            write_json(receipt, dict(receipt_data, status="posted"))
+            proc.setdefault("legacy_packet_comment_ids", sorted(prev_ids) if "packet_command_ids" not in proc else [])
+            proc["packet_command_ids"] = sorted(set(proc.get("packet_command_ids", [])) | {packet_identity(p)})
+            previous = (proc.get("packet_comment_id", -1), proc.get("packet_command_index", -1))
+            if (p["comment_id"], p["command_index"]) >= previous:
+                proc.update(status=canonical_status, decided_at=now, decided_by=OWNER,
+                            packet_comment_id=p["comment_id"], packet_command_index=p["command_index"])
+            prev_ids.add(p["comment_id"])
+            proc["packet_comment_ids"] = sorted(prev_ids)
             write_json(batch_state_path, bst)
-            write_json(receipt, {"status": "posted", "batch_issue": p["batch_issue"],
-                                 "packet_comment_id": p["comment_id"],
-                                 "body_sha256": hashlib.sha256(body.encode()).hexdigest()})
             print(f"[packet #{p['number']}] {p['action']} ({canonical_status}) recorded (comment {p['comment_id']})")
             consumed_packets.add(p["comment_id"])
         state["consumed_packet_ids"] = sorted(consumed_packets)
@@ -1163,11 +1532,17 @@ def main(argv: list[str] | None = None) -> int:
     state["items"] = current_items
     state["watch_numbers"] = sorted(scope)
     state["baseline_at"] = baseline_at
-    state["etag"] = etag or state.get("etag")
+    if not args.replay_events:
+        # A replay run discards the live events it just polled; persisting the fresh
+        # ETag would pin past those unannounced events.
+        state["etag"] = etag or state.get("etag")
     state["seen_event_ids"] = sorted(seen)[-1000:]
     state["search_numbers"] = sorted(search_nums)
     if baseline or changes or not state.get("last_digest"):
         state["last_digest"] = digest_sha  # a no-change poll must not rewrite it (the timestamped hash churns state.json and redeploys the site)
+    if approval_failed:
+        save_state(args.state, state)
+        return 4
     if args.durable_ops_state and (deferred_seen or truncated):
         candidate = dict(state)
         candidate["seen_event_ids"] = sorted(seen | set(deferred_seen))[-1000:]

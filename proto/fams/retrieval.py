@@ -10,6 +10,10 @@ def sha12(text: str) -> str:
 
 
 def read_budget(path: Path, cursor: int = 0, budget: int = 2000) -> dict:
+    if isinstance(cursor, bool) or not isinstance(cursor, int) or cursor < 0:
+        raise ValueError("cursor must be a non-negative integer")
+    if isinstance(budget, bool) or not isinstance(budget, int) or budget < 0:
+        raise ValueError("budget must be a non-negative integer")
     text = Path(path).read_text(encoding="utf-8")
     chunk = text[cursor:cursor + budget]
     return {
