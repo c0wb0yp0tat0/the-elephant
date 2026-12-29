@@ -2,97 +2,43 @@
   "baseline": false,
   "changes": [
     {
-      "number": 166011,
+      "number": 178355,
       "state": "open",
-      "title": "Feature: Queue rejected slash commands instead of blocking mid-turn",
+      "title": "[Bug]: Codex app-server thread/resume times out on long threads (unbuffered readline of full turn history)",
       "type": "new"
     },
     {
-      "number": 177874,
+      "number": 178377,
       "state": "open",
-      "title": "[Feature]: Bound first-read context growth when several large skills are loaded in one tool batch",
+      "title": "[Bug]: After the new update(1.1.2), I am getting the following error - The reply was cut off The connection dropped before the reply finished. Retry to send it again.",
       "type": "new"
     },
     {
-      "number": 177886,
+      "number": 178491,
       "state": "open",
-      "title": "[Bug]: RetainDB write queue leaks JSONDecodeError on corrupt pending.messages_json and aborts provider initialization",
+      "title": "[Feature]: Consider one native-first continuation when a tool result crosses both compaction thresholds",
       "type": "new"
     },
     {
-      "number": 177891,
+      "number": 178498,
       "state": "open",
-      "title": "[Bug]: Gateway hygiene auto-compression is invisible to Desktop \u2014 detached compressor publishes no status.update while it holds the lock for minutes",
+      "title": "[Feature]: Consider opt-in compaction of completed turns when the full continuation cannot fit",
       "type": "new"
     },
     {
-      "number": 177912,
+      "number": 178521,
       "state": "open",
-      "title": "[Bug]: proactive/cold prune and route-change offload rewrite rows before signed Claude thinking -> 'bound to a different conversation' 400 (Copilot chat_completions)",
-      "type": "new"
-    },
-    {
-      "number": 177924,
-      "state": "open",
-      "title": "[Bug]: memory-provider plugin whose manifest name differs from its directory name shows \"not enabled\" in plugins list while active",
-      "type": "new"
-    },
-    {
-      "number": 177958,
-      "state": "open",
-      "title": "[Bug]: TUI compression counter renders cmp N while the TUI guide shows a clamp icon",
-      "type": "new"
-    },
-    {
-      "number": 178013,
-      "state": "open",
-      "title": "PM worker cannot start on an MSIX bundle install: PermissionError [WinError 5] instead of a dependency answer",
-      "type": "new"
-    },
-    {
-      "number": 178090,
-      "state": "open",
-      "title": "[Bug]: Folding the todo snapshot after compaction drops requests restated in api_content",
-      "type": "new"
-    },
-    {
-      "number": 178091,
-      "state": "open",
-      "title": "[Bug]: Compaction restates a repeated steer at its first position, so a withdrawn request reads as the latest",
-      "type": "new"
-    },
-    {
-      "number": 178142,
-      "state": "open",
-      "title": "[Bug]: Undoing a reply that was compacted halfway leaves its first steps in the chat",
-      "type": "new"
-    },
-    {
-      "number": 178183,
-      "state": "open",
-      "title": "[Feature]: run llm_request middleware for every model call of a turn (step limit, MoA, compaction)",
-      "type": "new"
-    },
-    {
-      "number": 178184,
-      "state": "open",
-      "title": "[Feature]: let a plugin see which tools a memory provider brought",
-      "type": "new"
-    },
-    {
-      "number": 178242,
-      "state": "open",
-      "title": "Cron: transient compression_deferred turn fails the entire run \u2014 scheduler raises on a soft-deferral contract whose recovery ('next message') doesn't exist for cron",
+      "title": "feat(hindsight): avoid wholesale pending-op drop on prefetch drain timeout and add recall_max_results cap",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-28T18:00:26Z",
-  "item_count": 317,
+  "generated_at": "2026-12-29T01:33:16Z",
+  "item_count": 322,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.06s"
+      "signal": "33 passed in 0.10s"
     },
     "read-restore": {
       "exit": 0,
@@ -103,7 +49,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 229,
-  "sha256": "2cd78e0c37f0d0ad507f9dbb9c00a161194263b8878a21f93ac404b195e067fe",
+  "search_count": 227,
+  "sha256": "e69f72fe639eeacfa2e7588bd8bd79342dc1bbaadb44908d2e7203c5ca91042e",
   "tracked_count": 10
 }
