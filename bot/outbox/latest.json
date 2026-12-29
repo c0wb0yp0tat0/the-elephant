@@ -2,43 +2,37 @@
   "baseline": false,
   "changes": [
     {
-      "number": 178355,
+      "number": 178589,
       "state": "open",
-      "title": "[Bug]: Codex app-server thread/resume times out on long threads (unbuffered readline of full turn history)",
+      "title": "[Bug]: list_recent_sessions_bounded aborts with CorruptStoreError malformed JSON when a session's model_config is corrupt",
       "type": "new"
     },
     {
-      "number": 178377,
+      "number": 178708,
       "state": "open",
-      "title": "[Bug]: After the new update(1.1.2), I am getting the following error - The reply was cut off The connection dropped before the reply finished. Retry to send it again.",
+      "title": "[Feature]: Compact accessibility snapshot with a diff for browser_exec",
       "type": "new"
     },
     {
-      "number": 178491,
+      "number": 178759,
       "state": "open",
-      "title": "[Feature]: Consider one native-first continuation when a tool result crosses both compaction thresholds",
+      "title": "[Bug] Oversized @file reference survives compaction in the protected tail and blocks the turn (\"compression made insufficient progress\")",
       "type": "new"
     },
     {
-      "number": 178498,
+      "number": 178889,
       "state": "open",
-      "title": "[Feature]: Consider opt-in compaction of completed turns when the full continuation cannot fit",
-      "type": "new"
-    },
-    {
-      "number": 178521,
-      "state": "open",
-      "title": "feat(hindsight): avoid wholesale pending-op drop on prefetch drain timeout and add recall_max_results cap",
+      "title": "[Bug]: cache-expiry compaction still builds the profile scope (.env read) on the gateway event loop; watchdog exit 75",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-29T01:33:16Z",
-  "item_count": 322,
+  "generated_at": "2026-12-29T08:57:30Z",
+  "item_count": 326,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.10s"
+      "signal": "33 passed in 0.07s"
     },
     "read-restore": {
       "exit": 0,
@@ -49,7 +43,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 227,
-  "sha256": "e69f72fe639eeacfa2e7588bd8bd79342dc1bbaadb44908d2e7203c5ca91042e",
+  "search_count": 230,
+  "sha256": "d8bfc73bf76507aa15611dbd796c82e14156954061638cd62f97019725ca937b",
   "tracked_count": 10
 }
