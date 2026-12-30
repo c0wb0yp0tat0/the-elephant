@@ -2,27 +2,75 @@
   "baseline": false,
   "changes": [
     {
-      "number": 179043,
+      "number": 179476,
       "state": "open",
-      "title": "[Bug]: auxiliary.compression.timeout >= 600 clamps host idle timeout to ceiling, ignoring no_progress_timeout on local servers and starving fallback_chain",
+      "title": "[Bug]: Hermes Mobile transcript stops at the compaction boundary \u2014 pre-compaction history missing (Android)",
       "type": "new"
     },
     {
-      "number": 179190,
+      "number": 179545,
       "state": "open",
-      "title": "Kanban workers hard-fail at finalize on long runs: prepare-ahead compaction races the lock and the soft compression_deferred defer is booked as a crash (exit 1, \"owner admission settled failed\")",
+      "title": "memory tool: batch `patch` operations fail with \"content is required\" \u2014 content field dropped, old_text corrupted",
       "type": "new"
     },
     {
-      "number": 179232,
+      "number": 179583,
       "state": "open",
-      "title": "[Bug]: CJK reasoning_content undercounted ~3x in tail budget -> blocked:ineffective overflow & non-functional Desktop Compress button after auto-reset",
+      "title": "Compacting context status stays stuck when automatic compression aborts with no_progress / no_compressible_window",
+      "type": "new"
+    },
+    {
+      "number": 179677,
+      "state": "open",
+      "title": "[Bug]: Desktop cache eviction cancels running prepare-ahead passes; next turn spends 408s in pre-API compaction",
+      "type": "new"
+    },
+    {
+      "number": 179717,
+      "state": "open",
+      "title": "Evicted agent memory shutdown (mem-sync) can overlap rebuilt agent's memory-prefetch on the same worker thread",
+      "type": "new"
+    },
+    {
+      "number": 179828,
+      "state": "open",
+      "title": "[Bug]: The local compression formula omits output reservation and the 200K example skips the ratio floor",
+      "type": "new"
+    },
+    {
+      "number": 179830,
+      "state": "open",
+      "title": "[Bug]: The native compaction table omits the lower bound applied to explicit thresholds",
+      "type": "new"
+    },
+    {
+      "number": 179834,
+      "state": "open",
+      "title": "Question: Repeated work in long-running projects",
+      "type": "new"
+    },
+    {
+      "number": 179866,
+      "state": "open",
+      "title": "[Bug]: Desktop over SSH: pending memory approval returns HTTP 400 on multi-profile gateway",
+      "type": "new"
+    },
+    {
+      "number": 179992,
+      "state": "open",
+      "title": "Background compaction: six fixes ready for review, and one question",
+      "type": "new"
+    },
+    {
+      "number": 180081,
+      "state": "open",
+      "title": "SUMMARY_PREFIX has no side-question rule: a status check mid-task silently halts in-flight work",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-29T16:55:00Z",
-  "item_count": 329,
+  "generated_at": "2026-12-30T18:20:05Z",
+  "item_count": 340,
   "receipts": {
     "proto": {
       "exit": 0,
@@ -37,7 +85,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 229,
-  "sha256": "2239835f4378619c31d0b11707a7abc7c701209dfa76e80540425188224d90fc",
+  "search_count": 239,
+  "sha256": "56453bafa2433448234ec39529f256433c063e85d65c8fb6c2e086609519aa0b",
   "tracked_count": 10
 }

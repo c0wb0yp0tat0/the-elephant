@@ -1,10 +1,18 @@
-# Backlog watch — 2026-12-29T16:55:00Z
+# Backlog watch — 2026-12-30T18:20:05Z
 
-**3 change(s)** across 329 tracked items.
+**11 change(s)** across 340 tracked items.
 
-- [#179043](https://github.com/NousResearch/hermes-agent/issues/179043) new in scope: [Bug]: auxiliary.compression.timeout &gt;= 600 clamps host idle timeout to ceiling, ignoring no_progress_timeout on local servers and starving fallback_chain
-- [#179190](https://github.com/NousResearch/hermes-agent/issues/179190) new in scope: Kanban workers hard-fail at finalize on long runs: prepare-ahead compaction races the lock and the soft compression_deferred defer is booked as a crash (exit 1, "owner admission settled failed")
-- [#179232](https://github.com/NousResearch/hermes-agent/issues/179232) new in scope: [Bug]: CJK reasoning_content undercounted ~3x in tail budget -&gt; blocked:ineffective overflow &amp; non-functional Desktop Compress button after auto-reset
+- [#179476](https://github.com/NousResearch/hermes-agent/issues/179476) new in scope: [Bug]: Hermes Mobile transcript stops at the compaction boundary — pre-compaction history missing (Android)
+- [#179545](https://github.com/NousResearch/hermes-agent/issues/179545) new in scope: memory tool: batch `patch` operations fail with "content is required" — content field dropped, old_text corrupted
+- [#179583](https://github.com/NousResearch/hermes-agent/issues/179583) new in scope: Compacting context status stays stuck when automatic compression aborts with no_progress / no_compressible_window
+- [#179677](https://github.com/NousResearch/hermes-agent/issues/179677) new in scope: [Bug]: Desktop cache eviction cancels running prepare-ahead passes; next turn spends 408s in pre-API compaction
+- [#179717](https://github.com/NousResearch/hermes-agent/issues/179717) new in scope: Evicted agent memory shutdown (mem-sync) can overlap rebuilt agent's memory-prefetch on the same worker thread
+- [#179828](https://github.com/NousResearch/hermes-agent/issues/179828) new in scope: [Bug]: The local compression formula omits output reservation and the 200K example skips the ratio floor
+- [#179830](https://github.com/NousResearch/hermes-agent/issues/179830) new in scope: [Bug]: The native compaction table omits the lower bound applied to explicit thresholds
+- [#179834](https://github.com/NousResearch/hermes-agent/issues/179834) new in scope: Question: Repeated work in long-running projects
+- [#179866](https://github.com/NousResearch/hermes-agent/issues/179866) new in scope: [Bug]: Desktop over SSH: pending memory approval returns HTTP 400 on multi-profile gateway
+- [#179992](https://github.com/NousResearch/hermes-agent/issues/179992) new in scope: Background compaction: six fixes ready for review, and one question
+- [#180081](https://github.com/NousResearch/hermes-agent/issues/180081) new in scope: SUMMARY_PREFIX has no side-question rule: a status check mid-task silently halts in-flight work
 
 ## Rig receipts
 
@@ -16,7 +24,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `21dca54f34cb9423…`
+- Digest sha256: `c0449c1b6539e13e…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 
