@@ -1,18 +1,11 @@
-# Backlog watch — 2026-12-30T18:20:05Z
+# Backlog watch — 2026-12-30T23:52:59Z
 
-**11 change(s)** across 340 tracked items.
+**4 change(s)** across 344 tracked items.
 
-- [#179476](https://github.com/NousResearch/hermes-agent/issues/179476) new in scope: [Bug]: Hermes Mobile transcript stops at the compaction boundary — pre-compaction history missing (Android)
-- [#179545](https://github.com/NousResearch/hermes-agent/issues/179545) new in scope: memory tool: batch `patch` operations fail with "content is required" — content field dropped, old_text corrupted
-- [#179583](https://github.com/NousResearch/hermes-agent/issues/179583) new in scope: Compacting context status stays stuck when automatic compression aborts with no_progress / no_compressible_window
-- [#179677](https://github.com/NousResearch/hermes-agent/issues/179677) new in scope: [Bug]: Desktop cache eviction cancels running prepare-ahead passes; next turn spends 408s in pre-API compaction
-- [#179717](https://github.com/NousResearch/hermes-agent/issues/179717) new in scope: Evicted agent memory shutdown (mem-sync) can overlap rebuilt agent's memory-prefetch on the same worker thread
-- [#179828](https://github.com/NousResearch/hermes-agent/issues/179828) new in scope: [Bug]: The local compression formula omits output reservation and the 200K example skips the ratio floor
-- [#179830](https://github.com/NousResearch/hermes-agent/issues/179830) new in scope: [Bug]: The native compaction table omits the lower bound applied to explicit thresholds
-- [#179834](https://github.com/NousResearch/hermes-agent/issues/179834) new in scope: Question: Repeated work in long-running projects
-- [#179866](https://github.com/NousResearch/hermes-agent/issues/179866) new in scope: [Bug]: Desktop over SSH: pending memory approval returns HTTP 400 on multi-profile gateway
-- [#179992](https://github.com/NousResearch/hermes-agent/issues/179992) new in scope: Background compaction: six fixes ready for review, and one question
-- [#180081](https://github.com/NousResearch/hermes-agent/issues/180081) new in scope: SUMMARY_PREFIX has no side-question rule: a status check mid-task silently halts in-flight work
+- [#180114](https://github.com/NousResearch/hermes-agent/issues/180114) new in scope: [Bug]: With Tool Search off, a chat's background memory review can save under another chat's session
+- [#180149](https://github.com/NousResearch/hermes-agent/issues/180149) new in scope: Compaction summary invents an outcome for a message whose reply is kept in the tail
+- [#180228](https://github.com/NousResearch/hermes-agent/issues/180228) new in scope: [Bug]: Two active rows sharing one message_uid make every proactive prune raise HeldRowRewritten, ending every turn in that session
+- [#180283](https://github.com/NousResearch/hermes-agent/issues/180283) new in scope: [Feature]: SDK equivalent for ctx.side_question before the January 31 catalog deadline
 
 ## Rig receipts
 
@@ -24,7 +17,7 @@
 
 - 40/8 composition: **None/40 fired** (`None`)
 - Kernel: CEG **valid**, decisions **valid** (1 decisions / 1 events)
-- Digest sha256: `c0449c1b6539e13e…`
+- Digest sha256: `48f0e99cd29b41c7…`
 
 *Read-only upstream. No comments, labels, closes, or assignments were written to NousResearch/hermes-agent. Human review required before any upstream action.*
 
