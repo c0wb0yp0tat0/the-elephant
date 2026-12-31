@@ -2,25 +2,37 @@
   "baseline": false,
   "changes": [
     {
-      "number": 180594,
+      "number": 180890,
       "state": "open",
-      "title": "Webapp: interim assistant text disappears from stored transcript after refresh (merged into tool-call bubble)",
+      "title": "[Feature]: Verify required user rules at model dispatch and enforce them at delivery",
       "type": "new"
     },
     {
-      "number": 180816,
+      "number": 180957,
       "state": "open",
-      "title": "Desktop GUI: /memory reject all fails with permission_denied on a multiplexed gateway while Telegram succeeds",
+      "title": "feat(prompt): add project skill filters and dense skill-index formats",
+      "type": "new"
+    },
+    {
+      "number": 180972,
+      "state": "open",
+      "title": "[Feature]: Mirror flat channel cron deliveries to all active per-user sessions (group_sessions_per_user: true) and support config-level opt-in for explicit channel targets",
+      "type": "new"
+    },
+    {
+      "number": 181011,
+      "state": "open",
+      "title": "[Feature / UX]: Make UI model & fallback settings the single source of truth \u2014 users shouldn't have to debug hidden config.yaml slots",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-31T12:35:32Z",
-  "item_count": 348,
+  "generated_at": "2026-12-31T20:19:59Z",
+  "item_count": 352,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.09s"
     },
     "read-restore": {
       "exit": 0,
@@ -31,7 +43,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 242,
-  "sha256": "e45b5f4726fd6295de43a4e00c47c120cc31db50438d802a8d8baf0fb9786035",
+  "search_count": 243,
+  "sha256": "2f7830e898f453f493f4d0ab4096782ba38c21e4473c4e2cacf46f5d55d70a50",
   "tracked_count": 10
 }
