@@ -2,37 +2,25 @@
   "baseline": false,
   "changes": [
     {
-      "number": 180114,
+      "number": 180364,
       "state": "open",
-      "title": "[Bug]: With Tool Search off, a chat's background memory review can save under another chat's session",
+      "title": "[Feature]: make the prepared-compaction band configurable",
       "type": "new"
     },
     {
-      "number": 180149,
+      "number": 180445,
       "state": "open",
-      "title": "Compaction summary invents an outcome for a message whose reply is kept in the tail",
-      "type": "new"
-    },
-    {
-      "number": 180228,
-      "state": "open",
-      "title": "[Bug]: Two active rows sharing one message_uid make every proactive prune raise HeldRowRewritten, ending every turn in that session",
-      "type": "new"
-    },
-    {
-      "number": 180283,
-      "state": "open",
-      "title": "[Feature]: SDK equivalent for ctx.side_question before the January 31 catalog deadline",
+      "title": "[Bug]: Redaction masks the auth scheme word in Python header dicts ('token ' + tok -> '***' + tok); compaction feeds the broken code back to the model",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-30T23:52:59Z",
-  "item_count": 344,
+  "generated_at": "2026-12-31T04:18:33Z",
+  "item_count": 346,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.08s"
+      "signal": "33 passed in 0.06s"
     },
     "read-restore": {
       "exit": 0,
@@ -43,7 +31,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 240,
-  "sha256": "6036eeafb0c49bc7dde462f60072908c272698675c30556dc50a396aa4d1693e",
+  "search_count": 241,
+  "sha256": "07beef01f59cc402329a20049800c1db13559a6babf3cbe6020b0fd7dbcedf2e",
   "tracked_count": 10
 }
