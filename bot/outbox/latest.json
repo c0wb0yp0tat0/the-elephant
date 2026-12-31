@@ -2,25 +2,25 @@
   "baseline": false,
   "changes": [
     {
-      "number": 180364,
+      "number": 180594,
       "state": "open",
-      "title": "[Feature]: make the prepared-compaction band configurable",
+      "title": "Webapp: interim assistant text disappears from stored transcript after refresh (merged into tool-call bubble)",
       "type": "new"
     },
     {
-      "number": 180445,
+      "number": 180816,
       "state": "open",
-      "title": "[Bug]: Redaction masks the auth scheme word in Python header dicts ('token ' + tok -> '***' + tok); compaction feeds the broken code back to the model",
+      "title": "Desktop GUI: /memory reject all fails with permission_denied on a multiplexed gateway while Telegram succeeds",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-31T04:18:33Z",
-  "item_count": 346,
+  "generated_at": "2026-12-31T12:35:32Z",
+  "item_count": 348,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.06s"
+      "signal": "33 passed in 0.07s"
     },
     "read-restore": {
       "exit": 0,
@@ -31,7 +31,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 241,
-  "sha256": "07beef01f59cc402329a20049800c1db13559a6babf3cbe6020b0fd7dbcedf2e",
+  "search_count": 242,
+  "sha256": "e45b5f4726fd6295de43a4e00c47c120cc31db50438d802a8d8baf0fb9786035",
   "tracked_count": 10
 }
