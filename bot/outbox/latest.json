@@ -2,37 +2,49 @@
   "baseline": false,
   "changes": [
     {
-      "number": 180890,
+      "number": 181095,
       "state": "open",
-      "title": "[Feature]: Verify required user rules at model dispatch and enforce them at delivery",
+      "title": "[Feature]: post-compression cache warmup",
       "type": "new"
     },
     {
-      "number": 180957,
+      "number": 181140,
       "state": "open",
-      "title": "feat(prompt): add project skill filters and dense skill-index formats",
+      "title": "[Bug]: _project_instead_of_summary() causes double prompt-cache bust within 60s on large-context warm caches (follow-up to #176287)",
       "type": "new"
     },
     {
-      "number": 180972,
+      "number": 181213,
       "state": "open",
-      "title": "[Feature]: Mirror flat channel cron deliveries to all active per-user sessions (group_sessions_per_user: true) and support config-level opt-in for explicit channel targets",
+      "title": "[Perf] Compaction repeatedly prices overlapping suffixes in long tool-heavy replies",
       "type": "new"
     },
     {
-      "number": 181011,
-      "state": "open",
-      "title": "[Feature / UX]: Make UI model & fallback settings the single source of truth \u2014 users shouldn't have to debug hidden config.yaml slots",
-      "type": "new"
+      "from": 0,
+      "number": 179190,
+      "preview": "Another instance \u2014 an **interactive desktop turn** (not kanban), build 8665.2170.0 / v1.1.2, Windows 11, custom OpenAI-compatible provider, `context_length: 180224`, `compression.threshold_tokens: 126156`, `prepare_ahead` default (on).\n\nFul",
+      "to": 5,
+      "type": "comments",
+      "user": "jpvelasco"
+    },
+    {
+      "action": "created",
+      "event": "comment",
+      "event_id": "25633131978",
+      "number": 179190,
+      "preview": "Another instance \u2014 an **interactive desktop turn** (not kanban), build 8665.2170.0 / v1.1.2, Windows 11, custom OpenAI-compatible provider, `context_length: 180224`, `compression.threshold_tokens: 126156`, `prepare_ahead` default (on).\n\nFul",
+      "title": "Kanban workers hard-fail at finalize on long runs: prepare-ahead compaction races the lock and the soft compression_deferred defer is booked as a crash (exit 1, \"owner admission settled failed\")",
+      "type": "activity",
+      "user": "jpvelasco"
     }
   ],
   "event_status": 200,
-  "generated_at": "2026-12-31T20:19:59Z",
-  "item_count": 352,
+  "generated_at": "2027-01-01T01:30:03Z",
+  "item_count": 355,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.09s"
+      "signal": "33 passed in 0.07s"
     },
     "read-restore": {
       "exit": 0,
@@ -43,7 +55,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 243,
-  "sha256": "2f7830e898f453f493f4d0ab4096782ba38c21e4473c4e2cacf46f5d55d70a50",
+  "search_count": 242,
+  "sha256": "e76d5d343587a12a64b5c41250a19c26e509111093ffcff7e4db37b17e1a2777",
   "tracked_count": 10
 }
