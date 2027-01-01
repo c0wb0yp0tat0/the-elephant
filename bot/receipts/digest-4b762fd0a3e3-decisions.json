@@ -1,0 +1,35 @@
+{
+  "protocol": "decision-ledger-1.0",
+  "ledger_id": "dl-25886673c2c48404",
+  "ledger_digest": "25886673c2c484042c8b77db2eebf3f41f58a07038934a5476575fb84e9a2936",
+  "verification_digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "verification_manifest": {},
+  "decisions": [
+    {
+      "id": "d-4b762fd0a3e3",
+      "title": "Human review for backlog digest 4b762fd0a3e3",
+      "normalized_title": "Human review for backlog digest 4b762fd0a3e3",
+      "decision_type": "explore",
+      "entry_kind": "decision",
+      "decision_action": "explore",
+      "decision_digest": "9305dd15d23b170eedb7960ab7734d678e8b0c68eda136b040eab5f2266a7563",
+      "metadata": {
+        "rationale": "Read-only upstream digest; no comments, labels, closes, or assignments were written.",
+        "initial_verdict": "positive",
+        "verdict": "positive"
+      }
+    }
+  ],
+  "bases": [],
+  "forks": [],
+  "state_events": [
+    {
+      "event_id": "evt-d498af332bc851540487a56fe5ee2684",
+      "decision_id": "d-4b762fd0a3e3",
+      "to_state": "active",
+      "sequence": 1
+    }
+  ],
+  "corrections": [],
+  "uncertainties": []
+}
