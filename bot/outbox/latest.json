@@ -2,49 +2,49 @@
   "baseline": false,
   "changes": [
     {
-      "number": 181095,
+      "number": 181216,
       "state": "open",
-      "title": "[Feature]: post-compression cache warmup",
+      "title": "[Bug] Repeated lean fallback summaries retain the opening instruction but drop its later cancellation",
       "type": "new"
     },
     {
-      "number": 181140,
+      "number": 181219,
       "state": "open",
-      "title": "[Bug]: _project_instead_of_summary() causes double prompt-cache bust within 60s on large-context warm caches (follow-up to #176287)",
+      "title": "[Bug] Static fallback produces identical handoffs for refused and successful terminal calls once 12 assistant rows fill Completed Actions",
       "type": "new"
     },
     {
-      "number": 181213,
+      "number": 181225,
       "state": "open",
-      "title": "[Perf] Compaction repeatedly prices overlapping suffixes in long tool-heavy replies",
+      "title": "[Feature]: Keep a status visible while a background summary outlives the 10 s turn hold",
       "type": "new"
     },
     {
-      "from": 0,
-      "number": 179190,
-      "preview": "Another instance \u2014 an **interactive desktop turn** (not kanban), build 8665.2170.0 / v1.1.2, Windows 11, custom OpenAI-compatible provider, `context_length: 180224`, `compression.threshold_tokens: 126156`, `prepare_ahead` default (on).\n\nFul",
-      "to": 5,
-      "type": "comments",
-      "user": "jpvelasco"
+      "number": 181276,
+      "state": "open",
+      "title": "[Bug] Compaction protects an old git skill when a user says \u201cdigital notes\u201d",
+      "type": "new"
     },
     {
-      "action": "created",
-      "event": "comment",
-      "event_id": "25633131978",
-      "number": 179190,
-      "preview": "Another instance \u2014 an **interactive desktop turn** (not kanban), build 8665.2170.0 / v1.1.2, Windows 11, custom OpenAI-compatible provider, `context_length: 180224`, `compression.threshold_tokens: 126156`, `prepare_ahead` default (on).\n\nFul",
-      "title": "Kanban workers hard-fail at finalize on long runs: prepare-ahead compaction races the lock and the soft compression_deferred defer is booked as a crash (exit 1, \"owner admission settled failed\")",
-      "type": "activity",
-      "user": "jpvelasco"
+      "number": 181366,
+      "state": "open",
+      "title": "[Bug]: bound_model_input_without_hygiene drops the whole conversation when the last rows are one long tool loop (model answers from another chat's context)",
+      "type": "new"
+    },
+    {
+      "number": 181382,
+      "state": "open",
+      "title": "Long agentic turns re-append the pending user message to model context on every intermediate tool round (store delivery layer verified clean)",
+      "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2027-01-01T01:30:03Z",
-  "item_count": 355,
+  "generated_at": "2027-01-01T08:47:21Z",
+  "item_count": 361,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.07s"
+      "signal": "33 passed in 0.09s"
     },
     "read-restore": {
       "exit": 0,
@@ -55,7 +55,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 242,
-  "sha256": "e76d5d343587a12a64b5c41250a19c26e509111093ffcff7e4db37b17e1a2777",
+  "search_count": 246,
+  "sha256": "8a09b4d844df9a8f2542466609f858aa5a9c5904d0b4cc980699e47181b9dc34",
   "tracked_count": 10
 }
