@@ -2,25 +2,25 @@
   "baseline": false,
   "changes": [
     {
-      "number": 181649,
+      "number": 181695,
       "state": "open",
-      "title": "[Feature]: Make durable memory persistence confirmations receipt-backed when a memory write fails",
+      "title": "[Bug]: Local context cache reconciliation can prefer a suffix-matching model over an exact model ID",
       "type": "new"
     },
     {
-      "number": 181658,
+      "number": 181707,
       "state": "open",
-      "title": "[Bug] Lean compaction: repeating the opening request (A \u2192 B \u2192 A) makes B the surviving brief",
+      "title": "Gateway session hygiene: allow lowering the token threshold from config (compression.hygiene_threshold_pct + model_thresholds)",
       "type": "new"
     }
   ],
   "event_status": 200,
-  "generated_at": "2027-01-01T22:35:15Z",
-  "item_count": 365,
+  "generated_at": "2027-01-02T03:00:34Z",
+  "item_count": 367,
   "receipts": {
     "proto": {
       "exit": 0,
-      "signal": "33 passed in 0.05s"
+      "signal": "33 passed in 0.06s"
     },
     "read-restore": {
       "exit": 0,
@@ -31,7 +31,7 @@
       "signal": "RESULT: CASE-TABLE-PASS"
     }
   },
-  "search_count": 248,
-  "sha256": "fd06e36e323e1dd487524d09092e0542900a89a8e2b35c24dc79a04ce9f9ab2e",
+  "search_count": 250,
+  "sha256": "225d5a19fff124286563b76239fa8524c2eb8423b8bc46587f08f3e6a0ee00df",
   "tracked_count": 10
 }
